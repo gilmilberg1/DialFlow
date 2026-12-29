@@ -127,7 +127,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     val people = state.people
     val byKey = remember(people) { people.associateBy { it.key } }
     val saved = remember(stars) { stars.associateBy { it.key } }
-    val filtered by key(grid, people, stars, group, members, query) { produceState(emptyList<Person>(), people, stars, members, group, grid, query) {
+    val found by key(grid, people, stars, group, members, query) { produceState<List<Person>?>(null, people, stars, members, group, grid, query) {
         val q = clean(query)
         val selected = group
         val favorites = stars
@@ -140,6 +140,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         }
     }
     }
+    val filtered = found.orEmpty()
     fun finish() { picked = emptyList(); adding = false; query = ""; group = 0 }
     BackHandler(adding) { finish() }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -193,7 +194,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         if (grid) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth).padding(start = 14.dp, end = 14.dp, top = 4.dp).selectableGroup(),
-                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    horizontalArrangement = if (maxWidth < 520.dp) Arrangement.SpaceBetween else Arrangement.Start) {
                     Pill(group == 0L, stringResource(R.string.all), modifier = Modifier.widthIn(min = 74.dp)) { group = 0 }
                     groups.forEach { g ->
                         Pill(group == g.id, g.titleText(), g.icon, if (g.title == "@friends") Gold.deep else LocalLook.current.ink,
@@ -209,9 +210,10 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                     GoldButton(stringResource(R.string.add)) { adding = true }
                 }
             } else BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                val columns = minOf(options.columns, ((maxWidth.value + 8) / 56).toInt().coerceAtLeast(1))
+                // The setting describes a phone held upright. Wide windows add columns instead of blowing pictures up.
+                val columns = maxOf(minOf(options.columns, ((maxWidth.value + 8) / 56).toInt().coerceAtLeast(1)), (maxWidth / 136.dp).toInt())
                 val cell = maxWidth / columns
-                val face = minOf(cell * listOf(.64f, .765f, .88f)[options.size], listOf(96, 124, 148)[options.size].dp)
+                val face = minOf(cell * listOf(.64f, .765f, .88f)[options.size], listOf(96, 124, 148)[options.size].dp, maxOf(maxHeight * .62f, 48.dp))
                 val gridState = rememberLazyGridState()
                 // Three rows breathe on tall phones, as they fill the page in the reference.
                 val line = minOf(face, cell - 8.dp) + 7.dp + with(LocalDensity.current) { listOf(20, 24, 28)[options.font].sp.toDp() }
@@ -301,7 +303,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 scope.launch { list.scrollToItem(index) }
             } else Spacer(Modifier.width(12.dp))
         }
-        if (filtered.isEmpty() && (!grid || stars.isNotEmpty())) Text(stringResource(R.string.empty), Modifier.padding(bottom = 60.dp),
+        if (found?.isEmpty() == true && (!grid || stars.isNotEmpty())) Text(stringResource(R.string.empty), Modifier.padding(bottom = 60.dp),
             color = LocalLook.current.muted)
     }
     byKey[menu]?.let { p ->
@@ -489,7 +491,7 @@ private fun LetterRail(people: List<Person>, modifier: Modifier, jump: (Int) -> 
             rail.forEachIndexed { i, c ->
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (i % skip == 0 || c == '#') Text(c.toString(), Modifier.wrapContentHeight(unbounded = true), fontSize = text * (if (skip == 2) 1.6f else 1f),
-                        fontWeight = FontWeight.Medium, color = if (c in targets) look.ink else look.muted.copy(alpha = .65f), maxLines = 1)
+                        fontWeight = FontWeight.Medium, color = if (c in targets) look.ink else look.muted.copy(alpha = .75f), maxLines = 1)
                 }
             }
         }

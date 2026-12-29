@@ -14,6 +14,8 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -85,7 +87,9 @@ fun Logo(modifier: Modifier = Modifier) {
 /** Header row: optional leading and trailing icon around a centered title. */
 @Composable
 fun Header(leading: @Composable () -> Unit = {}, trailing: @Composable () -> Unit = {}, title: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 64.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+    val low = LocalConfiguration.current.screenHeightDp < 480
+    Box(Modifier.fillMaxWidth().padding(top = if (low) 0.dp else 8.dp).heightIn(min = if (low) 48.dp else 64.dp).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center) {
         Box(Modifier.align(Alignment.CenterStart)) { leading() }
         title()
         Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
@@ -160,7 +164,9 @@ fun BottomBar(page: Page, modifier: Modifier = Modifier, go: (Page) -> Unit) {
     Box(modifier.fillMaxWidth()) {
         Box(Modifier.matchParentSize().soft(14.dp, shape, look)
             .background(Brush.verticalGradient(listOf(look.bar, look.barLow)), shape).border(1.dp, look.barEdge, shape))
-        Row(Modifier.fillMaxWidth().padding(top = Hump)
+        // Five narrow slots: labels follow the system text size up to the point where they would collide.
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.12f))) { Row(Modifier.fillMaxWidth().padding(top = Hump)
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .height(BarHeight).padding(horizontal = 4.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             BarItem(page == Page.Favorites, Page.Favorites, Glyphs.star, Glyphs.starFull, Modifier.weight(1f), go)
@@ -168,7 +174,7 @@ fun BottomBar(page: Page, modifier: Modifier = Modifier, go: (Page) -> Unit) {
             Spacer(Modifier.weight(1.1f))
             Spacer(Modifier.weight(1f))
             BarItem(page == Page.Settings, Page.Settings, Glyphs.gear, Glyphs.gear, Modifier.weight(1f), go)
-        }
+        } }
         val label = stringResource(R.string.keypad)
         Box(Modifier.align(Alignment.TopCenter).padding(top = 11.dp).size(67.dp).soft(8.dp, CircleShape, look)
             .background(Gold.fill, CircleShape).border(1.dp, Color(0x77ffe6b8), CircleShape).clip(CircleShape)

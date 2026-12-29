@@ -70,6 +70,15 @@ jobs:
           retention-days: 7
   device:
     needs: apk
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: screens, gpu: swiftshader_indirect, folder: screens }
+          - { part: drag, gpu: swangle_indirect, folder: drag-swangle }
+          - { part: drag, gpu: lavapipe, folder: drag-lavapipe }
+          - { part: drag, gpu: guest, folder: drag-guest }
+    name: device ${{ matrix.folder }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -91,16 +100,16 @@ jobs:
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | avdmanager create avd -n check -k "$IMAGE" -d pixel_7
-          nohup emulator -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          nohup emulator -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory 4096 -cores 4 > emulator.log 2>&1 &
           sleep 15; pgrep -f qemu-system > /dev/null || { cat emulator.log; exit 1; }
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done' || { tail -50 emulator.log; exit 1; }
       - name: Drive the app
         timeout-minutes: 10
-        run: ./scripts/device-check.sh apk shots
+        run: ./scripts/device-check.sh apk shots ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: device
+          name: device-${{ matrix.folder }}
           path: |
             shots
             emulator.log
@@ -113,7 +122,8 @@ jobs:
         if: ${{ always() && startsWith(github.ref_name, 'claude/') && contains(github.event.head_commit.message, '[captures]') }}
         run: |
           python3 -m pip install -q pillow
-          rm -rf docs/screenshots/device && mkdir -p docs/screenshots/device
+          export OUT="docs/screenshots/device/${{ matrix.folder }}"
+          rm -rf "$OUT" && mkdir -p "$OUT"
           python3 - <<'PY'
           import glob, os
           from PIL import Image
@@ -121,12 +131,12 @@ jobs:
               try: image = Image.open(path).convert("RGB")
               except OSError: print("skipped", path); continue
               image = image.resize((round(image.width * .6), round(image.height * .6)), Image.LANCZOS)
-              image.save("docs/screenshots/device/" + os.path.basename(path)[:-4] + ".webp", quality=82)
+              image.save(os.environ["OUT"] + "/" + os.path.basename(path)[:-4] + ".webp", quality=82)
           PY
-          cp shots/*.txt docs/screenshots/device/ 2>/dev/null || true
-          [ -f shots/drag.mp4 ] && cp shots/drag.mp4 docs/screenshots/device/ || true
+          cp shots/*.txt "$OUT/" 2>/dev/null || true
+          [ -f shots/drag.mp4 ] && cp shots/drag.mp4 "$OUT/" || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/screenshots/device
           git commit -m "Record emulator captures of ${GITHUB_SHA::7}" || exit 0
-          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"
+          for try in 1 2 3 4 5; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep $((RANDOM % 8)); done

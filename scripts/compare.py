@@ -26,9 +26,9 @@ def scaled(image):
 shots, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 for name, (source, box, shot) in PANELS.items():
-    path = shots / f"{shot}.webp"
-    if not path.exists():
-        print("missing", path)
+    path = next(iter(sorted(shots.rglob(f"{shot}.webp"))), None)
+    if path is None:
+        print("missing", shot)
         continue
     pair = [scaled(Image.open(root / source).crop(box)), scaled(Image.open(path))]
     sheet = Image.new("RGB", (WIDTH * 2 + 60, max(p.height for p in pair) + 60), "#d8cfc4")

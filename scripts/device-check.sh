@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Drives the real app on an EMULATOR with synthetic starred contacts and records what it shows.
 # Refuses physical devices. Never releases a call gesture, never sends a message.
-# Usage: scripts/device-check.sh <directory with the built APKs> <output directory>
+# Usage: scripts/device-check.sh <directory with the built APKs> <output directory> [screens|drag]
 set -euo pipefail
-apks=$1; out=$2
+apks=$1; out=$2; part=${3:-all}
 faces="$(cd "$(dirname "$0")/.." && pwd)/app/src/test/resources/portraits"
 pkg=app.dialflow.android
 [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || { echo "Emulator only. This script edits contacts." >&2; exit 1; }
@@ -41,7 +41,8 @@ sh cmd locale set-app-locales $pkg --locales he-IL
 start() { sh am start -n $pkg/flow.MainActivity > /dev/null; sleep "${1:-4}"; }
 sh logcat -c
 start 8
-shot 01-favorites
+shot 00-first-start
+sleep 5; shot 01-favorites
 
 # Screen fractions keep the script independent of the resolution.
 at() { echo "$((1080 * $1 / 1000)) $((2340 * $2 / 1000))"; }
@@ -74,8 +75,9 @@ drag() { # name prefix, x y, unit vector, list of dp distances
 }
 cancel_at() { sh "input motionevent MOVE $1 $2; input motionevent UP $1 $2"; sleep 1.2; }
 
+if [[ $part != drag ]]; then
 step "Other screens"
-tap "אנשי קשר"; shot 11-contacts
+tap "אנשי קשר" 4; shot 11-contacts
 tap "חייגן"; shot 12-keypad
 tap "הגדרות"; shot 13-settings
 sh cmd uimode night yes; sleep 2; shot 14-settings-dark
@@ -96,7 +98,9 @@ sh settings put system accelerometer_rotation 0; sh settings put system user_rot
 sh settings put system user_rotation 0; sleep 2
 
 sh cmd locale set-app-locales $pkg --locales he-IL; start 3
+fi
 
+if [[ $part != screens ]]; then
 step "Drag"
 read -r x y <<< "$(find נועה)"
 drag 02-up "$x" "$y" 0 -1 16 34 48 62
@@ -136,6 +140,7 @@ sleep 1.5
   echo "input motionevent UP $x $y"; } > /tmp/moves.sh
 adb push /tmp/moves.sh /data/local/tmp/moves.sh > /dev/null; sh "sh /data/local/tmp/moves.sh"
 wait $rec || true; adb pull /sdcard/drag.mp4 "$out/drag.mp4" > /dev/null
+fi
 
 step "Revoked permission"
 sh pm revoke $pkg android.permission.READ_CONTACTS; start 3; shot 24-denied
