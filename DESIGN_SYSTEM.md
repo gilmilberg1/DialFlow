@@ -11,3 +11,5 @@ Measure header, group selector, navigation and grid against the reference. Mirro
 
 ## Rendered baseline at 7f5e599
 See docs/screenshots/baseline/. These captures use the production Shell and People components in Robolectric API 35 native graphics at mdpi with isolated fixture data and one NASA portrait. They omit the physical device system bars. The Hebrew header, tabs and grid mirrored. The search hint was clipped after "או" at 360 dp. Current chips have strong outlines, avatars use green fills and the empty state has a stock button. The original image is still required for comparison. Do not use this baseline as a golden design.
+
+The sync build captures in docs/screenshots/sync/ repeat the same matrix after shortening both search hints. The 360 dp Hebrew capture now displays the full hint. Reference comparison, animation design and hardware validation remain blocked.

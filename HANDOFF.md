@@ -1,9 +1,19 @@
 # DialFlow handoff
 
 ## Current correction checkpoint
-Branch work, latest product commit 7f5e599. P1 imports and reconciles system stars in Directory.kt and Book.kt, migration v2 and People.kt. Focused BookTest, ReadinessTest and FavoritesTest passed 7/7 including upgrade and observer tests. Samsung behavior pending. This checkpoint adds ScreenTest, a public-domain test portrait and four inspected legacy renders in docs/screenshots/baseline/. All four ScreenTest cases passed using native Android view drawing after captureToImage timed out. No unrelated edits.
+Branch work. P0 continuity contract 2fb8379, P1 public favorites 7f5e599, baseline renders e46dbba. This checkpoint fixes clipped hints in values and values-iw and captures the regression in docs/screenshots/sync/. No unrelated or outstanding local edits expected after commit. Confirm with git status -sb and git log -1.
 
-P2–P4 blocked on missing reference, requested from user. No connected device. Next fix compact Hebrew hint clipping, run regression and verify debug APK. Then save original in docs/design/, compare baseline, extract measured tokens, rebuild controls and gesture feedback, render and iterate per DESIGN_SYSTEM.md. Previous M4 results below are historical.
+Book.kt and exported v2 schema preserve v1 local pins, custom order and groups. Directory.kt reads public starred phone rows first and reconciles on resume and provider notifications. People.kt refreshes thumbnails using revision keys and supports local hides. FavoritesTest covers Room upgrade, observer and restart. ScreenTest draws production components on Robolectric API 35 using an isolated test book and a NASA photo. Screen captures initially timed out with captureToImage, then passed using native Android view drawing. Earlier M4 results below are historical.
+
+### Current evidence
+- Run from repository root with JDK 21 and SDK 37. In this instance export JAVA_HOME=/tmp/jdk GRADLE_USER_HOME=/tmp/gh ANDROID_USER_HOME=/tmp/androiduser if those temporary directories still exist. SDK location is in ignored local.properties.
+- ./gradlew assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest passed. 26 passed, 0 failed, 0 skipped. Lint 0 errors, 3 dependency warnings. Two connected tests compiled and not run. ADB listed no device. No physical calls or messages.
+- app/build/outputs/apk/debug/app-debug.apk verified by apksigner v2. SHA-256 2e330690ce2bf2fc344ffcabe4cd3d1486974f2783ca9d069e7de71612114527. This is a functional test build with legacy visuals.
+
+### Next actions in order
+1. Obtain missing original PNG/JPEG from user. Only DialFlow_SPEC.md arrived. Save it under docs/design/ unchanged. Inspect docs/screenshots/baseline/ and docs/screenshots/sync/ alongside it. The compact Hebrew hint now fits. Legacy green accents, stock controls, spacing and abrupt gesture overlay remain unapproved.
+2. Follow DESIGN_SYSTEM.md. Extract measured light tokens, derive dark counterparts, centralize components, rebuild favorites, header, navigation, group selectors and animated directional feedback. Preserve physical gesture safety. Rerender and compare until approved. No unrelated features.
+3. Follow TEST_PLAN.md for Samsung Contacts and Phone on a real Galaxy S25 FE. Public STARRED exposure, thumbnail refresh, private metadata, actual call handoff, battery and scroll comfort remain unverified. Run connectedDebugAndroidTest only when connected, then repeat regression and package.
 
 The debug app is intended for controlled testing. Tap and swipe right default to direct calling. Start by enabling confirmation in Settings. This companion keeps the existing default phone app. No production signing, upload, real call or outgoing message was performed.
 
