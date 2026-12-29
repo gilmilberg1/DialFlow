@@ -26,6 +26,7 @@ android {
         }
     }
     buildFeatures { compose = true }
+    sourceSets.getByName("androidTest").assets.srcDir("src/test/resources/portraits")
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 dependencies {

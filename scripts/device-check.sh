@@ -8,8 +8,15 @@ faces="$(cd "$(dirname "$0")/.." && pwd)/app/src/test/resources/portraits"
 pkg=app.dialflow.android
 [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || { echo "Emulator only. This script edits contacts." >&2; exit 1; }
 mkdir -p "$out"
-sh() { adb shell "$@" < /dev/null; }
-shot() { adb exec-out screencap -p > "$out/$1.png"; echo "captured $1"; }
+sh() { adb wait-for-device; adb shell "$@" < /dev/null; }
+shot() { # The emulator's adb link drops now and then, so a capture may be repeated.
+  local try
+  for try in 1 2 3 4; do
+    if adb exec-out screencap -p > "$out/$1.png" && [[ $(stat -c %s "$out/$1.png") -gt 20000 ]]; then echo "captured $1"; return; fi
+    sleep 1; adb wait-for-device
+  done
+  echo "capture $1 failed" >&2; rm -f "$out/$1.png"
+}
 
 adb root > /dev/null; adb wait-for-device
 # 384 dp wide like a Galaxy S25 FE at its default zoom.
@@ -20,23 +27,10 @@ sh svc power stayon true
 sh cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural || true
 
 echo "== Synthetic contacts"
-data=content://com.android.contacts/data
-add() { # name number starred face
-  local id
-  sh content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n: --bind starred:i:"$3"
-  id=$(sh content query --uri content://com.android.contacts/raw_contacts --projection _id --sort '"_id DESC"' | sed -n '1s/.*_id=\([0-9]*\).*/\1/p')
-  sh content insert --uri $data --bind raw_contact_id:i:"$id" --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:"'$1'"
-  sh content insert --uri $data --bind raw_contact_id:i:"$id" --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:"$2" --bind data2:i:2
-  if [[ -n "${4:-}" ]]; then
-    adb push "$faces/mock$4.jpg" /data/local/tmp/face.jpg > /dev/null
-    sh "content write --uri content://com.android.contacts/raw_contacts/$id/display_photo < /data/local/tmp/face.jpg" || echo "photo failed for $id"
-  fi
-}
-add נועה 0545550100 1 0; add אמא 0545550101 1 1; add אבא 0545550102 1 2
-add מאיה 0545550103 1 3; add איתי 0545550104 1 4; add עומר 0545550105 1 5
-add דניאל 0545550106 1 6; add אורי 0545550107 1 7; add גיא 0545550108 1 8
-add אביגיל 0545550109 0; add אבנר 0545550110 0 7; add אלון 0545550111 0 5; add בועז 0545550112 0 8; add Alex 0545550113 0 4
-sleep 2
+adb install -r "$apks/app-debug.apk"; adb install -r "$apks/app-debug-androidTest.apk"
+sh am instrument -w -e class flow.SeedContacts -e seed true $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
+grep -q "^OK (1 test)" "$out/seed.txt"
+sh pm clear $pkg
 
 echo "== Install"
 adb install -r -g "$apks/app-release.apk"
@@ -139,7 +133,7 @@ sh logcat -d -s AndroidRuntime:E > "$out/crashes.txt"
 if grep -q "$pkg" "$out/crashes.txt"; then cat "$out/crashes.txt"; exit 1; fi
 if [[ -f "$apks/app-debug-androidTest.apk" ]]; then
   echo "== Instrumentation"
-  adb install -r "$apks/app-debug.apk"; adb install -r "$apks/app-debug-androidTest.apk"
+  adb install -r "$apks/app-debug.apk"
   sh am instrument -w $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
   grep -q "^OK" "$out/instrumentation.txt"
 fi
