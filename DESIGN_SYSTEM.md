@@ -1,20 +1,49 @@
-# Mandatory visual contract
-Blocked. No reference image arrived with the available Markdown attachment. Store the unmodified original under docs/design/ when received. No measured tokens or matched screens yet.
+# Visual contract
+The owner's originals are mandatory: [DialFlow_REFERENCE.png](docs/design/DialFlow_REFERENCE.png) for identity and [GESTURE_REFERENCE.png](docs/design/GESTURE_REFERENCE.png) for interaction stages. Phone frames, status bar glyphs and captions in them are not app UI. Comparisons and open differences live in [docs/design/VISUAL_REVIEW.md](docs/design/VISUAL_REVIEW.md).
 
-## Audit against written requirements
-MainActivity.kt sets green accents, stock Material typography, top app bar and bottom navigation. People.kt uses an outlined search field, FilterChips and hardcoded 68/92/112 dp circular sizes. Tile.kt switches to a solid action overlay. These legacy choices are unapproved. An image comparison remains necessary.
+## Where things are
+| File | Owns |
+| --- | --- |
+| Look.kt | Palettes (`Cream`, `Night`), `Gold`, action hues, dim layer, typography, `FlowTheme` |
+| Glyphs.kt | Line icons on a 24 unit grid |
+| Chrome.kt | Backdrop waves, logo, header, pills, bottom bar |
+| People.kt | `Avatar`, `Portrait` (gold ring), grid, contact rows, letter rail, dialogs |
+| Stage.kt | Drag overlay geometry, drawing and springs |
 
-## Required measurements and implementation
-Sample the warm ivory canvas, cream surfaces, foregrounds, accents, navigation and selected states directly from the original. Record source dimensions and convert measured sizes to dp and scalable text to sp. Centralize light and corresponding dark palettes, English and Hebrew font families, weights, tracking, line heights, spacing, grid margins, avatar diameters, label gaps, corner radii, icon geometry and stroke widths, shadows, elevation and navigation in shared Compose tokens. Disable dynamic colors. Preserve large circular portraits with names below and generous whitespace. No contact cards, generic green accents, stock component appearance or permanent gesture controls.
+Screens take colors from `LocalLook`, never from literals. There is no dynamic color.
 
-Measure header, group selector, navigation and grid against the reference. Mirror layout in Hebrew while keeping physical swipe directions fixed. Define directional animation distance, easing, duration, armed state and cancellation with one optional haptic. Keep touch targets at least 48 dp. Validate actual app captures for light/dark, English/Hebrew, large fonts, compact/large screens, realistic authorized photos and empty states. Save under docs/screenshots/ with device, dimensions, scale, locale and commit. Compare side by side at equal scale and iterate before acceptance.
+## Measurements
+Reference phones are about 502 px (favorites), 470 px (idle targets) and 466 px (gesture stages) wide. Each was scaled to 360 dp.
 
-## Rendered baseline at 7f5e599
-See docs/screenshots/baseline/. These captures use the production Shell and People components in Robolectric API 35 native graphics at mdpi with isolated fixture data and one NASA portrait. They omit the physical device system bars. The Hebrew header, tabs and grid mirrored. The search hint was clipped after "או" at 360 dp. Current chips have strong outlines, avatars use green fills and the empty state has a stock button. The original image is still required for comparison. Do not use this baseline as a golden design.
+| Element | Reference | Token |
+| --- | --- | --- |
+| Avatar with ring, three columns | 117 px of 502 | 76.5 % of the column, 84 dp at 360 dp |
+| Ring | 4 px | 2.6 dp |
+| Name | letter height 15.5 px | 18 sp semibold |
+| Group pill | 49 px high, 11 px gap | 36 dp visual in a 48 dp target, 8 dp gap |
+| Bottom bar | 126 px, raised 30 px in the middle | 72 dp plus 21 dp hump |
+| Keypad button | 88 px | 64 dp |
+| Contact row / avatar / call button | 92 / 73 / 56 px | 70 / 56 / 43 dp |
+| Lifted avatar | 162 px of 470 | 124 dp |
+| Resting target | 107 px | 82 dp |
+| Target distance side / up / down | 163 / 177 / 205 px | 125 / 136 / 157 dp |
+| Fan reach and half angle | 264 px, 32 degrees | up to 212 dp, 32 degrees |
+| Armed circle | 190 px | up to 146 dp |
 
-The sync build captures in docs/screenshots/sync/ repeat the same matrix after shortening both search hints. The 360 dp Hebrew capture now displays the full hint. Reference comparison, animation design and hardware validation remain blocked.
+## Color samples
+Canvas `#F9F2EA` to `#F4EAE0`, card `#FBF5EE`, selected row `#F3E7D9`, call button `#F1E7DD`, gold `#DBA95D` / `#B88541` / `#9E6E31`, dimmed page `#55504A` (a `#2C2823` scrim at 80 % over the canvas). Active navigation text is `#80521A` instead of the sampled `#9C692B` so it keeps a 4.5:1 contrast. White on the gold pill follows the reference at about 3.2:1.
 
-## Progressive drag feedback
-The user separately authorized slow drag interaction before reference delivery. GestureStyle centralizes the interaction geometry and action colors. Keep the resting portrait intact. Move the image behind a circular mask in physical pointer direction, exposing a mapped icon at the trailing edge. Grow the progress arc with distance. The caption is outside the touch region. No background pulse or animation runs at rest. The visual reference for the surrounding shell is still missing.
+Green appears only as action feedback (WhatsApp, call), purple only for SMS, gold for everything else. The dark palette is a warm charcoal derived from the same hues. The reference shows no dark mode.
 
-Reviewed the actual Hebrew 360 dp captures in docs/screenshots/gestures/. The upward badge is visible at 22 dp, larger at 38 dp and fully revealed at 56 dp. The portrait stays visible within the mask. Rightward motion exposes the call badge on the left. Captures document gesture behavior only. The legacy page palette and chrome still await reference matching.
+Type is Noto Sans Hebrew (SIL OFL, license packaged in assets/licenses). Of five open families compared against the names in the reference it was the closest. Other scripts fall back to the system font.
+
+## Drag interaction
+1. **Touch.** Ring brightens, halo appears, avatar grows 5 %.
+2. **Lift.** Past touch slop the avatar leaves its slot, the slot stays reserved, the page blurs (Android 12+) and dims, four targets appear. The overlay is centered on the avatar and moved only as far as needed to keep every target on screen. Finger coordinates are never warped.
+3. **Drag.** The avatar follows with bounded travel (30 dp asymptote). The leading target turns into a fan, its reach, label and arrow grow with displacement from slop to 56 dp. The others turn gray.
+4. **Armed.** At 56 dp the fan becomes a glowing circle tied to the avatar by a beam, one haptic pulse fires, and the label says what a release does. Retreating past 50 dp disarms.
+5. **Release.** Armed dispatches exactly once. Anything else springs back.
+
+Springs smooth what the finger asks for, they never advance progress by themselves. With system animations off, the same states appear without motion.
+
+Never draw a cross in any illustration. The header plus is the owner's own reference glyph.

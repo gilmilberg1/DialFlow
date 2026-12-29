@@ -15,3 +15,22 @@ Schema v2 treats all v1 favorites as local pins because their original source ca
 
 ## Slow drag
 The 24 dp direction lock and 56 dp commit remain separate from continuous preview. Interpolate directly from touch slop to commit so slow moves stay synchronized without animation lag. Use a 210 ms ease on release or cancellation only. First render with 38 percent portrait travel clipped the subject. Reduce maximum travel to 15.1 percent and shrink by up to 34 percent inside a fixed hit target. Apply opacity to badge colors directly because the native software capture lost intermediate graphics layer alpha. Keep vibration tied to the reducer transition and never trigger an intent from a drawing or animation callback.
+
+## Design references and the overlay (2026-12-29)
+Continue on `claude/premium-design-drag-ydkes5`, branched from main at 7476a0c. Main is untouched until the owner approves a merge.
+
+Replace the in-tile portrait motion with an overlay owned by the shell, because the reference dims the whole page including the bars and enlarges the avatar. The reducer stays the only authority: Stage has no access to a dispatcher.
+
+Direction may change before release. Supersedes the earlier rule that leaving the locked axis or falling below 24 dp cancels the whole gesture. Now the preview follows the finger, the 1.25 dominance ratio doubles as hysteresis, ambiguous diagonals are shown disarmed, and a release anywhere but in an armed state cancels. Armed state is kept down to 50 dp so a trembling finger does not flicker. One haptic pulse per crossing into an armed direction, which replaces one per gesture.
+
+Long press remains exclusive. A finger that rests 500 ms and then moves cancels instead of starting a drag.
+
+Settings moved to the bottom bar and call history was left out, both as the gesture reference and the brief say. The gap at its old position is in the reference too. Search opens from the header. Reordering moved from a permanent header button to the actions menu and Settings, since the reference header has no room for it. The favorite star left the contact rows for a call button. Adding and removing stay in contact details and in the add screen.
+
+The Hebrew label of the built-in friends group is קרובים, as in the reference. The stored id is still @friends. Call, SMS and WhatsApp use the reference wording.
+
+Portraits read PHOTO_URI, which the provider resolves to the thumbnail when no larger picture exists. This is the only change to the favorites import. At 124 dp the thumbnail is visibly soft.
+
+Deliver a non-debuggable release variant without shrinking. Debuggable Compose skips compiler optimizations and drops frames in exactly the animation this app is about. No R8 yet, so no keep rules to get wrong.
+
+Build and test on GitHub Actions. The development container cannot reach Google's Maven and SDK hosts.
