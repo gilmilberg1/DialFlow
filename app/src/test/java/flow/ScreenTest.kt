@@ -1,6 +1,7 @@
 package flow
 
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -30,7 +31,11 @@ class ScreenTest {
     @Test @Config(qualifiers = "en-rUS-w360dp-h780dp-mdpi")
     fun empty() = render("en-360-empty", false, true)
 
-    private fun render(name: String, dark: Boolean, empty: Boolean = false) {
+    @Test @Config(qualifiers = "iw-rIL-w360dp-h780dp-mdpi")
+    fun slowDrag() = render("he-gesture", false, drag = true)
+
+    private fun render(name: String, dark: Boolean, empty: Boolean = false, drag: Boolean = false) {
+        val sent = mutableListOf<Action>()
         val app = RuntimeEnvironment.getApplication()
         val portrait = File("src/test/resources/portraits/astronaut.png").absoluteFile.toURI().toString()
         val names = listOf("Eileen Collins", "דנה לוי", "Ari", "מאיה", "Alex", "יונתן כהן")
@@ -49,7 +54,7 @@ class ScreenTest {
             lateinit var view: android.view.View
             ui.setContent {
                 view = LocalView.current
-                Shell(dark) { page -> People(model, page, Options()) { _, _, _ -> error("Unexpected action") } }
+                Shell(dark) { page -> People(model, page, Options()) { action, _, _ -> sent.add(action) } }
             }
             val label = if (empty) app.getString(R.string.welcome) else names.last()
             ui.waitUntil(10000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
@@ -59,14 +64,68 @@ class ScreenTest {
             }
             ui.mainClock.advanceTimeBy(400)
             ui.waitForIdle()
-            val image = ui.runOnIdle {
-                Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
-                    view.draw(android.graphics.Canvas(it))
+            fun snapshot(suffix: String) {
+                ui.waitForIdle()
+                val image = ui.runOnIdle {
+                    Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
+                        view.draw(android.graphics.Canvas(it))
+                    }
                 }
+                val file = File("build/screens/$suffix.png")
+                checkNotNull(file.parentFile).mkdirs()
+                file.outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
             }
-            val file = File("build/screens/$name.png")
-            checkNotNull(file.parentFile).mkdirs()
-            file.outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            snapshot(name)
+            if (!drag) check(sent.isEmpty())
+            if (drag) {
+                val tile = ui.onNodeWithContentDescription(names.first())
+                fun move(distance: Int, right: Boolean) {
+                    tile.performTouchInput {
+                        val displacement = if (right) Offset(distance.toFloat(), 0f) else Offset(0f, -distance.toFloat())
+                        moveTo(center + displacement, delayMillis = 48)
+                    }
+                }
+                var index = 0
+                fun frame() = snapshot("drag/" + (index++).toString().padStart(3, '0'))
+                fun release() {
+                    ui.mainClock.autoAdvance = false
+                    try {
+                        tile.performTouchInput { up() }
+                        repeat(6) {
+                            ui.mainClock.advanceTimeBy(48)
+                            frame()
+                        }
+                    } finally { ui.mainClock.autoAdvance = true }
+                }
+                frame()
+                tile.performTouchInput { down(center) }
+                for (d in 2..60 step 2) {
+                    move(d, false)
+                    frame()
+                    if (d in listOf(22,38,56)) {
+                        ui.onNodeWithText(app.getString(R.string.chat)).assertIsDisplayed()
+                        snapshot("up-$d")
+                    }
+                    check(sent.isEmpty())
+                }
+                for (d in 58 downTo 26 step 2) {
+                    move(d, false)
+                    frame()
+                }
+                release()
+                check(sent.isEmpty())
+                ui.onNodeWithText(names.first()).assertIsDisplayed()
+                tile.performTouchInput { down(center) }
+                for (d in 2..60 step 2) {
+                    move(d, true)
+                    frame()
+                    check(sent.isEmpty())
+                }
+                ui.onNodeWithText(app.getString(R.string.call)).assertIsDisplayed()
+                snapshot("right-60")
+                release()
+                check(sent == listOf(Action.Call))
+            }
         } finally { book.close() }
     }
 }

@@ -2,6 +2,7 @@ package flow
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -19,7 +20,8 @@ import androidx.compose.ui.unit.dp
 
 internal object GestureStyle {
     const val returnMs = 210
-    const val travel = .38f
+    const val travel = .151f
+    const val shrink = .34f
     const val badge = .38f
     val ring = 2.dp
     val chat = Color(0xff087c51)
@@ -70,6 +72,8 @@ internal fun GesturePortrait(person: Person, frame: Reveal?, action: Action?) {
     Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape), contentAlignment = Alignment.Center) {
         if (frame != null) Spacer(Modifier.matchParentSize().background(lerp(base, accent, .16f)))
         Avatar(person, Modifier.fillMaxWidth().graphicsLayer {
+            scaleX = 1f - GestureStyle.shrink * p
+            scaleY = scaleX
             translationX = axis.x * size.width * GestureStyle.travel * p
             translationY = axis.y * size.height * GestureStyle.travel * p
         })
@@ -82,15 +86,17 @@ internal fun GesturePortrait(person: Person, frame: Reveal?, action: Action?) {
                 Action.Details -> Icons.Default.Person
                 Action.None -> return@Box
             }
+            val opacity = (p * 7f).coerceAtMost(1f)
             Box(Modifier.fillMaxWidth(GestureStyle.badge).aspectRatio(1f).graphicsLayer {
-                val shift = (.50f - .25f * p) / GestureStyle.badge
+                val shift = (.365f - .101f * p) / GestureStyle.badge
                 translationX = -axis.x * size.width * shift
                 translationY = -axis.y * size.height * shift
-                scaleX = .48f + .52f * p
+                scaleX = .43f + .57f * p
                 scaleY = scaleX
-                alpha = (p * 2f).coerceAtMost(1f)
-            }.background(accent, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.fillMaxSize(.73f), tint = Color.White)
+            }.background(accent.copy(alpha = opacity), CircleShape)
+                .border(1.dp, base.copy(alpha = opacity), CircleShape),
+                contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.fillMaxSize(.73f), tint = Color.White.copy(alpha = opacity))
             }
             Canvas(Modifier.matchParentSize().padding(1.dp)) {
                 val angle = when (frame.direction) {

@@ -16,3 +16,5 @@ The sync build captures in docs/screenshots/sync/ repeat the same matrix after s
 
 ## Progressive drag feedback
 The user separately authorized slow drag interaction before reference delivery. GestureStyle centralizes the interaction geometry and action colors. Keep the resting portrait intact. Move the image behind a circular mask in physical pointer direction, exposing a mapped icon at the trailing edge. Grow the progress arc with distance. The caption is outside the touch region. No background pulse or animation runs at rest. The visual reference for the surrounding shell is still missing.
+
+Reviewed the actual Hebrew 360 dp captures in docs/screenshots/gestures/. The upward badge is visible at 22 dp, larger at 38 dp and fully revealed at 56 dp. The portrait stays visible within the mask. Rightward motion exposes the call badge on the left. Captures document gesture behavior only. The legacy page palette and chrome still await reference matching.

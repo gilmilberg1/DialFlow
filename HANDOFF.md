@@ -51,3 +51,9 @@ GestureReducer now publishes tentative and locked Reveal values, Tile handles po
 
 ### Interaction checkpoint
 The vector API names were corrected after an initial compiler failure. ./gradlew testDebugUnitTest --tests flow.GestureTest --tests flow.UiTest passed 11 tests. Committing the interaction and reducer coverage separately. ScreenTest.kt remains in progress for real pointer screenshots. No new SMS or call paths.
+
+### Visual iteration on 51c6b70
+The first native RTL slowDrag run passed but captures showed the photo sliding too far through its circular mask, cutting off the face. GesturePortrait.kt now reduces travel and scales the portrait to keep it visible and brings the badge inside sooner. ScreenTest records 2 dp pointer steps over a real photo, checks no early dispatch and checks one fake call after right swipe release. Recheck updated renders before commit.
+
+### Reviewed render checkpoint
+Reran ./gradlew testDebugUnitTest --tests flow.ScreenTest.slowDrag after scale and alpha adjustments. Passed. Inspected up-22, up-38, up-56, right-60 and return frames in Hebrew. Gesture captures under docs/screenshots/gestures/. Next check custom mappings, run the full suite and verify the APK and demo. No hardware available.

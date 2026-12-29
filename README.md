@@ -16,3 +16,6 @@ Use Edit to drag one avatar onto another visible position. In Settings choose th
 
 ## Validation and privacy
 See [TEST_PLAN.md](TEST_PLAN.md) and [HANDOFF.md](HANDOFF.md) for current results and the device checklist. Open FavoritesPreview in People.kt for a populated English and Hebrew layout or Shell in MainActivity.kt for navigation. Synthetic contacts only exist in tests. Removing a favorite clears its local membership and preference. Deleted provider entries can leave hidden lookup keys and selected numbers in Room until app storage is cleared. Clearing storage removes all local settings and favorites. Links and outgoing intents disclose the selected number to the external handler.
+
+## Preview a gesture
+Drag slowly from the portrait. The picture shifts and the mapped action emerges from the opposite edge. A closing ring and optional haptic signal when releasing will execute it. Move back below the threshold before lifting to cancel. Scroll from the names or spaces. For safe exploration enable confirmation first. No direction changes when switching languages.
