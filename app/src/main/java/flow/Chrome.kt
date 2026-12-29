@@ -89,7 +89,7 @@ fun SearchBar(query: String, modifier: Modifier = Modifier, focus: Boolean = fal
                 if (query.isEmpty()) Text(hint, Modifier.clearAndSetSemantics {}, color = look.muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 inner()
             }
-            if (query.isEmpty()) Icon(Glyphs.search, null, Modifier.padding(horizontal = 11.dp).size(19.dp), tint = look.muted)
+            if (query.isEmpty()) Icon(Glyphs.search, null, Modifier.padding(horizontal = 11.dp).size(19.dp), tint = look.faint)
             else SmallAction(Glyphs.close, stringResource(R.string.close_search)) { change("") }
         }
     }
@@ -98,7 +98,7 @@ fun SearchBar(query: String, modifier: Modifier = Modifier, focus: Boolean = fal
 @Composable
 private fun SmallAction(icon: ImageVector, label: String, onClick: () -> Unit) =
     Box(Modifier.size(41.dp).tappable(label, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(19.dp), tint = LocalLook.current.muted)
+        Icon(icon, null, Modifier.size(19.dp), tint = LocalLook.current.faint)
     }
 
 /** Title row under the search field. */
@@ -128,7 +128,7 @@ fun Pill(selected: Boolean, text: String, modifier: Modifier = Modifier, onClick
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val fill by animateColorAsState(if (selected) look.tone(Action.Chat).pale else look.card, tween(180), label = "fill")
-    val ink by animateColorAsState(if (selected) look.tone(Action.Chat).ink else look.soft, tween(180), label = "ink")
+    val ink by animateColorAsState(if (selected) look.accent else look.soft, tween(180), label = "ink")
     Box(modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).gives(source)
         .selectable(selected, source, null, role = Role.Tab, onClick = onClick), contentAlignment = Alignment.Center, propagateMinConstraints = true) {
         Row(Modifier.padding(vertical = 6.dp).background(fill, CircleShape)
@@ -319,8 +319,8 @@ private fun BarItem(page: Page, on: Boolean, label: Boolean, go: (Page) -> Unit)
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val big = page == Page.Favorites
-    val tint by animateColorAsState(if (on) look.star else look.muted, tween(220), label = "tab")
-    val text by animateColorAsState(if (on) look.ink else look.muted, tween(220), label = "label")
+    val tint by animateColorAsState(if (on) look.star else look.faint, tween(220), label = "tab")
+    val text by animateColorAsState(if (on) look.ink else look.soft, tween(220), label = "label")
     val name = stringResource(page.label)
     Column(Modifier.selectable(on, source, null, role = Role.Tab) { go(page) }
         .then(if (label) Modifier else Modifier.semantics { contentDescription = name }), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -333,9 +333,9 @@ private fun BarItem(page: Page, on: Boolean, label: Boolean, go: (Page) -> Unit)
                 Page.Favorites -> Glyphs.star
                 Page.Keypad -> Glyphs.keys
                 Page.Settings -> Glyphs.gear
-            }, null, Modifier.size(if (big) 32.dp else 22.dp), tint = tint)
+            }, null, Modifier.size(when { big -> 35.dp; page == Page.Keypad -> 21.dp; else -> 24.dp }), tint = tint)
         }
         if (label) Text(name, Modifier.padding(top = if (big) 11.dp else 5.dp), color = text, fontSize = 12.sp, lineHeight = 15.sp,
-            fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+            fontWeight = FontWeight.Normal, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
     }
 }
