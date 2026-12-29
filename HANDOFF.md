@@ -3,7 +3,7 @@ Read this first. Updated 2026-12-29.
 
 ## State
 - Branch `claude/premium-design-drag-ydkes5`, from main 7476a0c. **main is untouched**, merging waits for the owner's approval.
-- **The drag was redesigned after 0.2.1.** The owner found the overlay exaggerated and chose the calm drag (DESIGN_SYSTEM.md). It is on the branch and not delivered yet.
+- **The drag was redesigned after 0.2.1.** The owner found the overlay exaggerated and chose the calm drag (DESIGN_SYSTEM.md). It is on the branch, last changed in d382855, and not delivered yet. 35 local tests, lint and both emulator walks passed on it. The owner has not tried it on a phone.
 - The owner also finds things missing in the screens (density, amount of gold, recent calls are being discussed). Do not change the screens before that is settled.
 - The cream and gold identity and all screens are implemented. Codex's favorites import is preserved. Its only change is reading PHOTO_URI for sharper pictures.
 - Every push runs unit tests, lint, the release build and an emulator walk through the app. See the latest run of "Android checks".
