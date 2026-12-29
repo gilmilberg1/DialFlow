@@ -173,7 +173,7 @@ fun StageLayer(stage: Stage) {
             fun Slot.elsewhere() = ways.maxOf { if (it == way) 0f else armed.getValue(it).value.coerceIn(0f, 1f) }
             fun Slot.label(): Float {
                 val fan = mix(rest, far - 52 * u, focus.getValue(way).value)
-                return mix(fan, armedAt + (if (way == Motion.Up) 9 * u else 9 * u), armed.getValue(way).value.coerceIn(0f, 1f))
+                return mix(fan, armedAt + 11 * u, armed.getValue(way).value.coerceIn(0f, 1f))
             }
             fun face() = lerp(session.origin, hub, stage.lift.value) + stage.follow.value
 
@@ -323,7 +323,7 @@ private fun DrawScope.target(slot: Slot, center: Offset, face: Offset, u: Float,
         // Beam that ties the picture to the armed target.
         val from = (Plan.face - 2) * u
         val side = Offset(-axis.y, axis.x)
-        val apex = center + along + axis * (from + (if (slot.way == Motion.Up) 38 else 24) * u)
+        val apex = center + along + axis * (from + (if (slot.way == Motion.Up) 27 else 24) * u)
         val foot = center + along + axis * from
         drawPath(Path().apply {
             moveTo(apex.x, apex.y)
