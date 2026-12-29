@@ -533,8 +533,9 @@ fun StageLayer(stage: Stage) {
                 val text = if (stage.lifted) carryOn else holdOn
                 val at = face()
                 val size = Size(text.size.width + 20f * dp, text.size.height + 7f * dp)
-                // Between the picture and the button above it, where the finger does not cover it.
-                val low = at.y - (if (stage.lifted) radius * 1.13f + 12f * dp else radius * grown(stage) + 9.5f * dp)
+                // Between the picture and the button above it, where the finger does not cover it. Over a lifted picture it
+                // stays close enough to fit under the page title.
+                val low = at.y - (if (stage.lifted) radius * 1.13f + 3f * dp else radius * grown(stage) + 9.5f * dp)
                 // In an outer column the small button of that side stands beside it.
                 val right = if (aims.any { (way, aim) -> way == Motion.Right && aim.compact }) at.x + 10f * dp else Float.MAX_VALUE
                 val left = if (aims.any { (way, aim) -> way == Motion.Left && aim.compact }) at.x - 10f * dp else -Float.MAX_VALUE
@@ -594,9 +595,9 @@ private fun DrawScope.orbit(look: Look, c: Offset, scale: Float, alpha: Float, o
     circle(103f, 6f, .16f)
     circle(103f, 3.4f, .24f)
     circle(103f, 1.4f, .95f)
-    // An arrow leads from one button to the next. Where a button is missing the arrows beside it are too.
+    // The arrows turn into place while the ring opens. An arrow leads from one button to the next. Where a button is missing the arrows beside it are too.
     val round = listOf(Motion.Up, Motion.Right, Motion.Down, Motion.Left)
-    for (turn in 0..3) if (round[turn] in open && round[(turn + 1) % 4] in open) rotate(turn * 90f, c) {
+    for (turn in 0..3) if (round[turn] in open && round[(turn + 1) % 4] in open) rotate(turn * 90f - (1f - scale) * 45f, c) {
         val r = 114f * u
         val from = Math.toRadians(-64.0); val to = Math.toRadians(-23.0)
         val head = c + Offset(cos(to).toFloat(), sin(to).toFloat()) * r

@@ -31,7 +31,7 @@ private fun LayoutCoordinates.middle() = localToRoot(Offset(size.width / 2f, siz
  * A tap calls, a drag chooses, a rest opens the ring, and a longer rest hands the person to [shuffle].
  */
 @Composable
-fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, shuffle: Shuffle, perform: (Action) -> Unit) {
+fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, shuffle: Shuffle, named: () -> Float = { 1f }, perform: (Action) -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by lifecycle.currentStateAsState()
     val haptic = LocalHapticFeedback.current
@@ -157,7 +157,7 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
             scaleY = scaleX
         }.drawWithContent { drawContent(); if (press > .01f) drawCircle(Color.Black, alpha = .07f * press.coerceIn(0f, 1f)) })
     }
-    Name(person, options, Modifier.yields(stage, person.key, face / 2 + 17.dp), look.ink)
+    Name(person, options, Modifier.yields(stage, person.key, face / 2 + 17.dp).graphicsLayer { alpha = named() }, look.ink)
 }
 
 fun nameSize(options: Options) = listOf(13, 15, 18)[options.font]

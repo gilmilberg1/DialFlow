@@ -159,7 +159,12 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
                     else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = spring(dampingRatio = .9f, stiffness = GLIDE))
                 val bow = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
                 val kick = shuffle.kicks[p.key]
-                LaunchedEffect(kick) { if (kick != null) bow.animateTo(Offset.Zero, spring(1f, GLIDE), kick.speed) }
+                // The name waits until the picture has arrived, so that it does not run over other names.
+                val named = remember { Animatable(1f) }
+                LaunchedEffect(kick) { if (kick != null) {
+                    launch { named.animateTo(0f, tween(70)); named.animateTo(1f, tween(160, delayMillis = 170)) }
+                    bow.animateTo(Offset.Zero, spring(1f, GLIDE), kick.speed)
+                } }
                 Column(room.graphicsLayer { translationX = bow.value.x; translationY = bow.value.y }.padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val avatar = Modifier.size(face)
                     if (editing) {
@@ -184,7 +189,7 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
                                 root(change.position)?.let { stage.carry(it - from); shuffle.over(it) }
                             }
                         })
-                        Name(p, options)
+                        Name(p, options, Modifier.graphicsLayer { alpha = named.value })
                         Row(Modifier.height(40.dp)) {
                             IconButton({ shuffle.nudge(p.key, -1) }, enabled = index > 0) {
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, earlier, tint = LocalLook.current.muted.copy(alpha = if (index > 0) 1f else .3f))
@@ -193,7 +198,7 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, later, tint = LocalLook.current.muted.copy(alpha = if (index < shown.lastIndex) 1f else .3f))
                             }
                         }
-                    } else Tile(p, options, face, shuffle) { perform(it, p) }
+                    } else Tile(p, options, face, shuffle, { named.value }) { perform(it, p) }
                 }
             }
         }
