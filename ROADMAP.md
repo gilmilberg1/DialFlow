@@ -8,3 +8,6 @@ M0–M3 implemented. M4 local checks passed at 736f8ee. Hardware acceptance rema
 
 ## Gesture follow-up
 Implemented and locally verified progressive portrait motion, mapped icons, distance ring, cancellation and return. 30 local tests passed. Verified debug APK. Next validate on hardware and integrate with the full visual system after receiving the mandatory reference. P2 and overall P3/P4 visual acceptance remain open.
+
+## Signing continuity
+Verified the pinned debug signer on a fresh local clone. Keep a durable private backup outside Git before retiring this machine. On a trusted phone, compare the installed certificate and check an authorized in-place update without uninstalling. See SIGNING.md.

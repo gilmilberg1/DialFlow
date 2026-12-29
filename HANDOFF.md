@@ -1,5 +1,12 @@
 # DialFlow handoff
 
+## Signing continuity takes priority
+Development branch work, target github.com/gilmilberg1/DialFlow main. Latest signing implementation 9fb0d0b. Read SIGNING.md before delivering any APK. Check git log -1 and git ls-remote origin refs/heads/main for the current tip. No credentials are in Git.
+
+Verified all three previous deliveries and a fresh local Git clone built with ./scripts/build-update.sh. All have application ID app.dialflow.android and the same signer. A missing key and an unrelated test key both stopped before Gradle. Rebuilding can change the APK file digest. No physical upgrade test was run. No app logic changed after the 30-test gesture run.
+
+The original debug key has a restricted copy on this machine only at /workspace/.dialflow-signing/debug.keystore. A new environment must restore it from owner-controlled secure storage. Durable external backup is still outstanding. Never regenerate it for an in-place update. No release or production signing authorized. Continue the visual and device checks below.
+
 ## Current checkpoint on work
 Latest interaction implementation 51c6b70, visual correction and native captures 0c64d46. This checkpoint adds UiTest custom mapping regression and the demonstration video. No pending edits expected after commit. Confirm git status -sb and git log -3 --oneline. System favorites sync from 7f5e599 remains enabled.
 
@@ -34,6 +41,3 @@ M0–M3 each used `./gradlew assembleDebug testDebugUnitTest`. Tests are cumulat
 - Follow TEST_PLAN.md on Galaxy S25 FE. Verify actual ContactsContract behavior, real permission prompts, work profiles, stale and merged contact handling, TalkBack, large fonts, Hebrew layout, fast scrolling, and lifecycle interruption. Drag targets must be visible. Repeat moves for distant positions.
 - Confirm Samsung calling and dual SIM behavior only with consent. Check SMS and WhatsApp handlers without sending. Battery, UI latency, frame pacing and gesture comfort are unmeasured on hardware.
 - No default dialer role, call history, cloud sync, incoming call UI or system favorites edits. Local records for unresolved contacts are hidden and retained. Clearing app storage deletes local state.
-
-## Signing checkpoint after 1bfd3d3
-Verified all three delivered APK certificates match. The original temporary debug keystore has a permission-restricted copy outside Git at /workspace/.dialflow-signing/debug.keystore on this machine only. The remote advertised zero refs. The repository now supports DIALFLOW_DEBUG_KEYSTORE and scripts/build-update.sh. Test from a clean commit next. Read SIGNING.md before providing updates.
