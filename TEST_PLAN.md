@@ -1,5 +1,15 @@
 # Validation
-Run the README commands from a clean checkout. ShellTest checks tab order and distinct labels. Inspect Shell preview in Android Studio and verify Back from Settings returns to each tab. For device checks record model, Android version, build and result. Never place a call in automation.
+## Automated on every push
+| Job | Covers |
+| --- | --- |
+| tests | Reducer (progress, all directions, retreat, direction change, hysteresis, diagonals, origin, hold), remapping, exactly-once dispatch, provider import, migrations, permissions, search, groups, native renders |
+| lint | Android lint on the debug variant |
+| device | scripts/device-check.sh on an API 35 emulator at 1080x2340, 384 dp wide, Hebrew, with nine synthetic starred contacts in the real contacts provider: import, idle, touch stages in all four directions, retreat, cancel, corner avatar, armed release, menu, details, all tabs, dark theme, a contact starred and unstarred while open, English, large text, landscape, revoked permission, crash log, instrumentation |
+
+The emulator has no WhatsApp, no Samsung apps and no vibration motor. Its timing says nothing about frame rate on a phone. The device script never releases a call gesture.
+
+## Focused notes
+Run the README commands from a clean checkout. ShellTest checks tab order and distinct labels. Inspect Shell preview in Android Studio and verify Back from Settings returns to Favorites. For device checks record model, Android version, build and result. Never place a call in automation.
 
 NumberTest covers punctuation, mixed scripts, IL and international conversion, service rejection and stale selections. BookTest uses Robolectric API 35 with a disk database. On hardware deny contacts, retry, deny permanently, open Settings and grant, add two people, assign a group and preferred number, force stop and reopen. Edit, merge and delete contacts outside the app and revoke access while away. Verify no stale numbers are used.
 
@@ -36,6 +46,6 @@ Samsung validation remains **not run**. On a consented test phone use Contacts t
 Run `./gradlew testDebugUnitTest --tests flow.ScreenTest --rerun-tasks` to generate native Robolectric Compose captures under app/build/screens. Inspect PNGs and preserve reviewed captures under docs/screenshots. Four configurations cover 360 and 411 dp, actual Hebrew resources, English, dark, light and empty state. The portrait source is recorded in app/src/test/resources/portraits/README.md. Require separate comparisons with the user image and real-device checks. No live contact data in repository screenshots.
 
 ### Slow gesture regression
-Run `./gradlew testDebugUnitTest --tests flow.ScreenTest.slowDrag`. Inspect app/build/screens/up-22.png, up-38.png, up-56.png and right-60.png at native size. The 360 dp Hebrew test uses a real Compose pointer stream with 48 ms per 2 dp movement. Hold beyond 500 ms while moving, retreat after arming WhatsApp and release below threshold, then drag physically right and release once to a fake callback. No external intents. Inspect 3/4/5 column layouts, haptic strength, smoothness and scroll arbitration on Galaxy hardware separately.
+Run `./gradlew testDebugUnitTest --tests flow.ScreenTest.slowDrag`. Inspect app/build/screens/up-22.png, up-38.png, up-56.png and right-60.png at native size. The 360 dp Hebrew test uses a real Compose pointer stream with 48 ms per 2 dp movement. It retreats after arming WhatsApp and releases below threshold, then drags physically right and releases once to a fake callback. No external intents. Inspect 3/4/5 column layouts, haptic strength, smoothness and scroll arbitration on Galaxy hardware separately.
 
 UiTest.remappedDragAndDisabledDirection verifies a disabled right swipe and SMS preview when upward action is reassigned. The demo in docs/screenshots/gestures/DialFlow-drag.mp4 combines 90 native capture frames with brief pauses for review. Frame timing in this video cannot establish real device performance.
