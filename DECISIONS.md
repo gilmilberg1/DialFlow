@@ -1,2 +1,6 @@
 # Decisions
 Use Gradle 9.3.1 with AGP 9.1.1 and built-in Kotlin 2.2.10. Compile and target Android 17 (API 37), min 26. Use the stable base API without minor extension APIs. No Play submission. Distribution would require a release key, signed app bundle, privacy and permission disclosures and verification of current Play target and testing policies before submission.
+
+Room starts at schema 1 with exported JSON. Require explicit migrations for future schema versions. Keep preferred numbers verbatim so a change forces the chooser. Use the Android legacy Hebrew resource qualifier values-iw. A read-only phone-row query intentionally omits contacts with no phone number.
+
+Use libphonenumber validity for international links. The illustrative Israeli 054-1 prefix failed metadata validation and is retained as a negative fixture. Service codes go to the system UI.

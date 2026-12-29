@@ -1,2 +1,4 @@
 # Architecture
 One edge-to-edge ComponentActivity hosts a Material 3 scaffold. Each Page maps to a Compose navigation destination. Favorites roots the back stack. Settings is pushed above the current tab. Android selects English or Hebrew resources and supplies layout direction. Shell exposes a composable content slot for the state owner.
+
+Model owns a Directory and Room Library. DeviceDirectory reads phone rows on IO and groups by lookup URI. An observer refreshes the resumed activity after provider changes. When a lookup URI changes, the repository resolves the old URI and migrates membership transactionally. Unresolvable entries stay hidden to avoid deleting favorites on temporary provider failure. Room stores URI, order, optional selected number and local groups only. Backup is disabled. Coil loads provider thumbnails asynchronously.

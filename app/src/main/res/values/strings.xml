@@ -4,4 +4,21 @@
   <string name="keypad">Keypad</string>
   <string name="settings">Settings</string>
   <string name="back">Back</string>
+  <string name="allow">Allow contacts</string>
+  <string name="why">Show people from this device and choose favorites. Your contacts stay on this phone.</string>
+  <string name="retry">Retry</string>
+  <string name="error">Contacts unavailable</string>
+  <string name="search">Search by name or number</string>
+  <string name="all">All</string>
+  <string name="family">Family</string>
+  <string name="work">Work</string>
+  <string name="friends">Friends</string>
+  <string name="add">Add favorites</string>
+  <string name="remove">Remove favorite</string>
+  <string name="empty">No matching contacts</string>
+  <string name="welcome">Keep your closest people here</string>
+  <string name="preferred">Preferred number</string>
+  <string name="ask">Ask each time</string>
+  <string name="done">Done</string>
+  <string name="groups">Groups</string>
 </resources>

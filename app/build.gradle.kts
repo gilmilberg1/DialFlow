@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.app)
     alias(libs.plugins.compose)
+    alias(libs.plugins.ksp)
 }
 android {
     namespace = "flow"
@@ -16,6 +17,13 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 dependencies {
+    implementation(libs.room)
+    ksp(libs.compiler)
+    implementation(libs.phone)
+    implementation(libs.coil)
+    implementation(libs.lifecycle)
+    implementation(libs.store)
+    testImplementation(libs.robo)
     implementation(platform(libs.bom))
     implementation(libs.activity)
     implementation(libs.navigation)
@@ -24,4 +32,11 @@ dependencies {
     implementation(libs.preview)
     debugImplementation(libs.tooling)
     testImplementation(libs.junit)
+}
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    listOf("https.proxyHost", "https.proxyPort", "javax.net.ssl.trustStore", "user.home").forEach { key ->
+        System.getProperty(key)?.let { systemProperty(key, it) }
+    }
 }
