@@ -292,7 +292,7 @@ private fun Dial(options: Options, person: Person?, choose: (Motion) -> Unit) {
                 val sideways = motion == Motion.Right || motion == Motion.Left
                 val way = when (motion) { Motion.Up -> Offset(0f, -1f); Motion.Down -> Offset(0f, 1f); Motion.Right -> Offset(1f, 0f); else -> Offset(-1f, 0f) }
                 val fade = Modifier.graphicsLayer { alpha = if (sideways) 1f else upright }
-                Pull(motion, action, sideways, page, Modifier.align(side).padding(vertical = 9.dp).then(fade)) { choose(motion) }
+                Pull(motion, action, sideways, page, Modifier.align(side).padding(vertical = 14.dp).then(fade)) { choose(motion) }
                 val mark by animateColorAsState(look.mark(action), tween(200), label = "mark")
                 Box(Modifier.offset((way.x * 56).dp, (way.y * 56).dp).then(fade).size(27.dp).background(mark, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Glyphs.arrow, null, Modifier.size(17.dp).rotate(when (motion) { Motion.Up -> 0f; Motion.Right -> 90f; Motion.Down -> 180f; else -> 270f }), tint = Color.White)
@@ -311,7 +311,7 @@ private fun Pull(motion: Motion, action: Action, sideways: Boolean, page: Layout
     val name = stringResource(action.label)
     val label = stringResource(motion.label) + ": " + name
     CompositionLocalProvider(LocalLayoutDirection provides page) {
-        Row(modifier.heightIn(min = 36.dp).widthIn(min = 84.dp, max = if (sideways) 98.dp else 200.dp).tappable(label, onClick = onClick)
+        Row(modifier.heightIn(min = 36.dp).widthIn(min = 88.dp, max = if (sideways) 98.dp else 200.dp).tappable(label, onClick = onClick)
             .soft(3.dp, CircleShape, look).background(pale, CircleShape).border(1.dp, tone.glow.copy(alpha = .75f), CircleShape)
             .padding(horizontal = 13.dp, vertical = 5.dp).animateContentSize(), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             if (action == Action.Call || action == Action.Sms || action == Action.Chat) Icon(if (action == Action.Call) Glyphs.receiver else action.glyph(), null, Modifier.size(17.dp), tint = ink)
@@ -393,7 +393,7 @@ private fun GroupTray(group: Circle?, favorites: List<Person>, byKey: Map<String
         var keys by remember { mutableStateOf(members.filter { it.groupId == group?.id }.map { it.key }) }
         var adding by remember { mutableStateOf(false) }
         val label = stringResource(R.string.group_name)
-        @Composable fun Caption(text: String) = Text(text, Modifier.padding(horizontal = 2.dp).padding(bottom = 6.dp), color = look.muted, fontSize = 14.sp)
+        @Composable fun Caption(text: String) = Text(text, Modifier.padding(horizontal = 2.dp).padding(bottom = 6.dp), color = look.muted, fontSize = 16.sp)
         Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState())) {
             Caption(label)
             Field(title, label) { title = it.take(40) }
@@ -437,8 +437,8 @@ private fun GroupTray(group: Circle?, favorites: List<Person>, byKey: Map<String
 @Composable
 private fun Sure(title: Int, question: String, comfort: Int, yes: Int, dismiss: () -> Unit, act: () -> Unit) = Tray(stringResource(title), dismiss, centered = true) { leave ->
     val look = LocalLook.current
-    Text(question, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-    Text(stringResource(comfort), Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp), color = look.muted, fontSize = 15.sp, textAlign = TextAlign.Center)
+    Text(question, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 21.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    Text(stringResource(comfort), Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp), color = look.muted, fontSize = 17.sp, textAlign = TextAlign.Center)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         Block(stringResource(yes), Modifier.weight(1f), look.danger) { act(); leave() }
         Block(stringResource(R.string.cancel), Modifier.weight(1f), onClick = leave)
@@ -452,7 +452,7 @@ private fun HelpTray(dismiss: () -> Unit) = Tray(stringResource(R.string.help), 
         listOf(Glyphs.arrow to R.string.help_pull, Glyphs.again to R.string.help_back, Glyphs.dots to R.string.help_hold, Glyphs.star to R.string.help_move).forEach { (icon, text) ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).background(look.chosen.copy(alpha = .6f), CircleShape), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(19.dp), tint = look.leafInk) }
-                Text(stringResource(text), Modifier.weight(1f), fontSize = 15.sp, lineHeight = 21.sp)
+                Text(stringResource(text), Modifier.weight(1f), fontSize = 17.sp, lineHeight = 23.sp)
             }
         }
     }

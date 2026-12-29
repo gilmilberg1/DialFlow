@@ -83,8 +83,8 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Uni
         SystemIcons(light = dark)
         CompositionLocalProvider(LocalStage provides stage, LocalGo provides go, LocalVeil provides veil) {
             BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
-                val blur = 12.dp.toPx() * far
-                renderEffect = if (Build.VERSION.SDK_INT >= 31 && blur > .5f) BlurEffect(blur, blur, TileMode.Clamp) else null
+                val blur = 3.5.dp.toPx() * far
+                renderEffect = if (Build.VERSION.SDK_INT >= 31 && blur > .2f) BlurEffect(blur, blur, TileMode.Clamp) else null
             }) {
                 val arc = rememberArc(maxWidth)
                 val typing = WindowInsets.ime.getBottom(density) > 0

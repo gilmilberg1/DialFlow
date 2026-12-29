@@ -50,7 +50,7 @@ The owner's rule for the whole app (2026-12-29): the drawings are finer, lighter
 - Its outline is one cubic per side that leaves both circles along their tangent near their widest point. The waist is 44 dp across when fully stretched, wider when shorter, never a pipe (`neck`). It hides the dashed circle and the halo behind it.
 
 ## Settings
-Measured at 1.75 px per dp. Cards 20 dp from the edge with 15 dp padding, headings 15 sp in `leafInk`, rows 56 dp with hairlines. Controls share one width of 210 dp and run from small on the left to large on the right on both page directions, as drawn. A switch is on when its thumb is right. Dial: picture 67 dp, rings at 55 and 73 dp, marks 27 dp at 56 dp, arrows on a circle of 99 dp, side pills flush with the card's content. Sheets: rows 52 dp, the chosen one on `chosen` with a check mark, buttons 48 dp with 12 dp corners, the primary one first.
+Measured at 1.75 px per dp. Cards 20 dp from the edge with 15 dp padding, headings 15 sp in `leafInk`, rows 56 dp with hairlines. Controls share one width of 210 dp and run from small on the left to large on the right on both page directions, as drawn. A switch is on when its thumb is right. Dial: picture 67 dp, rings at 55 and 73 dp, marks 27 dp at 56 dp, arrows on a circle of 99 dp, side pills flush with the card's content. Sheets: title 23 sp, rows 54 dp with 18 sp, the page behind them blurred by only 3.5 dp so that it stays recognizable, as drawn; the chosen one on `chosen` with a check mark, buttons 48 dp with 12 dp corners, the primary one first.
 
 Every change is animated: the mint field slides, the thumb follows the finger and settles, the preview rearranges itself.
 

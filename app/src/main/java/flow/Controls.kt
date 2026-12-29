@@ -41,13 +41,13 @@ fun Segments(label: String, items: List<Choice>, selected: Int, modifier: Modifi
         BoxWithConstraints(modifier.heightIn(min = 48.dp).selectableGroup().semantics { contentDescription = label }, contentAlignment = Alignment.CenterStart) {
             val step = (maxWidth - 6.dp) / items.size
             val at by animateFloatAsState(selected.toFloat(), spring(dampingRatio = .86f, stiffness = 520f), label = "choice")
-            Box(Modifier.fillMaxWidth().height(30.dp).background(look.field, RoundedCornerShape(11.dp)))
+            Box(Modifier.fillMaxWidth().height(30.dp).background(look.field, CircleShape))
             // Between two that are not chosen stands a hairline.
             for (i in 1 until items.size) Box(Modifier.offset(x = 3.dp + step * i).size(1.dp, 14.dp).graphicsLayer {
                 alpha = (minOf(kotlin.math.abs(at - i), kotlin.math.abs(at - i + 1)) - .3f).coerceIn(0f, .7f) / .7f
             }.background(look.track))
             Box(Modifier.offset { IntOffset((3.dp.toPx() + step.toPx() * at).roundToInt(), 0) }.size(step, 25.dp)
-                .soft(2.dp, RoundedCornerShape(9.dp), look).background(look.chosen, RoundedCornerShape(9.dp)))
+                .soft(3.dp, CircleShape, look).background(if (look.dark) look.chosen else lerp(look.chosen, Color.White, .3f), CircleShape))
             Row(Modifier.padding(horizontal = 3.dp)) {
                 items.forEachIndexed { i, item ->
                     val ink by animateColorAsState(if (i == selected) look.leafInk else look.soft, tween(180), label = "ink")
@@ -57,7 +57,7 @@ fun Segments(label: String, items: List<Choice>, selected: Int, modifier: Modifi
                             Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                             item.icon?.let { Icon(it, null, Modifier.size(16.dp), tint = ink) }
                             Text(item.text, color = ink, fontSize = if (item.icon == null) 15.sp else 13.sp, maxLines = 1, softWrap = false,
-                                fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Normal)
+                                fontWeight = if (i == selected) FontWeight.Medium else FontWeight.Normal)
                         }
                     }
                 }
@@ -148,7 +148,7 @@ fun Block(text: String, modifier: Modifier = Modifier, fill: Color? = null, enab
     Box(modifier.heightIn(min = 48.dp).tappable(enabled = enabled, depth = .97f, onClick = onClick).graphicsLayer { alpha = shade }
         .then(if (fill == null) Modifier.border(1.dp, look.faint.copy(alpha = .75f), shape) else Modifier.background(fill, shape))
         .padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (fill == null) look.soft else Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        Text(text, color = if (fill == null) look.soft else Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     }
 }
 
@@ -158,12 +158,12 @@ fun Field(value: String, label: String, modifier: Modifier = Modifier, hint: Str
     val look = LocalLook.current
     val shape = RoundedCornerShape(12.dp)
     BasicTextField(value, change, modifier.fillMaxWidth().semantics { contentDescription = label }, singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = look.ink), cursorBrush = SolidColor(look.leaf)) { inner ->
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = look.ink, fontSize = 18.sp), cursorBrush = SolidColor(look.leaf)) { inner ->
         Row(Modifier.heightIn(min = 48.dp).background(if (look.dark) look.field else Color.White, shape).border(1.dp, look.track, shape)
             .padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             icon?.let { Icon(it, null, Modifier.size(19.dp), tint = look.faint) }
             Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text(hint, Modifier.clearAndSetSemantics {}, color = look.muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (value.isEmpty()) Text(hint, Modifier.clearAndSetSemantics {}, color = look.muted, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 inner()
             }
         }
@@ -176,13 +176,13 @@ fun Pick(text: String, selected: Boolean, leading: @Composable (Color) -> Unit, 
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val fill by animateColorAsState(if (selected) look.chosen else look.chosen.copy(alpha = 0f), tween(180), label = "pick")
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).gives(source, .98f).background(fill, RoundedCornerShape(12.dp))
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).gives(source, .98f).background(fill, RoundedCornerShape(12.dp))
         .selectable(selected, source, null, role = Role.RadioButton, onClick = onClick).padding(horizontal = 14.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) { leading(if (selected) look.leafInk else look.soft) }
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-            Text(text, color = if (selected) look.leafInk else look.ink, fontSize = 16.sp)
-            if (below != null) Text(below, color = look.muted, fontSize = 13.sp, lineHeight = 17.sp)
+            Text(text, color = if (selected) look.leafInk else look.ink, fontSize = 18.sp)
+            if (below != null) Text(below, color = look.muted, fontSize = 14.sp, lineHeight = 18.sp)
         }
         if (selected) Icon(Glyphs.check, null, Modifier.size(20.dp), tint = look.leafInk)
     }
@@ -206,7 +206,7 @@ fun Tray(title: String, dismiss: () -> Unit, note: String? = null, centered: Boo
         dragHandle = { Box(Modifier.padding(top = 9.dp, bottom = 12.dp).size(42.dp, 5.dp).background(look.track, CircleShape)) }) {
         Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 18.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 12.dp), if (centered) Arrangement.Center else Arrangement.Start, Alignment.CenterVertically) {
-                Text(title, Modifier.semantics { heading() }, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+                Text(title, Modifier.semantics { heading() }, fontSize = 23.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold)
                 if (note != null) Text(note, Modifier.weight(1f).padding(start = 10.dp), color = look.muted, fontSize = 14.sp, textAlign = TextAlign.End)
             }
             content { scope.launch { state.hide() }.invokeOnCompletion { dismiss() } }
