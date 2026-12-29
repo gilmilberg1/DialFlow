@@ -1,0 +1,1 @@
+    topResumedActivity=ActivityRecord{53f212d u0 app.dialflow.android/flow.MainActivity t8}
