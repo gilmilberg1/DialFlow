@@ -5,7 +5,7 @@ import android.app.Application
 import android.content.*
 import android.content.pm.PackageManager
 import android.database.ContentObserver
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import androidx.lifecycle.AndroidViewModel
@@ -23,7 +23,7 @@ interface Directory {
 class DeviceDirectory(private val context: Context) : Directory {
     private val resolver get() = context.contentResolver
     override suspend fun resolve(key: String) = withContext(Dispatchers.IO) {
-        Contacts.lookupContact(resolver, Uri.parse(key))?.let { load(ContentUris.parseId(it)).singleOrNull() }
+        Contacts.lookupContact(resolver, key.toUri())?.let { load(ContentUris.parseId(it)).singleOrNull() }
     }
 
     override suspend fun load(id: Long?) = withContext(Dispatchers.IO) {

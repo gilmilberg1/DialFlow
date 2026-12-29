@@ -6,3 +6,24 @@ NumberTest covers punctuation, mixed scripts, IL and international conversion, s
 GestureTest checks defaults, custom mapping, axis lock, thresholds, retreat, hold, cancellation, disabled vertical input, edit exclusion, stale targets, fake dispatch count and WhatsApp URL. Repeat in both languages with confirmation enabled. Interrupt touches with Home, second finger and rotation. Verify no confirmation appears after cancellation. Test denied CALL_PHONE, missing handlers and multi-number chooser. Never use an emergency number for validation.
 
 UiTest hosts Compose with a synthetic Directory, actual Room storage, RTL composition, dark palette and increased font scale on Robolectric API 35. Check favorite creation and removal, name filtering, family chip, settings access, accessibility actions, physical swipes and label scrolling. T9Test covers English and Hebrew plus final forms. On a phone rotate in edit mode, drag between slots and reopen, test long-zero plus, backspace, clipboard, regional prefixes and large fonts.
+
+## M4 verification
+Run `./gradlew clean`, then `./gradlew assembleDebug testDebugUnitTest lintDebug`. Build device tests with `./gradlew assembleDebugAndroidTest`. Run `./gradlew connectedDebugAndroidTest` only on a connected test device. DeviceTest covers activity recreation under current permissions and isolated database reopen. Repeat after granting and revoking Contacts in system settings. ReadinessTest exercises simulated denied/granted/revoked access with an injected directory, real activity recreation and unavailable external handlers. ScaleTest times three scans of 5,000 synthetic entries over 20 iterations, without UI or IO. Device latency should be measured separately after debounce.
+
+## Physical checklist
+
+Target Samsung Galaxy S25 FE. Android version, One UI version and build ID unknown. No device connected. All rows below are **not run**.
+
+| Check | Expected evidence |
+| --- | --- |
+| Install debug APK, switch English/Hebrew, rotate, increase font | Insets, system bars, button sizes, RTL order, readable names and physical gestures |
+| Grant/revoke Contacts, test restricted profile, edit multi-number contact | Permission recovery, matching thumbnail and label, no stale action |
+| Change theme, grid and group, reorder, kill process and restart | Persisted preferences, memberships and order |
+| Swipe diagonally, retreat, scroll by labels, use two fingers and TalkBack | No unintended action, one haptic when armed, usable custom actions |
+| Deny calling then retry, test a device without telephony | Explicit dialer handoff or readable error |
+| Only with user consent call a consenting recipient | Exactly one call, Samsung UI and Android SIM selection, unchanged default dialer |
+| Open SMS, WhatsApp, Business and missing-app fallback | Intended compose destination, no message sent automatically |
+| 5,000 synthetic contacts on test phone | Measure post-debounce search against 300 ms target and inspect frame pacing |
+| Background and idle battery | No sustained work, polling, wake locks or network activity |
+
+Record actual device, OS, build ID, checks and failures here when available.

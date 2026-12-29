@@ -9,6 +9,7 @@ android {
     defaultConfig {
         applicationId = "app.dialflow.android"
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
@@ -17,6 +18,8 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 dependencies {
+    androidTestImplementation(libs.runner)
+    androidTestImplementation(libs.androidjunit)
     implementation(libs.room)
     ksp(libs.compiler)
     implementation(libs.phone)

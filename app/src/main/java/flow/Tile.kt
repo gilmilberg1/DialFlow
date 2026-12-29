@@ -95,3 +95,16 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
         }
     }
 }
+
+// Sibling tiles may receive disjoint pointer streams. Cancel the entire sequence at their common ancestor.
+fun Modifier.singleTouch() = pointerInput(Unit) {
+    awaitPointerEventScope {
+        var blocked = false
+        while (true) {
+            val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+            if (changes.size > 1) blocked = true
+            if (blocked) changes.forEach { it.consume() }
+            if (changes.none { it.pressed }) blocked = false
+        }
+    }
+}

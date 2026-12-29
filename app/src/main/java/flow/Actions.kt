@@ -4,12 +4,16 @@ import android.Manifest
 import android.content.*
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.SystemClock
 import android.telephony.PhoneNumberUtils
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -49,7 +53,7 @@ class AndroidDispatcher(private val context: Context, private val route: Route, 
             }
             Action.Sms -> return context.launchSafe(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", dialable, null)))
             Action.Chat -> {
-                val link = Uri.parse(chatLink(raw, region) ?: return false)
+                val link = (chatLink(raw, region) ?: return false).toUri()
                 val intent = Intent(Intent.ACTION_VIEW, link)
                 if (route == Route.OpenWeb) return context.launchSafe(intent)
                 for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
@@ -121,7 +125,7 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
     }
     chooser?.let { (action, person) ->
         AlertDialog({ chooser = null }, title = { Text(stringResource(R.string.choose)) }, text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 person.lines.forEach { l ->
                     TextButton({ chooser = null; submit(Request(action, person.key, l.raw)) }) { Text(l.label + " " + l.raw) }
                 }

@@ -20,3 +20,5 @@ robo = "org.robolectric:robolectric:4.16"
 lifecycle = "androidx.lifecycle:lifecycle-runtime-compose:2.9.2"
 uitest = { module="androidx.compose.ui:ui-test-junit4" }
 uitestmanifest = { module="androidx.compose.ui:ui-test-manifest" }
+runner = "androidx.test:runner:1.6.2"
+androidjunit = "androidx.test.ext:junit:1.2.1"

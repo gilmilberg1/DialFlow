@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
 
 private val letters = listOf("", "", "ABC אבג", "DEF דהו", "GHI זחט", "JKL יכל", "MNO מנס", "PQRS עפצ", "TUV קרש", "WXYZ ת")
-private val codes = buildMap {
+private val codes = buildMap<Char, Char> {
     letters.forEachIndexed { i, chars -> chars.filter(Char::isLetter).forEach { put(it, i.digitToChar()) } }
     "ךםןףץ".zip("כמנפצ").forEach { (end, normal) -> put(end, getValue(normal)) }
 }

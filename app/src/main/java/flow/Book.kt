@@ -7,7 +7,8 @@ import com.google.i18n.phonenumbers.PhoneNumberUtil
 data class Line(val raw: String, val label: String)
 data class Person(val key: String, val name: String, val photo: String?, val lines: List<Line>) {
     private val index = clean(name) + "|" + lines.joinToString("|") { clean(it.raw) }
-    fun matches(query: String) = clean(query) in index
+    fun matches(query: String) = matchesClean(clean(query))
+    fun matchesClean(query: String) = query in index
     fun preferred(raw: String?) = if (raw == null) lines.singleOrNull() else lines.find { it.raw == raw }
 }
 

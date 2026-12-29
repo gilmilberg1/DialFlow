@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.*
 import kotlin.math.roundToInt
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
@@ -71,7 +71,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     var menu by remember { mutableStateOf<String?>(null) }
     BackHandler(editing) { editing = false }
     LaunchedEffect(groups, stars) {
-        if (groups.isNotEmpty() && groups.none { it.id == group }) group = 0
+        if (groups.none { it.id == group }) group = 0
         if (stars.isEmpty()) editing = false
     }
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
@@ -79,8 +79,8 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     val people = state.people
     val byKey = remember(people) { people.associateBy { it.key } }
     val saved = remember(stars) { stars.associateBy { it.key } }
-    val filtered by key(grid, people, stars, group, members) { produceState(emptyList<Person>(), people, stars, members, group, grid, query) {
-        val q = query
+    val filtered by key(grid, people, stars, group, members, query) { produceState(emptyList<Person>(), people, stars, members, group, grid, query) {
+        val q = clean(query)
         val selected = group
         val favorites = stars
         val links = members
@@ -88,13 +88,13 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         value = withContext(Dispatchers.Default) {
             val keys = links.filter { it.groupId == selected }.map { it.key }.toSet()
             val base = if (grid) favorites.filter { selected == 0L || it.key in keys }.mapNotNull { byKey[it.key] } else people
-            base.filter { it.matches(q) }
+            if (q.isEmpty()) base else base.filter { it.matchesClean(q) }
         }
     }
     }
     fun finish() { picked = emptyList(); adding = false; query = ""; group = 0 }
     BackHandler(adding) { finish() }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().singleTouch().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (page == Page.Keypad) {
             Keypad(people, { detail = it.key }) { send(Action.Call, null, it) }
             return@Column
@@ -107,7 +107,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 Text(stringResource(if (state.denied) R.string.allow else R.string.retry))
             }
             TextButton({ context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.parse("package:${context.packageName}"))) }) { Text(stringResource(R.string.settings)) }
+                "package:${context.packageName}".toUri())) }) { Text(stringResource(R.string.settings)) }
             return@Column
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -240,7 +240,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 Avatar(p, Modifier.size(80.dp))
                 Actions { send(it, p, null) }
                 TextButton({
-                    if (!context.launchSafe(Intent(Intent.ACTION_EDIT, Uri.parse(p.key))))
+                    if (!context.launchSafe(Intent(Intent.ACTION_EDIT, p.key.toUri())))
                         android.widget.Toast.makeText(context, R.string.unavailable, android.widget.Toast.LENGTH_SHORT).show()
                 }) { Text(stringResource(R.string.editor)) }
                 TextButton({ scope.launch { if (star == null) db.add(listOf(p.key)) else db.remove(p.key) } }) {
@@ -274,6 +274,33 @@ private fun Actions(send: (Action) -> Unit) {
     FlowRow {
         listOf(Action.Call, Action.Sms, Action.Chat).forEach { a ->
             TextButton({ send(a) }) { Text(stringResource(a.label)) }
+        }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 390, heightDp = 780)
+@androidx.compose.ui.tooling.preview.Preview(locale = "iw", widthDp = 390, heightDp = 780)
+@Composable
+private fun FavoritesPreview() {
+    Shell {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            OutlinedTextField("", {}, Modifier.fillMaxWidth(), shape = CircleShape,
+                leadingIcon = { Icon(Icons.Default.Search, null) },
+                placeholder = { Text(stringResource(R.string.search)) })
+            Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(R.string.all, R.string.family, R.string.work, R.string.friends).forEach { label ->
+                    FilterChip(label == R.string.all, {}, { Text(stringResource(label)) })
+                }
+            }
+            LazyVerticalGrid(GridCells.Fixed(3), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                items(listOf("Maya Levin", "נועם", "Ari Cohen", "Alex", "טל לוי", "Dana")) { name ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Avatar(Person(name, name, null, emptyList()), Modifier.size(92.dp))
+                        Text(name, Modifier.padding(top = 8.dp), fontSize = 15.sp)
+                    }
+                }
+            }
         }
     }
 }

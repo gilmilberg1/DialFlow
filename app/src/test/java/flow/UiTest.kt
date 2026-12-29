@@ -71,6 +71,7 @@ class UiTest {
         ui.onNode(hasSetTextAction()).performTextInput("Test 2")
         ui.mainClock.advanceTimeBy(300)
         ui.waitUntil(10000) { ui.onAllNodesWithText("Test 1").fetchSemanticsNodes().isEmpty() }
+        ui.waitUntil(10000) { ui.onAllNodes(hasText("Test 2") and hasSetTextAction().not()).fetchSemanticsNodes().size == 1 }
         ui.onNode(hasText("Test 2") and hasSetTextAction().not()).performClick()
         ui.onNodeWithText("Done (1)").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithContentDescription("Test 2").fetchSemanticsNodes().isNotEmpty() }
@@ -97,6 +98,14 @@ class UiTest {
         val tile = ui.onNodeWithContentDescription("Test 1")
         tile.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
         val distance = with(ui.density) { 68.dp.toPx() }
+        tile.performTouchInput {
+            down(0, center)
+            down(1, center - Offset(distance * 1.8f, 0f))
+            up(1)
+            up(0)
+        }
+        ui.waitForIdle()
+        assertTrue(sent.isEmpty())
         tile.performTouchInput { swipe(center, center + Offset(distance,0f), 180) }
         ui.waitForIdle()
         tile.performTouchInput { swipe(center, center - Offset(0f,distance), 180) }
