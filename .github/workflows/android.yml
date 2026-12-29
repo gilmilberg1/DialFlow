@@ -105,6 +105,9 @@ jobs:
             shots
             emulator.log
           retention-days: 7
+      - name: Emulator log
+        if: failure()
+        run: free -m; pgrep -af qemu-system | cut -c1-80 || echo "emulator is gone"; tail -40 emulator.log; sudo dmesg | tail -15
       # Put [captures] in a commit message to refresh docs/screenshots/device on that branch.
       - name: Save captures in the branch
         if: ${{ always() && startsWith(github.ref_name, 'claude/') && contains(github.event.head_commit.message, '[captures]') }}
@@ -115,7 +118,8 @@ jobs:
           import glob, os
           from PIL import Image
           for path in glob.glob("shots/*.png"):
-              image = Image.open(path).convert("RGB")
+              try: image = Image.open(path).convert("RGB")
+              except OSError: print("skipped", path); continue
               image = image.resize((round(image.width * .6), round(image.height * .6)), Image.LANCZOS)
               image.save("docs/screenshots/device/" + os.path.basename(path)[:-4] + ".webp", quality=82)
           PY
