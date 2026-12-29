@@ -1,2 +1,1 @@
-moved from 900,567 to 540,948
-kept after restart
+moved from 900,637 to 180,637
