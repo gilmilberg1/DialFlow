@@ -45,3 +45,9 @@ M0–M3 each used `./gradlew assembleDebug testDebugUnitTest`. Tests are cumulat
 - ScaleTest ran 20 samples of three scans over 5,000 synthetic contacts. Median 6.97 ms, maximum 32.35 ms on this cloud JVM. Excludes debounce, rendering and provider access.
 - `apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk` passed with APK Signature Scheme v2. `aapt dump badging` confirmed API 26 minimum, target 37 and launcher flow.MainActivity. SHA-256 `0941ddaf25c31de8fd12def64d5e7b5281b3bd625631b011f41914b302f42b79`.
 - `./gradlew assembleDebugAndroidTest` passed. Two device tests compiled, neither executed. No device was available for connectedDebugAndroidTest.
+
+### Implementation after 28e1f88
+GestureReducer now publishes tentative and locked Reveal values, Tile handles pointer feedback and rebound, GesturePortrait.kt draws a moving portrait and mapped badge, and People.kt keeps the caption below the touch area. Under test. Next run slow input captures and check early release, remapping and right swipe in Hebrew. Working tree contains this pending change.
+
+### Interaction checkpoint
+The vector API names were corrected after an initial compiler failure. ./gradlew testDebugUnitTest --tests flow.GestureTest --tests flow.UiTest passed 11 tests. Committing the interaction and reducer coverage separately. ScreenTest.kt remains in progress for real pointer screenshots. No new SMS or call paths.

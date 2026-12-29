@@ -12,16 +12,27 @@ enum class Motion(val label: Int, val default: Action) {
 }
 enum class Phase { Idle, Tracking, DirectionLocked, Armed, Cancelled, Executed }
 
+const val LOCK_DP = 24f
+const val ARM_DP = 56f
+const val HOLD_MS = 500L
+
+data class Reveal(val direction: Motion, val progress: Float, val armed: Boolean)
+
 class GestureReducer(private val slop: Float, private val vertical: Boolean = true) {
     var phase = Phase.Idle
         private set
     var motion: Motion? = null
         private set
+    var reveal: Reveal? = null
+        private set
     private var moved = false
     fun start(edit: Boolean = false) {
         if (phase == Phase.Idle) phase = if (edit) Phase.Cancelled else Phase.Tracking
     }
-    fun cancel() { if (phase != Phase.Executed) phase = Phase.Cancelled }
+    fun cancel() {
+        reveal = null
+        if (phase != Phase.Executed) phase = Phase.Cancelled
+    }
     fun move(x: Float, y: Float, ms: Long, pointers: Int = 1) {
         if (phase in listOf(Phase.Idle, Phase.Executed, Phase.Cancelled)) return
         if (pointers != 1) return cancel()
@@ -29,25 +40,33 @@ class GestureReducer(private val slop: Float, private val vertical: Boolean = tr
         val ay = abs(y)
         if (hypot(x, y) > slop) moved = true
         if (motion == Motion.Hold && moved) return cancel()
-        if (!moved && ms >= 500) {
+        if (!moved && ms >= HOLD_MS) {
             motion = Motion.Hold
+            reveal = Reveal(Motion.Hold, 1f, true)
             phase = Phase.Armed
             return
         }
-        if (max(ax,ay) < 24 && motion == null) return
-        if (max(ax,ay) < 24) return cancel()
+        val distance = max(ax, ay)
         val direction = when {
             ax >= 1.25f * ay -> if (x > 0) Motion.Right else Motion.Left
-            !vertical -> return cancel()
-            ay >= 1.25f * ax -> if (y > 0) Motion.Down else Motion.Up
-            else -> return cancel()
+            vertical && ay >= 1.25f * ax -> if (y > 0) Motion.Down else Motion.Up
+            else -> null
         }
-        if (motion != null && motion != direction) return cancel()
+        val progress = ((distance - slop) / (ARM_DP - slop)).coerceIn(0f, 1f)
+        if (distance < LOCK_DP) {
+            if (motion != null) return cancel()
+            // A tentative preview cannot arm or turn into a tap once slop is crossed.
+            reveal = direction?.takeIf { progress > 0f }?.let { Reveal(it, progress, false) }
+            return
+        }
+        if (direction == null || (motion != null && motion != direction)) return cancel()
+        moved = true
         motion = direction
-        phase = if (max(ax, ay) >= 56) Phase.Armed else Phase.DirectionLocked
+        phase = if (distance >= ARM_DP) Phase.Armed else Phase.DirectionLocked
+        reveal = Reveal(direction, progress, phase == Phase.Armed)
     }
     fun release(ms: Long): Motion? {
-        if (phase == Phase.Tracking && !moved) motion = if (ms >= 500) Motion.Hold else Motion.Tap
+        if (phase == Phase.Tracking && !moved) motion = if (ms >= HOLD_MS) Motion.Hold else Motion.Tap
         else if (phase != Phase.Armed) { cancel(); return null }
         phase = Phase.Executed
         return motion

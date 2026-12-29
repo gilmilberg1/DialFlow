@@ -2,10 +2,9 @@ package flow
 
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.*
+import androidx.compose.animation.core.*
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -24,7 +23,18 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
     val state by lifecycle.currentStateAsState()
     val haptic = LocalHapticFeedback.current
     val current by rememberUpdatedState(perform)
-    var hint by remember { mutableStateOf<Action?>(null) }
+    var live by remember(person, options) { mutableStateOf<Reveal?>(null) }
+    var returning by remember(person, options) { mutableStateOf<Reveal?>(null) }
+    val rebound = remember { Animatable(1f) }
+    LaunchedEffect(returning) {
+        if (returning != null) {
+            rebound.snapTo(1f)
+            rebound.animateTo(0f, tween(GestureStyle.returnMs, easing = FastOutSlowInEasing))
+            returning = null
+        }
+    }
+    val frame = live ?: returning?.let { it.copy(progress = it.progress * rebound.value, armed = false) }
+    val action = live?.let { options.mapping[it.direction] }
     val actions = Action.entries.filter { it != Action.None }.map { a ->
         CustomAccessibilityAction(stringResource(a.label)) { current(a); true }
     }
@@ -36,24 +46,25 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
         if (state != Lifecycle.State.RESUMED) return@pointerInput
         awaitEachGesture {
             val down = awaitFirstDown()
+            returning = null
             val reducer = GestureReducer(viewConfiguration.touchSlop / density, options.vertical)
             reducer.start()
             var buzzed = false
             var elapsed = 0L
             var moved = false
             fun preview() {
-                hint = reducer.motion?.let { options.mapping[it] }
-                if (!buzzed && reducer.phase == Phase.Armed && options.vibrate && hint != Action.None) {
+                live = reducer.reveal?.takeUnless { options.mapping[it.direction] == Action.None }
+                if (!buzzed && reducer.phase == Phase.Armed && options.vibrate && live != null) {
                     buzzed = true
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
             }
             try {
                 while (true) {
-                    val event = if (!moved && elapsed < 500) withTimeoutOrNull(500 - elapsed) { awaitPointerEvent() }
+                    val event = if (!moved && elapsed < HOLD_MS) withTimeoutOrNull(HOLD_MS - elapsed) { awaitPointerEvent() }
                         else awaitPointerEvent()
                     if (event == null) {
-                        elapsed = 500
+                        elapsed = HOLD_MS
                         reducer.move(0f, 0f, elapsed)
                         preview()
                         continue
@@ -74,26 +85,18 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
                         break
                     }
                 }
-            } finally { reducer.cancel(); hint = null }
-        }
-    }, contentAlignment = Alignment.Center) {
-        Avatar(person, Modifier.fillMaxWidth())
-        hint?.let { a ->
-            Surface(Modifier.matchParentSize(), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-                Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(when (a) {
-                        Action.Call -> Icons.Default.Phone
-                        Action.Sms -> Icons.Default.Email
-                        Action.Chat -> Icons.AutoMirrored.Filled.Send
-                        Action.Details -> Icons.Default.Person
-                        Action.Menu -> Icons.Default.MoreVert
-                        Action.None -> Icons.Default.Close
-                    }, null)
-                    Text(stringResource(a.label), style = MaterialTheme.typography.labelSmall)
-                }
+            } finally {
+                returning = live
+                live = null
+                reducer.cancel()
             }
         }
+    }, contentAlignment = Alignment.Center) {
+        GesturePortrait(person, frame, frame?.let { options.mapping.getValue(it.direction) })
     }
+    Text(if (action == null) person.name else stringResource(action.label),
+        Modifier.padding(top = 8.dp), fontSize = listOf(13,15,18)[options.font].sp,
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 // Sibling tiles may receive disjoint pointer streams. Cancel the entire sequence at their common ancestor.

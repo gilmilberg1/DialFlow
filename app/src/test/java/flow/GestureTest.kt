@@ -4,6 +4,34 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GestureTest {
+    @Test fun slowPhysicalPreviewTracksDistanceWithoutDispatch() {
+        val g = GestureReducer(8f)
+        g.start()
+        var previous = 0f
+        for (dp in listOf(12,20,24,32,48,55,56)) {
+            g.move(0f,-dp.toFloat(),dp*25L)
+            val frame = requireNotNull(g.reveal)
+            assertEquals(Motion.Up, frame.direction)
+            assertTrue(frame.progress > previous)
+            assertEquals(dp >= 56, frame.armed)
+            previous = frame.progress
+        }
+        assertEquals(1f, previous, 0f)
+        g.move(0f,-36f,1700)
+        assertTrue(g.reveal!!.progress < previous)
+        assertFalse(g.reveal!!.armed)
+        assertNull(g.release(1850))
+        assertNull(g.reveal)
+    }
+
+    @Test fun tentativePreviewCannotBecomeCall() {
+        val g = track(18)
+        assertEquals(Motion.Right, g.reveal?.direction)
+        assertNull(g.motion)
+        g.move(0f,0f,600)
+        assertNull(g.reveal)
+        assertNull(g.release(700))
+    }
     private fun track(x: Int = 0, y: Int = 0) = GestureReducer(8f).apply {
         start()
         move(x.toFloat(), y.toFloat(), 50)

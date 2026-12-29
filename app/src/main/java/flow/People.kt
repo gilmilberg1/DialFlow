@@ -200,7 +200,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                                     else -> send(action, p, null)
                                 }
                             }
-                            Text(p.name, Modifier.padding(top = 8.dp), fontSize = listOf(13,15,18)[options.font].sp,
+                            if (editing) Text(p.name, Modifier.padding(top = 8.dp), fontSize = listOf(13,15,18)[options.font].sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }

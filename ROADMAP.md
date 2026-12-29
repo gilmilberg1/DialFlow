@@ -7,4 +7,4 @@ M0–M3 implemented. M4 local checks passed at 736f8ee. Hardware acceptance rema
 - P6 Debug sync APK built and signature verified. Final design build pending. No release or publication.
 
 ## Gesture follow-up
-In progress after 2c421af. Authorised independently of the missing full-screen reference. Implement continuous physical displacement and mapped icon reveal, retreat and cancellation, then capture real pointer sequences, regress and package. Preserve the design blocker for the overall screen.
+Interaction and reducer checks passed after 2c421af. Native capture pending. Authorised independently of the missing full-screen reference. Implement continuous physical displacement and mapped icon reveal, retreat and cancellation, then capture real pointer sequences, regress and package. Preserve the design blocker for the overall screen.
