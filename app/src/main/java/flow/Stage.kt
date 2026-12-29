@@ -484,7 +484,7 @@ private fun DrawScope.button(way: Motion, tone: Tone, look: Look, aim: Aim, icon
     }
     val top = lerp(lerp(tone.pale, look.card, .35f), tone.top, m)
     drawRoundRect(Brush.verticalGradient(listOf(top, lerp(tone.pale, tone.low, m)), box.top, box.bottom), box.topLeft, box.size, round, alpha)
-    drawRoundRect(look.edge, box.topLeft, box.size, round, alpha * (1f - m) * .95f, Stroke(1.2f * dp))
+    drawRoundRect(look.edge, box.topLeft, box.size, round, Stroke(1.2f * dp), alpha * (1f - m) * .95f)
     val size = mix(if (flat) glyph else 24f * dp, aim.size * 1.02f, m)
     val words = !aim.compact && flat
     // Both side icons face the picture, as drawn in the concept.
