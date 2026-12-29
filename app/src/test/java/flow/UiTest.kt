@@ -255,9 +255,9 @@ class UiTest {
         ui.waitForIdle()
         assertEquals(false, seen)
         dark.value = true
-        ui.waitUntil(10000) { seen == true }
+        ui.waitUntil(10000) { ui.waitForIdle(); seen == true }
         dark.value = false
-        ui.waitUntil(10000) { seen == false }
+        ui.waitUntil(10000) { ui.waitForIdle(); seen == false }
     }
     @Test fun numberIsAskedForInASheet() {
         val person = Person("k", "Synthetic", null, listOf(Line("054-555-0101", "Mobile"), Line("03-555-0101", "Home")))
