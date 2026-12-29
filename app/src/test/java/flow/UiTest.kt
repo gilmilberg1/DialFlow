@@ -150,7 +150,16 @@ class UiTest {
         }, book.library())
         model.address.value = AddressState(people)
     }
-    @After fun close() { book.close() }
+    private var shown by mutableStateOf(true)
+    @After fun close() {
+        // The page still reads its lists after a change. It leaves first, and what it started may finish, so that
+        // nothing reads a closed database. The app itself never closes it.
+        shown = false
+        ui.mainClock.autoAdvance = true
+        ui.waitForIdle()
+        Thread.sleep(150)
+        book.close()
+    }
 
     private fun show(full: Boolean = false, options: Options = Options()) {
         if (full) runBlocking {
@@ -160,7 +169,7 @@ class UiTest {
         ui.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl,
                 LocalDensity provides Density(LocalDensity.current.density, 1.25f)) {
-                Shell(true) { page ->
+                if (shown) Shell(true) { page ->
                     if (page == Page.Settings) PreferencesPanel(Options(),model.db)
                     else People(model,page,options) { action, _, _ -> sent.add(action) }
                 }
