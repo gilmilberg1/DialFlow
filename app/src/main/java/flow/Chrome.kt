@@ -186,14 +186,14 @@ class Arc(val width: Float, val bottom: Float, val labels: Boolean) {
     val nodes = listOf(-.365f, -.1825f, 0f, .1825f, .365f).map { width / 2 + it * reach }
     /** Top edge of the surface at [x], without the dip. */
     fun edge(x: Float) = TOP + 21f * ((x - width / 2) / (width / 2)).pow(2)
-    /** Height of a node's center above or below the surface: a small one rests inside the bar, the selected one rides in the dip. */
+    /** Height of a node's center above or below the surface: a small one rests inside the bar, the large one rides in the dip. */
     fun rest(x: Float) = 37f - .38f * (edge(x) - TOP)
-    /** The dip at [at], which counts nodes and may lie between two of them. It is a little shallower on its way. */
+    /** The dip at [at], which counts nodes and may lie between two of them. It is slightly shallower on its way. */
     fun dip(at: Float): Dip {
         val i = floor(at).toInt().coerceIn(0, nodes.lastIndex - 1)
         val x = nodes[i] + (nodes[i + 1] - nodes[i]) * (at - i)
         val between = (abs(at - at.roundToInt()) * 2).coerceIn(0f, 1f)
-        val depth = 1f - .34f * between * between * (3 - 2 * between)
+        val depth = 1f - SHALLOW * between * between * (3 - 2 * between)
         return Dip(x, edge(x) + RIDE - (1f - depth) * NOTCH, depth)
     }
     class Dip(val x: Float, val y: Float, val depth: Float)
@@ -204,6 +204,7 @@ class Arc(val width: Float, val bottom: Float, val labels: Boolean) {
         const val NOTCH = 38f
         const val BIG = 30f
         const val SMALL = 21.5f
+        const val SHALLOW = .12f
     }
 
     fun surface(dip: Dip?, dp: Float) = Path().apply {
@@ -218,9 +219,9 @@ class Arc(val width: Float, val bottom: Float, val labels: Boolean) {
         fun run(from: Float, to: Float) { val steps = 24; if (to > from) for (i in 1..steps) (from + (to - from) * i / steps).let { lineTo(it * dp, edge(it) * dp) } }
         if (dip != null) {
             run(cl, gateL)
-            val turn = 20f + 22f * (1f - dip.depth) / .34f
+            val turn = 20f + 9f * (1f - dip.depth) / SHALLOW
             val co = cos(Math.toRadians(turn.toDouble())).toFloat(); val si = sin(Math.toRadians(turn.toDouble())).toFloat()
-            val pull = 20f - 9f * (1f - dip.depth) / .34f
+            val pull = 20f - 3f * (1f - dip.depth) / SHALLOW
             val y = dip.y + NOTCH * si
             cubicTo((gateL + wl * .68f) * dp, (edge(gateL) - 1.2f) * dp, (dip.x - NOTCH * co - pull * si * .72f) * dp, (y - pull * co) * dp, (dip.x - NOTCH * co) * dp, y * dp)
             arcTo(Rect(Offset(dip.x * dp, dip.y * dp), NOTCH * dp), 180f - turn, 2 * turn - 180f, false)
@@ -260,7 +261,8 @@ private val liquid = spring<Float>(dampingRatio = .82f, stiffness = 260f, visibi
 
 /**
  * Curved bar of the concept with five items, right to left in Hebrew: contacts, calls, favorites, keypad, settings.
- * The dip travels to the chosen item, which rises into it and grows while the one before sinks back.
+ * The dip travels to the chosen item and the large circle rides in it all the way, so the dip is never empty. The
+ * small circles melt into it as it arrives and come back as it leaves, and it shows the icon it is passing.
  * [page] behind it is blurred through [content], the recorded layer of the screen above.
  */
 @Composable
@@ -269,7 +271,6 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     fun place(p: Page) = if (rtl) tabs.lastIndex - p.ordinal else p.ordinal
     val spot by animateFloatAsState(place(page).toFloat(), liquid, label = "dip")
-    val raised = tabs.map { animateFloatAsState(if (it == page) 1f else 0f, liquid, label = "raise") }
     val frost = rememberGraphicsLayer()
     val density = LocalDensity.current
     Box(modifier.fillMaxWidth().height(arc.height.dp).drawWithCache {
@@ -305,45 +306,77 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
         Box(Modifier.matchParentSize().padding(top = (Arc.TOP + 14f).dp).pointerInput(Unit) {})
         val scale = minOf(density.fontScale, 1.15f)
         CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
-            Layout({ tabs.forEachIndexed { i, p -> BarItem(p, p == page, { raised[i].value }, arc.rest(arc.nodes[place(p)]), arc.labels, go) } },
-                Modifier.fillMaxSize().selectableGroup()) { items, limits ->
+            Layout({
+                tabs.forEach { p -> BarItem(p, p == page, { abs(spot - place(p)) }, arc.rest(arc.nodes[place(p)]), arc.labels, go) }
+                Lens({ spot }, ::place)
+            }, Modifier.fillMaxSize().selectableGroup()) { items, limits ->
                 val dp = density.density
                 val slot = ((arc.nodes[1] - arc.nodes[0]) * dp).roundToInt()
                 val tops = tabs.map { (arc.edge(arc.nodes[place(it)]) * dp).roundToInt() }
-                val placed = items.mapIndexed { i, item -> item.measure(Constraints.fixed(slot, (limits.maxHeight - tops[i]).coerceAtLeast(0))) }
+                val placed = items.dropLast(1).mapIndexed { i, item -> item.measure(Constraints.fixed(slot, (limits.maxHeight - tops[i]).coerceAtLeast(0))) }
+                val lens = items.last().measure(Constraints())
                 layout(limits.maxWidth, limits.maxHeight) {
                     placed.forEachIndexed { i, item -> item.place((arc.nodes[place(tabs[i])] * dp - slot / 2f).roundToInt(), tops[i]) }
+                    val dip = arc.dip(spot.coerceIn(-.04f, tabs.lastIndex + .04f))
+                    lens.placeWithLayer((dip.x * dp - lens.width / 2f).roundToInt(), (dip.y * dp - lens.height / 2f).roundToInt())
                 }
             }
         }
     }
 }
 
-/** One item. [raise] goes from 0, a small grey circle resting [rest] dp under the surface, to 1, the large one in the dip. */
+private fun Page.icon() = when (this) {
+    Page.Contacts -> Glyphs.account
+    Page.Calls -> Glyphs.clock
+    Page.Favorites -> Glyphs.star
+    Page.Keypad -> Glyphs.keys
+    Page.Settings -> Glyphs.gear
+}
+/** Side of the icon in the large circle, in dp. In a small one it is proportionally smaller. */
+private val Page.glyph get() = when (this) { Page.Favorites -> 35f; Page.Keypad -> 29f; else -> 33f }
+private fun soften(t: Float) = t.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+
+/** The large circle in the dip. It works like a lens: whatever it passes shows in it, large and green. */
 @Composable
-private fun BarItem(page: Page, on: Boolean, raise: () -> Float, rest: Float, label: Boolean, go: (Page) -> Unit) {
+private fun Lens(spot: () -> Float, place: (Page) -> Int) {
+    val look = LocalLook.current
+    val icons = tabs.associateWith { rememberVectorPainter(it.icon()) }
+    Box(Modifier.testTag("lens").size((2 * Arc.BIG).dp).soft(6.dp, CircleShape, look).background(look.node, CircleShape).border(1.3.dp, look.edge, CircleShape).clip(CircleShape)
+        .drawBehind {
+            for ((page, icon) in icons) {
+                val off = place(page) - spot()
+                val shown = 1f - soften((abs(off) - .12f) / .45f)
+                if (shown < .01f) continue
+                val side = page.glyph * density * (1f - .22f * abs(off))
+                translate((size.width - side) / 2 + off * 34f * density, (size.height - side) / 2) {
+                    with(icon) { draw(Size(side, side), shown, ColorFilter.tint(look.star)) }
+                }
+            }
+        })
+}
+
+/** One item: a small grey circle resting [rest] dp under the surface and a label. [far] is the dip's distance in items. */
+@Composable
+private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, label: Boolean, go: (Page) -> Unit) {
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
+    val down by source.collectIsPressedAsState()
+    val press by animateFloatAsState(if (down) 1f else 0f, tween(140), label = "shade")
     val text by animateColorAsState(if (on) look.ink else look.soft, tween(220), label = "label")
     val name = stringResource(page.label)
-    val icon = rememberVectorPainter(when (page) {
-        Page.Contacts -> Glyphs.account
-        Page.Calls -> Glyphs.clock
-        Page.Favorites -> Glyphs.star
-        Page.Keypad -> Glyphs.keys
-        Page.Settings -> Glyphs.gear
-    })
-    val glyph = when (page) { Page.Favorites -> 35f; Page.Keypad -> 29f; else -> 33f }
+    val icon = rememberVectorPainter(page.icon())
+    fun back() = soften((far() - .28f) / .6f)
     Layout({
         Box(Modifier.graphicsLayer {
-            scaleX = 1f - (1f - Arc.SMALL / Arc.BIG) * (1f - raise())
+            val b = back()
+            alpha = b
+            scaleX = .62f + .38f * b
             scaleY = scaleX
-        }.testTag("node-${page.name}").gives(source).size((2 * Arc.BIG).dp).soft(6.dp, CircleShape, look).background(look.node, CircleShape).border(1.3.dp, look.edge, CircleShape)
+        }.testTag("node-${page.name}").gives(source).size((2 * Arc.SMALL).dp).soft(4.dp, CircleShape, look).background(look.node, CircleShape).border(1.dp, look.edge, CircleShape)
             .drawBehind {
-                val side = glyph * density
-                translate((size.width - side) / 2, (size.height - side) / 2) {
-                    with(icon) { draw(Size(side, side), colorFilter = ColorFilter.tint(lerp(look.faint, look.star, raise().coerceIn(0f, 1f)))) }
-                }
+                val side = page.glyph * density * Arc.SMALL / Arc.BIG
+                translate((size.width - side) / 2, (size.height - side) / 2) { with(icon) { draw(Size(side, side), colorFilter = ColorFilter.tint(look.faint)) } }
+                if (press > .01f) drawCircle(Color.Black, alpha = .05f * press)
             })
         if (label) Text(name, color = text, fontSize = 12.sp, lineHeight = 15.sp,
             fontWeight = FontWeight.Normal, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
@@ -351,9 +384,9 @@ private fun BarItem(page: Page, on: Boolean, raise: () -> Float, rest: Float, la
         .then(if (label) Modifier else Modifier.semantics { contentDescription = name })) { parts, limits ->
         val placed = parts.map { it.measure(Constraints()) }
         layout(limits.maxWidth, limits.maxHeight) {
-            val up = raise()
+            val up = 1f - soften(far())
             fun mix(a: Float, b: Float) = (a + (b - a) * up).dp.roundToPx()
-            placed[0].place((limits.maxWidth - placed[0].width) / 2, mix(rest, Arc.RIDE) - placed[0].height / 2)
+            placed[0].place((limits.maxWidth - placed[0].width) / 2, mix(rest, rest - 8f) - placed[0].height / 2)
             placed.getOrNull(1)?.let { it.place((limits.maxWidth - it.width) / 2, mix(rest + Arc.SMALL + 5f, Arc.RIDE + Arc.BIG + 11f)) }
         }
     }

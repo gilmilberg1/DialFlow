@@ -114,10 +114,10 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
             scope.launch {
                 busy = true
                 try {
-                    val line = explicit ?: person?.preferred(model.db.find(person.key)?.preferred)?.raw
+                    val line = explicit ?: person?.line(action, model.db.find(person.key)?.preferred)?.raw
                     busy = false
                     if (line != null) submit(Request(action, person?.key, line))
-                    else if (person != null) chooser = action to person
+                    else if (person != null) { if (action == Action.Chat && !person.chats) fail() else chooser = action to person }
                 } catch (e: CancellationException) { busy = false; throw e }
                 catch (_: RuntimeException) { busy = false; fail() }
             }
@@ -126,7 +126,7 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
     chooser?.let { (action, person) ->
         AlertDialog({ chooser = null }, title = { Text(stringResource(R.string.choose)) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                person.lines.forEach { l ->
+                person.lines.filter { action != Action.Chat || it.chat }.forEach { l ->
                     TextButton({ chooser = null; submit(Request(action, person.key, l.raw)) }) { Text(l.label + " " + l.raw) }
                 }
             }

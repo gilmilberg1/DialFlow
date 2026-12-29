@@ -36,13 +36,17 @@ class UiTest {
         for (chosen in listOf(Page.Favorites, Page.Contacts, Page.Settings, Page.Calls, Page.Keypad, Page.Favorites)) {
             page.value = chosen
             ui.waitForIdle()
-            for (p in tabs) {
-                val node = ui.onNodeWithTag("node-${p.name}", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                val dp = ui.density.density
-                assertEquals("$p while $chosen is chosen", if (p == chosen) 60f else 43f, node.width / dp, 1.5f)
-                val dip = arc.dip((if (rtl) tabs.lastIndex - p.ordinal else p.ordinal).toFloat())
-                assertEquals(dip.x, node.center.x / dp, 1f)
-                if (p == chosen) assertEquals(dip.y, node.center.y / dp, 1f) else assertTrue(node.center.y / dp > dip.y + 15f)
+            fun place(p: Page) = if (rtl) tabs.lastIndex - p.ordinal else p.ordinal
+            fun bounds(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val dp = ui.density.density
+            val dip = arc.dip(place(chosen).toFloat())
+            assertEquals(60f, bounds("lens").width / dp, 1f)
+            assertEquals("$chosen", dip.x, bounds("lens").center.x / dp, 1f)
+            assertEquals("$chosen", dip.y, bounds("lens").center.y / dp, 1f)
+            for (p in tabs) bounds("node-${p.name}").let { node ->
+                assertEquals("$p while $chosen is chosen", if (p == chosen) 43f * .62f else 43f, node.width / dp, 1.5f)
+                assertEquals(arc.nodes[place(p)], node.center.x / dp, 1f)
+                assertTrue(node.center.y / dp > arc.edge(arc.nodes[place(p)]) + 15f)
             }
         }
     }
@@ -50,7 +54,7 @@ class UiTest {
         for (width in listOf(320f, 360f, 384f, 411f, 780f)) Arc(width, 12f, true).run {
             for (step in 0..40) dip(step / 10f).let { assertTrue("$width at $step", it.x - Arc.NOTCH > 3f && it.x + Arc.NOTCH < width - 3f) }
             assertEquals(1f, dip(3f).depth, 0f)
-            assertTrue(dip(2.5f).depth in .6f..<.7f)
+            assertTrue(dip(2.5f).depth in .8f..<.95f)
         }
     }
     @Test fun remappedDragAndDisabledDirection() {
@@ -158,13 +162,74 @@ class UiTest {
         val step = ui.onNodeWithContentDescription("Test 1").fetchSemanticsNode().boundsInRoot.center.x -
             ui.onNodeWithContentDescription("Test 3").fetchSemanticsNode().boundsInRoot.center.x
         tile.performTouchInput { down(center) }
-        ui.mainClock.advanceTimeBy(3200)
+        ui.mainClock.advanceTimeBy(800)
+        ui.onNodeWithContentDescription("Keep holding to rearrange").assertDoesNotExist()
+        ui.mainClock.advanceTimeBy(500)
+        ui.onNodeWithContentDescription("Keep holding to rearrange").assertExists()
+        ui.mainClock.advanceTimeBy(1900)
+        ui.onNodeWithContentDescription("Keep holding to rearrange").assertDoesNotExist()
         ui.onNodeWithContentDescription("Arrange favorites").assertExists()
         val shift = Offset(-step, 0f)
         repeat(4) { tile.performTouchInput { moveBy(shift / 4f, 60) }; ui.mainClock.advanceTimeBy(80) }
         tile.performTouchInput { up() }
         ui.waitUntil(10000) { order() == listOf("id2", "id3", "id1", "id4") }
         assertTrue(sent.isEmpty())
+    }
+    @Test fun movingWhileTheHintShowsIsAnOrdinaryDrag() {
+        show(true)
+        visible("Test 1")
+        val tile = ui.onNodeWithContentDescription("Test 1")
+        val distance = with(ui.density) { 78.dp.toPx() }
+        tile.performTouchInput { down(center) }
+        ui.mainClock.advanceTimeBy(2000)
+        ui.onNodeWithContentDescription("Keep holding to rearrange").assertExists()
+        tile.performTouchInput { moveBy(Offset(0f, distance / 2), 100); moveBy(Offset(0f, distance / 2), 100) }
+        ui.mainClock.advanceTimeBy(400)
+        ui.onNodeWithContentDescription("Keep holding to rearrange").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Release for more actions").assertExists()
+        // Long past the three seconds, a finger that moved never lifts the person.
+        ui.mainClock.advanceTimeBy(3000)
+        ui.onNodeWithContentDescription("Arrange favorites").assertDoesNotExist()
+        tile.performTouchInput { moveBy(Offset(0f, -distance), 100); up() }
+        ui.waitForIdle()
+        assertTrue(sent.isEmpty())
+        assertEquals(listOf("id1", "id2", "id3"), runBlocking { model.db.records().sortedBy { it.position }.map { it.key }.take(3) })
+    }
+    @Test fun carriedPersonTradesPlacesWithTheOneUnderIt() {
+        show(true)
+        visible("Test 1")
+        fun order() = runBlocking { model.db.records().sortedBy { it.position }.map { it.key }.take(5) }
+        fun at(name: String) = ui.onNodeWithContentDescription(name).fetchSemanticsNode().boundsInRoot.center
+        val tile = ui.onNodeWithContentDescription("Test 1")
+        val way = at("Test 5") - at("Test 1")
+        tile.performTouchInput { down(center) }
+        ui.mainClock.advanceTimeBy(3200)
+        tile.performTouchInput { moveBy(way, 50) }
+        ui.mainClock.advanceTimeBy(600)
+        tile.performTouchInput { up() }
+        // Only those two moved. Everyone between them stayed.
+        ui.waitUntil(10000) { order() == listOf("id5", "id2", "id3", "id4", "id1") }
+        assertTrue(sent.isEmpty())
+    }
+    @Test fun withoutWhatsAppTheUpwardDragDoesNothing() {
+        model.address.value = AddressState(people.map { p -> if (p.key == "id1") p.copy(lines = p.lines.map { it.copy(chat = false) }) else p })
+        show(true)
+        visible("Test 1")
+        val distance = with(ui.density) { 78.dp.toPx() }
+        for ((name, expected) in listOf("Test 1" to emptyList(), "Test 2" to listOf(Action.Chat))) {
+            val tile = ui.onNodeWithContentDescription(name)
+            val labels = tile.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+            assertEquals(expected.isNotEmpty(), "WhatsApp" in labels)
+            tile.performTouchInput { down(center); moveTo(center - Offset(0f, distance / 2), 200); moveTo(center - Offset(0f, distance), 450) }
+            ui.mainClock.advanceTimeBy(300)
+            tile.performTouchInput { up() }
+            ui.waitForIdle()
+            assertEquals(expected, sent)
+        }
+        ui.onNodeWithContentDescription("Test 1").performSemanticsAction(SemanticsActions.OnClick)
+        visible("Remove favorite")
+        ui.onNodeWithText("WhatsApp").assertDoesNotExist()
+        ui.onNodeWithText("Call").assertExists()
     }
     @Test fun recentCallsAskFirstThenCallTheSameLine() {
         val history = object : History {

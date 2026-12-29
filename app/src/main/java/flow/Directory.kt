@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.database.ContentObserver
 import androidx.core.net.toUri
 import android.provider.ContactsContract.Contacts
+import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,6 +15,22 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 fun Context.canRead() = checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+
+/**
+ * What the phone says about WhatsApp. WhatsApp and WhatsApp Business add their own row to every contact they know, so
+ * the contacts permission is enough to tell. [rows] holds the numbers of those rows by contact.
+ */
+class Chats(private val installed: Boolean, private val rows: Map<Long, Set<String>>) {
+    fun mark(contact: Long, lines: List<Line>): List<Line> {
+        if (!installed) return lines.map { it.copy(chat = false) }
+        // Installed, but not a single row: it has no access to the contacts. Nothing is known, so nothing is hidden.
+        if (rows.isEmpty()) return lines
+        val own = rows[contact] ?: return lines.map { it.copy(chat = false) }
+        val marked = lines.map { it.copy(chat = tail(it.raw) in own) }
+        // The contact has WhatsApp, but under a number that is written in a way that cannot be compared.
+        return if (marked.any { it.chat }) marked else lines
+    }
+}
 
 interface Directory {
     suspend fun load(id: Long? = null): List<Person>
@@ -30,9 +47,25 @@ class DeviceDirectory(private val context: Context) : Directory {
     override suspend fun load(id: Long?) = query(id, false)
     override suspend fun favorites() = query(null, true)
 
+    private fun chats(): Chats {
+        val installed = listOf("com.whatsapp", "com.whatsapp.w4b").any { runCatching { context.packageManager.getPackageInfo(it, 0) }.isSuccess }
+        val rows = mutableMapOf<Long, MutableSet<String>>()
+        if (installed) resolver.query(Data.CONTENT_URI, arrayOf(Data.CONTACT_ID, Data.DATA1, Data.DATA3),
+            "${Data.MIMETYPE} LIKE 'vnd.android.cursor.item/vnd.com.whatsapp%.profile'", null, null)?.use { c ->
+            while (c.moveToNext()) {
+                val numbers = rows.getOrPut(c.getLong(0)) { mutableSetOf() }
+                // The first column is the chat address, number@server. The third shows the number to people.
+                listOfNotNull(c.getString(1)?.substringBefore('@'), c.getString(2)).map(::tail).filterTo(numbers) { it.length >= 7 }
+            }
+        }
+        return Chats(installed, rows)
+    }
+
     private suspend fun query(id: Long?, starredOnly: Boolean) = withContext(Dispatchers.IO) {
         val rows = linkedMapOf<String, Person>()
         val numbers = mutableMapOf<String, MutableSet<Line>>()
+        val ids = mutableMapOf<String, Long>()
+        val chats = chats()
         val projection = arrayOf(Phone.CONTACT_ID, Phone.LOOKUP_KEY, Phone.DISPLAY_NAME,
             Phone.PHOTO_THUMBNAIL_URI, Phone.NUMBER, Phone.TYPE, Phone.LABEL,
             Contacts.STARRED, Contacts.CONTACT_LAST_UPDATED_TIMESTAMP, Phone.PHOTO_URI)
@@ -47,12 +80,13 @@ class DeviceDirectory(private val context: Context) : Directory {
                 ensureActive()
                 val key = Contacts.getLookupUri(c.getLong(0), c.getString(1) ?: continue)?.toString() ?: continue
                 val number = c.getString(4)?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+                ids[key] = c.getLong(0)
                 rows.getOrPut(key) { Person(key, c.getString(2) ?: number, c.getString(9) ?: c.getString(3), emptyList(), c.getInt(7) != 0, c.getLong(8)) }
                 val label = Phone.getTypeLabel(context.resources, c.getInt(5), c.getString(6)).toString()
                 numbers.getOrPut(key) { linkedSetOf() }.add(Line(number, label))
             }
         }
-        rows.map { (key, person) -> person.copy(lines = numbers.getValue(key).distinctBy { it.raw }) }
+        rows.map { (key, person) -> person.copy(lines = chats.mark(ids.getValue(key), numbers.getValue(key).distinctBy { it.raw })) }
     }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -41,7 +42,8 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
     var pressed by remember { mutableStateOf(false) }
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val press by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = .6f, stiffness = 800f), label = "press")
-    val actions = Action.entries.filter { it != Action.None }.map { a ->
+    val mapping = remember(options.mapping, person.chats) { options.mappingFor(person) }
+    val actions = Action.entries.filter { it != Action.None && (it != Action.Chat || person.chats) }.map { a ->
         CustomAccessibilityAction(stringResource(a.label)) { current(a); true }
     } + shuffle.steps(person.key, stringResource(R.string.earlier), stringResource(R.string.later))
     Box(Modifier.size(face).onPlaced { place[0] = it }.semantics {
@@ -69,23 +71,23 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
             var moved = false
             var opened = false
             var done = false
-            fun session() = Session(person, at.middle(), at.size.width.toFloat(), options.mapping, nameSize(options))
+            fun session() = Session(person, at.middle(), at.size.width.toFloat(), mapping, nameSize(options))
             fun preview(displacement: Offset) {
                 if (reducer.phase == Phase.Lifted) {
                     if (stage.lifted) return
                     // Two pulses, clearly unlike the single one that arms an action.
                     if (options.vibrate) scope.launch { repeat(2) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); delay(110) } }
                     shuffle.take(person.key)
-                    stage.raise(session())
+                    stage.raise(session(), hint = true)
                     opened = true
                     return
                 }
                 if (!opened && (moved || reducer.phase == Phase.Held)) {
-                    stage.open(session())
+                    stage.open(session(), rests = !moved)
                     if (moved) stage.follow()
                     opened = true
                 }
-                val frame = reducer.reveal?.takeUnless { options.mapping[it.direction] == Action.None }
+                val frame = reducer.reveal?.takeUnless { mapping[it.direction] == Action.None }
                 if (opened) stage.drag(if (moved) displacement else Offset.Zero, frame)
                 val now = frame?.takeIf { it.armed }?.direction
                 // One pulse per crossing into an armed state, driven by the reducer and never by an animation.
@@ -124,7 +126,7 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
                     if (!change.pressed) {
                         change.consume()
                         reducer.release(elapsed)?.let {
-                            val action = options.mapping.getValue(it)
+                            val action = mapping.getValue(it)
                             done = action != Action.None
                             current(action)
                         }
@@ -149,7 +151,7 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
         Avatar(person, Modifier.fillMaxWidth().yields(stage, person.key).graphicsLayer {
             scaleX = 1f - .06f * press
             scaleY = scaleX
-        })
+        }.drawWithContent { drawContent(); if (press > .01f) drawCircle(Color.Black, alpha = .07f * press.coerceIn(0f, 1f)) })
     }
     Name(person, options, Modifier.yields(stage, person.key, face / 2 + 17.dp), look.ink)
 }

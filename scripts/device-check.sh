@@ -3,6 +3,7 @@
 # Refuses physical devices. Never releases a call gesture, never sends a message.
 # Usage: scripts/device-check.sh <directory with the built APKs> <output directory> [screens|drag|concept]
 set -euo pipefail
+python3 -c "import PIL" 2> /dev/null || python3 -m pip install -q pillow
 apks=$1; out=$2; part=${3:-all}
 faces="$(cd "$(dirname "$0")/.." && pwd)/app/src/test/resources/portraits"
 pkg=app.dialflow.android
@@ -30,9 +31,17 @@ sh cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.
 
 step "Synthetic contacts"
 adb install -r "$apks/app-debug.apk"; adb install -r "$apks/app-debug-androidTest.apk"
-LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true -e cast $([[ $part == screens ]] && echo false || echo true) $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
+LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true -e cast $([[ $part == screens ]] && echo false || echo true) -e chat $([[ $part == drag ]] && echo true || echo false) $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
 grep -q "^OK (1 test)" "$out/seed.txt"
 sh pm clear $pkg
+if [[ $part != screens ]]; then
+  # An empty stand-in under WhatsApp's package name, so that the app sees it as installed. Emulator only.
+  tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); jar=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1); tmp=$(mktemp -d)
+  echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.whatsapp"><application android:hasCode="false" android:label="Stand-in"/></manifest>' > "$tmp/AndroidManifest.xml"
+  "$tools/aapt2" link -o "$tmp/a.apk" --manifest "$tmp/AndroidManifest.xml" -I "$jar" --min-sdk-version 26 --target-sdk-version 35
+  keytool -genkeypair -keystore "$tmp/k" -storepass throwaway -alias k -keyalg RSA -keysize 2048 -dname CN=stand-in > /dev/null 2>&1
+  "$tools/apksigner" sign --ks "$tmp/k" --ks-pass pass:throwaway "$tmp/a.apk"; adb install -r "$tmp/a.apk"
+fi
 
 step "Synthetic call log"
 now=$(($(date +%s) * 1000))
@@ -88,7 +97,22 @@ drag() { # name prefix, x y, unit vector, list of dp distances
   done
   last="$px $py"
 }
-hold() { sh input motionevent DOWN "$2" "$3"; sleep "${4:-2}"; shot "$1"; }
+hold() { # name, x y, seconds. Fails when the page does not react at all.
+  local try
+  for try in 1 2; do
+    sleep 1; shot tmp-before
+    sh input motionevent DOWN "$2" "$3"; sleep "${4:-2}"; shot "$1"
+    if python3 - "$out/tmp-before.png" "$out/$1.png" <<'PY'
+import sys
+from PIL import Image, ImageChops
+a, b = (Image.open(p).convert("L").crop((0, 150, 1080, 1700)) for p in sys.argv[1:])
+sys.exit(sum(ImageChops.difference(a, b).histogram()[12:]) < 20000)
+PY
+    then rm -f "$out/tmp-before.png"; return; fi
+    echo "no reaction to the hold in $1, try $try"; sh input motionevent CANCEL "$2" "$3"; sleep 2
+  done
+  exit 1
+}
 cancel_at() { sh "input motionevent MOVE $1 $2; input motionevent UP $1 $2"; sleep 1.2; }
 
 if [[ $part == screens || $part == all ]]; then
@@ -173,25 +197,29 @@ for who in אבא נועה מיכל; do
 done
 sh dumpsys activity activities | grep -m1 -i resumedactivity | tee "$out/after-cancelled-drags.txt"
 grep -q "$pkg" "$out/after-cancelled-drags.txt" || { echo "A cancelled drag left the app" >&2; exit 1; }
-sh cmd uimode night yes; sleep 2
+sh cmd uimode night yes; sleep 4
 hold 07-dark-ring "$x" "$y"; cancel_at "$x" "$y"
 drag 07-dark-up "$x" "$y" 0 -1 48 80; cancel_at "$x" "$y"
-sh cmd uimode night no; sleep 2
+sh cmd uimode night no; sleep 5
 
 step "Release"
 # WhatsApp is absent on the emulator, so an armed release must end in exactly the browser question.
-sh input swipe "$x" "$y" "$x" $((y - 90 * dp / 1000)) 380; sleep 1.5; shot 08-released-up
+sh input swipe "$x" "$y" "$x" $((y - 90 * dp / 1000)) 380; sleep 1.5; shot 08-released-up; find ביטול > /dev/null
 sh input keyevent BACK; sleep 1
-sh input swipe "$x" "$y" "$x" $((y + 90 * dp / 1000)) 380; sleep 3; shot 09-menu
+sh input swipe "$x" "$y" "$x" $((y + 90 * dp / 1000)) 380; sleep 3; shot 09-menu; find "פרטי איש קשר" > /dev/null
 sh input keyevent BACK; sleep 1
 
 step "Reorder"
-read -r x2 y2 <<< "$(find אבא)"
-sh input motionevent DOWN "$x2" "$y2"; sleep 4.2; shot 10-lifted
-sh "input motionevent MOVE $((x2 - 40 * dp / 1000)) $((y2 + 50 * dp / 1000)); input motionevent MOVE $((x - 6)) $((y + 6))"; sleep 1.5; shot 10-carried
+read -r x5 y5 <<< "$(find יעל)"; read -r x2 y2 <<< "$(find אבא)"; sleep 1
+hold 10-hint "$x2" "$y2" 1.8; sleep 2.5; shot 10-lifted
+# Ten times slower, so that a capture can catch the other person on the way.
+sh settings put global animator_duration_scale 10; sleep .5
+sh "input motionevent MOVE $((x2 - 40 * dp / 1000)) $((y2 + 50 * dp / 1000)); input motionevent MOVE $((x - 6)) $((y + 6))"; sleep 1.2; shot 10-swapping; sleep 1; shot 10-swapping-later
+sleep 3; sh settings put global animator_duration_scale 1; sleep 1; shot 10-carried
 sh input motionevent UP $((x - 6)) $((y + 6)); sleep 2; shot 10-dropped
 read -r x3 y3 <<< "$(find אבא)"; echo "moved from $x2,$y2 to $x3,$y3" | tee "$out/reorder.txt"
 [[ $x3 -lt $((x2 - 200)) && $y3 -gt $((y2 + 200)) ]] || { echo "Reordering did not hold" >&2; exit 1; }
+read -r x6 y6 <<< "$(find יעל)"; [[ $x6 == "$x5" && $y6 == "$y5" ]] || { echo "Someone else moved too" >&2; exit 1; }
 sh am force-stop $pkg; start 5
 read -r x4 y4 <<< "$(find אבא)"; [[ $x4 == "$x3" && $y4 == "$y3" ]] || { echo "The order was lost after a restart: $x4,$y4" >&2; exit 1; }
 echo "kept after restart" | tee -a "$out/reorder.txt"

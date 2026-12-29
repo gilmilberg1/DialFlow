@@ -180,11 +180,28 @@ class GestureTest {
         // Only at the very top there is no room above the picture.
         assertEquals(155f, tipCorner(Offset(192f, 90f), 48f, size, 17f, area).y, 0f)
     }
-    @Test fun landingPlaces() {
-        assertEquals(4, landing(1, 1, 3, 9))
-        assertEquals(6, landing(2, 2, 3, 7))
-        assertEquals(3, landing(1, -4, 3, 9))
-        assertEquals(0, landing(0, 0, 3, 0))
+    @Test fun whatsAppIsOfferedOnlyWhereItIs() {
+        val lines = listOf(Line("054-555-0101", "Mobile"), Line("03-555-0101", "Home"))
+        fun Chats.of(contact: Long) = mark(contact, lines).map { it.chat }
+        val rows = mapOf(1L to setOf("545550101"), 2L to setOf("999999999"))
+        assertEquals(listOf(true, false), Chats(true, rows).of(1))
+        // Has it, but under a number that matches none of the lines: every line stays possible.
+        assertEquals(listOf(true, true), Chats(true, rows).of(2))
+        assertEquals(listOf(false, false), Chats(true, rows).of(3))
+        assertEquals("nothing is known", listOf(true, true), Chats(true, emptyMap()).of(1))
+        assertEquals("not installed", listOf(false, false), Chats(false, rows).of(1))
+        val person = Person("k", "", null, Chats(true, rows).mark(1, lines))
+        assertTrue(person.chats)
+        // The preferred number for calls has no WhatsApp, so the chat goes to the one that has.
+        assertEquals("054-555-0101", person.line(Action.Chat, "03-555-0101")?.raw)
+        assertEquals("03-555-0101", person.line(Action.Call, "03-555-0101")?.raw)
+        assertNull(person.line(Action.Call, null))
+        val none = Person("n", "", null, Chats(true, rows).mark(3, lines))
+        assertFalse(none.chats)
+        assertNull(none.line(Action.Chat, null))
+        assertEquals(Action.None, Options().mappingFor(none)[Motion.Up])
+        assertEquals(Options().mapping, Options().mappingFor(person))
+        assertEquals("545550101", tail("972545550101"))
     }
     @Test fun recentCallsFold() {
         val t = 1_800_000_000_000L

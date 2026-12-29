@@ -192,7 +192,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         Sheet({ menu = null }) {
             PersonTitle(p) { menu = null }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
-                Actions { menu = null; send(it, p, null) }
+                Actions(p.chats) { menu = null; send(it, p, null) }
                 Spacer(Modifier.height(12.dp))
                 listOf(R.string.details, R.string.preferred).forEach { label ->
                     MenuRow(stringResource(label)) { menu = null; detail = p.key }
@@ -207,7 +207,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         Sheet({ detail = null }) {
             PersonTitle(p) { detail = null }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
-                Actions { send(it, p, null) }
+                Actions(p.chats) { send(it, p, null) }
                 Spacer(Modifier.height(12.dp))
                 if (star != null) Section(stringResource(R.string.preferred))
                 p.lines.forEach { line ->
@@ -302,10 +302,10 @@ fun MenuRow(text: String, inset: Dp = 10.dp, onClick: () -> Unit) {
 
 /** The three direct actions in the colors they have in the ring. */
 @Composable
-private fun Actions(send: (Action) -> Unit) {
+private fun Actions(chats: Boolean, send: (Action) -> Unit) {
     val look = LocalLook.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        listOf(Action.Call, Action.Chat, Action.Sms).forEach { a ->
+        listOf(Action.Call, Action.Chat, Action.Sms).filter { it != Action.Chat || chats }.forEach { a ->
             val tone = look.tone(a)
             Column(Modifier.widthIn(min = 72.dp).tappable { send(a) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(52.dp).soft(4.dp, CircleShape, look).background(tone.pale, CircleShape).border(1.2.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) {

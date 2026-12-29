@@ -111,6 +111,16 @@ class Stage(private val scope: CoroutineScope) {
     /** Opacity of everything but the picture. */
     val presence = Animatable(1f)
     private val idle = Animatable(1f)
+    /** 0 to 1: how far a resting finger is on its way to reordering. */
+    val wait = Animatable(0f)
+    /** Opacity of the line and the words that explain it, and of the words over a lifted picture. */
+    val hint = Animatable(0f)
+    private var waiting: Job? = null
+    /** The words go once the person has understood: the finger moved. */
+    private fun understood() {
+        waiting?.cancel(); waiting = null
+        if (hint.targetValue != 0f || hint.value > 0f) play { hint.animateTo(0f, tween(140)) }
+    }
     private val weight = ways.associateWith { Animatable(0f) }
     private val level = ways.associateWith { mutableFloatStateOf(0f) }
     private var anchor by mutableStateOf(Offset.Zero)
@@ -136,7 +146,8 @@ class Stage(private val scope: CoroutineScope) {
         return lerp(start + travel * (catchUp.value * give), anchor, snap.value) + rest * residue.value
     }
 
-    fun open(next: Session) {
+    /** [rests] is true when the finger has not moved, so a longer rest would lift the person. */
+    fun open(next: Session, rests: Boolean = false) {
         halt()
         session = next
         reveal = null
@@ -154,6 +165,14 @@ class Stage(private val scope: CoroutineScope) {
             ring.snapTo(0f)
             ring.animateTo(1f, spring(dampingRatio = .72f, stiffness = 380f))
         }
+        waiting = scope.launch {
+            wait.snapTo(0f); hint.snapTo(0f)
+            if (!rests) return@launch
+            // Not before the ring has settled, so that a quick hold never sees it.
+            delay(HINT_MS - HOLD_MS)
+            launch { hint.animateTo(1f, tween(240)) }
+            wait.animateTo(1f, tween((LIFT_MS - HINT_MS).toInt(), easing = LinearEasing))
+        }.also { jobs += it }
     }
 
     /** The finger left the touch slop. Closes the small gap to it. */
@@ -163,6 +182,7 @@ class Stage(private val scope: CoroutineScope) {
         if (session == null || lifted) return
         val before = reveal
         val from = face()
+        if (displacement != Offset.Zero && waiting != null) understood()
         travel = displacement
         reveal = frame
         frame?.let { level.getValue(it.direction).floatValue = it.progress }
@@ -194,19 +214,25 @@ class Stage(private val scope: CoroutineScope) {
     }
 
     /** After three still seconds the ring closes and the picture comes off the page. */
-    fun raise(next: Session) {
+    fun raise(next: Session, hint: Boolean = false) {
         halt()
+        waiting = null
         session = next
         reveal = null
         lifted = true
         travel = Offset.Zero
         rest = Offset.Zero
         play { snap.snapTo(0f); tip.snapTo(0f); residue.snapTo(0f); catchUp.snapTo(1f); presence.snapTo(1f) }
-        play { ring.animateTo(0f, tween(150)) }
+        play { ring.animateTo(0f, tween(220)) }
+        play { if (hint) { this@Stage.hint.snapTo(.0f); this@Stage.hint.animateTo(1f, tween(200)) } else this@Stage.hint.snapTo(0f) }
         play { lift.animateTo(1f, spring(dampingRatio = .6f, stiffness = 420f)) }
     }
 
-    fun carry(displacement: Offset) { if (lifted) travel = displacement }
+    fun carry(displacement: Offset) {
+        if (!lifted) return
+        if (hint.targetValue == 1f && displacement.getDistance() > 14 * dp) understood()
+        travel = displacement
+    }
 
     /** Puts a lifted picture down at [place]. */
     fun land(place: Offset) {
@@ -214,7 +240,8 @@ class Stage(private val scope: CoroutineScope) {
         halt()
         val from = travel
         closing = scope.launch {
-            launch { lift.animateTo(0f, tween(200)) }
+            launch { hint.animateTo(0f, tween(110)) }
+            launch { lift.animateTo(0f, spring(dampingRatio = .8f, stiffness = 300f)) }
             animate(Offset.VectorConverter, from, place - start, animationSpec = spring(dampingRatio = .8f, stiffness = 420f)) { value, _ -> travel = value }
             finish()
         }
@@ -236,6 +263,7 @@ class Stage(private val scope: CoroutineScope) {
             launch { presence.animateTo(0f, tween(if (done) 160 else 200, if (done) 60 else 0)) }
             launch { ring.animateTo(0f, spring(dampingRatio = .75f, stiffness = 400f)) }
             launch { tip.animateTo(0f, tween(110)) }
+            launch { hint.animateTo(0f, tween(110)) }
             animate(Offset.VectorConverter, travel, Offset.Zero, animationSpec = spring(dampingRatio = .75f, stiffness = 400f)) { value, _ -> travel = value }
             finish()
         }
@@ -347,7 +375,7 @@ fun bridge(a: Offset, ra: Float, b: Offset, rb: Float): Bridge? {
 }
 
 /** How white the glass is at a distance in dp from its wall: pure light on the wall, clear in the middle. */
-private val glass = listOf(0f to 1f, 1.3f to .95f, 2.4f to .72f, 4f to .48f, 6f to .33f, 9f to .22f, 13f to .11f, 18f to .02f, 20f to 0f)
+private val glass = listOf(0f to 1f, 1.4f to .96f, 2.6f to .78f, 4.2f to .56f, 6.4f to .39f, 9.5f to .26f, 13.5f to .13f, 18f to .03f, 20f to 0f)
 fun shine(at: Float): Float {
     val i = glass.indexOfLast { it.first <= at }
     if (i == glass.lastIndex) return 0f
@@ -405,13 +433,16 @@ fun StageLayer(stage: Stage) {
                 lineHeight = 20.sp / density.fontScale * small, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)) }
             val name = measurer.measure(session.person.name, MaterialTheme.typography.bodyLarge.copy(fontSize = session.text.sp, lineHeight = (session.text + 5).sp),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = Constraints(maxWidth = (session.diameter * 1.55f).toInt()))
+            val quiet = base.copy(fontSize = 12.sp / density.fontScale * small, lineHeight = 15.sp / density.fontScale * small)
+            val holdOn = measurer.measure(stringResource(R.string.hold_on), quiet, maxLines = 1, softWrap = false)
+            val carryOn = measurer.measure(stringResource(R.string.carry_on), quiet, maxLines = 1, softWrap = false)
             val icons = actions.mapValues { (_, action) -> rememberVectorPainter(action.glyph()) }
 
             Spacer(Modifier.fillMaxSize().drawBehind {
                 val open = stage.ring.value
                 val calm = stage.calm
                 val at = face()
-                if (calm > .005f) orbit(look, session.origin, .6f + .4f * open, calm, dp)
+                if (calm > .005f) orbit(look, session.origin, .6f + .4f * open, calm, aims.keys, dp)
                 val chosen = aims.keys.maxOfOrNull { stage.morph(it) } ?: 0f
                 val snap = stage.snap.value
                 val rim = radius * grown(stage) + 3.5f * dp
@@ -433,6 +464,13 @@ fun StageLayer(stage: Stage) {
                     target(look.tone(actions.getValue(way)), look, aim, at, rim, link, fade, dp) }
                 // Rim and warm light of the held picture. At the snap the rim takes the action's color.
                 drawCircle(if (look.dark) look.node else Color(0xfffcf4ea), rim, at, open.coerceIn(0f, 1f) * stage.presence.value)
+                // A thin line fills around the picture while the finger rests, until the person can be moved.
+                val told = stage.hint.value * stage.presence.value * open.coerceIn(0f, 1f)
+                if (told > .01f && !stage.lifted) {
+                    val r = rim + 2.6f * dp
+                    drawCircle(look.star, r, at, .16f * told, Stroke(1.6f * dp))
+                    drawArc(look.star, -90f, 360f * stage.wait.value, false, Offset(at.x - r, at.y - r), Size(2 * r, 2 * r), .95f * told, Stroke(2f * dp, cap = StrokeCap.Round))
+                }
                 aims.forEach { (way, aim) ->
                     button(way, look.tone(actions.getValue(way)), look, aim, icons.getValue(way), actions[way] == Action.Chat, names.getValue(way), stage, open, dp)
                 }
@@ -460,12 +498,35 @@ fun StageLayer(stage: Stage) {
                 if (shown > .01f && !stage.lifted) tooltip(look.tone(actions[way] ?: return@drawBehind), look, tips[way] ?: return@drawBehind, face(), radius, shown * stage.presence.value, area, dp)
             })
 
+            Spacer(Modifier.fillMaxSize().drawBehind {
+                val shown = stage.hint.value * stage.presence.value
+                if (shown < .01f) return@drawBehind
+                val text = if (stage.lifted) carryOn else holdOn
+                val at = face()
+                val size = Size(text.size.width + 20f * dp, text.size.height + 7f * dp)
+                // Between the picture and the button above it, where the finger does not cover it.
+                val low = at.y - (if (stage.lifted) radius * 1.13f + 12f * dp else radius * grown(stage) + 9.5f * dp)
+                // In an outer column the small button of that side stands beside it.
+                val right = if (aims.any { (way, aim) -> way == Motion.Right && aim.compact }) at.x + 10f * dp else Float.MAX_VALUE
+                val left = if (aims.any { (way, aim) -> way == Motion.Left && aim.compact }) at.x - 10f * dp else -Float.MAX_VALUE
+                val x = (at.x - size.width / 2).coerceAtMost(min(right, area.right) - size.width).coerceAtLeast(max(left, area.left))
+                val box = Rect(Offset(x, (low - size.height).coerceAtLeast(area.top)), size)
+                val tone = look.tone(Action.Chat)
+                scale(.94f + .06f * shown, Offset(box.center.x, box.bottom)) {
+                    halo(Path().apply { addRoundRect(RoundRect(box, CornerRadius(size.height / 2))) }, tone.tip, look.shadow.copy(alpha = .16f * shown), 8.dp, 2.dp)
+                    drawRoundRect(tone.tip, box.topLeft, box.size, CornerRadius(size.height / 2), alpha = .96f * shown)
+                    drawText(text, tone.tipInk, Offset(box.center.x - text.size.width / 2, box.center.y - text.size.height / 2f), shown)
+                }
+            })
+
             // Spoken and testable state of what is drawn above.
             val armed = stage.reveal?.takeIf { it.armed }?.direction?.let { actions[it] }
             val label = when {
                 stage.lifted -> stringResource(R.string.arrange)
                 armed != null -> stringResource(armed.tip).replace('\n', ' ')
-                else -> stage.reveal?.direction?.let { actions[it] }?.let { stringResource(it.label) }
+                stage.reveal != null -> stage.reveal?.direction?.let { actions[it] }?.let { stringResource(it.label) }
+                stage.hint.targetValue == 1f -> stringResource(R.string.hold_on)
+                else -> null
             }
             if (label != null) Spacer(Modifier.size(1.dp).semantics {
                 contentDescription = label
@@ -479,7 +540,7 @@ fun StageLayer(stage: Stage) {
 private fun grown(stage: Stage) = 1f + .08f * stage.ring.value.coerceIn(0f, 1.2f) * (1f - .6f * stage.snap.value.coerceIn(0f, 1f))
 
 /** Concentric rings, pastel light and the four turning arrows of concept image 1. */
-private fun DrawScope.orbit(look: Look, c: Offset, scale: Float, alpha: Float, dp: Float) {
+private fun DrawScope.orbit(look: Look, c: Offset, scale: Float, alpha: Float, open: Set<Motion>, dp: Float) {
     val u = dp * scale
     fun light(color: Color, dx: Float, dy: Float, r: Float, strength: Float) {
         val at = c + Offset(dx, dy) * u
@@ -504,7 +565,9 @@ private fun DrawScope.orbit(look: Look, c: Offset, scale: Float, alpha: Float, d
     circle(103f, 6f, .16f)
     circle(103f, 3.4f, .24f)
     circle(103f, 1.4f, .95f)
-    for (turn in 0..3) rotate(turn * 90f, c) {
+    // An arrow leads from one button to the next. Where a button is missing the arrows beside it are too.
+    val round = listOf(Motion.Up, Motion.Right, Motion.Down, Motion.Left)
+    for (turn in 0..3) if (round[turn] in open && round[(turn + 1) % 4] in open) rotate(turn * 90f, c) {
         val r = 114f * u
         val from = Math.toRadians(-64.0); val to = Math.toRadians(-23.0)
         val head = c + Offset(cos(to).toFloat(), sin(to).toFloat()) * r

@@ -4,12 +4,21 @@ import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 
-data class Line(val raw: String, val label: String)
+/** One number. [chat] is false when WhatsApp is known not to have it. */
+data class Line(val raw: String, val label: String, val chat: Boolean = true)
 data class Person(val key: String, val name: String, val photo: String?, val lines: List<Line>,
                   val starred: Boolean = false, val revision: Long = 0) {
     private val index = clean(name) + "|" + lines.joinToString("|") { clean(it.raw) }
     fun matches(query: String) = matchesClean(clean(query))
     fun matchesClean(query: String) = query in index
+    /** Whether a WhatsApp chat may be offered at all. */
+    val chats get() = lines.any { it.chat }
+    /** The number for [action], or null when the user has to choose. A chat only goes to a number that WhatsApp has. */
+    fun line(action: Action, preferred: String?): Line? {
+        if (action != Action.Chat) return preferred(preferred)
+        val able = lines.filter { it.chat }
+        return able.find { it.raw == preferred } ?: able.singleOrNull()
+    }
     fun preferred(raw: String?) = if (raw == null) lines.singleOrNull() else lines.find { it.raw == raw }
 }
 

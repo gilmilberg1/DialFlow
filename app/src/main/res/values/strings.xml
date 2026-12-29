@@ -60,6 +60,8 @@
   <string name="new_group">Group name</string>
   <string name="delete">Delete group</string>
   <string name="save">Save</string>
+  <string name="hold_on">Keep holding to rearrange</string>
+  <string name="carry_on">Drag to a new place</string>
   <string name="earlier">Move earlier</string>
   <string name="later">Move later</string>
   <string name="arrange">Arrange favorites</string>

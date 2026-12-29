@@ -10,6 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.*
@@ -17,12 +19,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
+import kotlin.math.*
 
-/** Position a person takes when the finger is over [column] of [row]. Beyond the end means last. */
-fun landing(row: Int, column: Int, columns: Int, count: Int) = (row * columns + column.coerceIn(0, columns - 1)).coerceIn(0, maxOf(0, count - 1))
+/** Stiffness of the glide into a freed place. The arc uses the same one, so both end together. */
+private const val GLIDE = 240f
 
 /**
- * Live reordering of the visible favorites. While a person is carried the others make room at once, and the order is
+ * Live reordering of the visible favorites. While a person is carried over someone else the two trade places, and the order is
  * saved only when the finger lets go. It is the user's own order, which the import from Android never touches.
  */
 @Stable
@@ -33,6 +36,7 @@ class Shuffle(val grid: LazyGridState, val scope: CoroutineScope, private val sa
     var held by mutableStateOf<String?>(null)
         private set
     var columns = 1
+    var gap = 0f
     var mirrored = false
     var finger = Offset.Zero
         private set
@@ -42,7 +46,13 @@ class Shuffle(val grid: LazyGridState, val scope: CoroutineScope, private val sa
     var push by mutableIntStateOf(0)
         private set
 
-    fun take(key: String) { held = key; order = keys }
+    /** Someone who just gave up their place sets off with this sideways speed in pixels per second. */
+    class Kick(val speed: Offset)
+    val kicks = mutableStateMapOf<String, Kick>()
+    var face = 0f
+    var tick: () -> Unit = {}
+
+    fun take(key: String) { held = key; order = keys; kicks.clear() }
 
     fun over(root: Offset) {
         finger = root
@@ -59,11 +69,22 @@ class Shuffle(val grid: LazyGridState, val scope: CoroutineScope, private val sa
         } ?: return
         val step = box.size.width / columns
         val column = (at.x / step).toInt().coerceIn(0, columns - 1).let { if (mirrored) columns - 1 - it else it }
-        val target = landing(line.row, column, columns, now.size)
-        if (now.getOrNull(target) == key) return
+        val target = line.row * columns + column
+        val from = now.indexOf(key)
+        if (target == from || target !in now.indices) return
+        // Only close to the other picture, so that crossing back and forth between two places never flickers.
+        fun middle(index: Int) = Offset((index % columns).let { if (mirrored) columns - 1 - it else it } * step + step / 2, 0f)
+        if ((Offset(at.x, y) - Offset(middle(target).x, line.offset.y + face / 2)).getDistance() > step * .42f) return
         // Without this the grid would follow its first item when that one moves away.
         grid.requestScrollToItem(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset)
-        order = now.toMutableList().apply { remove(key); add(target, key) }
+        // The two trade places. Everyone else stays calm.
+        val other = now[target]
+        val way = Offset(middle(from).x - middle(target).x, (from / columns - target / columns) * (line.size.height + gap))
+        // Up for a sideways way, towards the page for an upright one: a gentle arc, a sixth of the way high.
+        val side = Offset(way.y, -way.x).let { if (it.y > 0 || (it.y == 0f && it.x * (box.size.width / 2 - middle(target).x) < 0)) -it else it }
+        kicks[other] = Kick(side * (.17f * sqrt(GLIDE) * E.toFloat()))
+        order = now.toMutableList().apply { this[target] = key; this[from] = other }
+        tick()
     }
 
     fun drop() {
@@ -96,6 +117,7 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
     val scope = rememberCoroutineScope()
     val stage = LocalStage.current
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     val bottom = LocalBottom.current
     val current by rememberUpdatedState(save)
     val shuffle = remember(state) { Shuffle(state, scope) { current(it) } }
@@ -116,6 +138,9 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
         val face = minOf(cell * listOf(.52f, .61f, .72f)[options.size], listOf(72, 92, 112)[options.size].dp)
         val gap = if (columns == 3) 30.dp else 22.dp
         val height = with(density) { maxHeight.toPx() }
+        shuffle.face = with(density) { face.toPx() }
+        shuffle.gap = with(density) { gap.toPx() }
+        shuffle.tick = { if (options.vibrate) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
         // Carrying someone to the edge brings the hidden rows closer.
         shuffle.calm = with(density) { 40.dp.toPx()..(height - (bottom - 16.dp).toPx()).coerceAtLeast(41.dp.toPx()) }
         LaunchedEffect(shuffle.push) {
@@ -131,8 +156,11 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
             PaddingValues(top = 16.dp, bottom = bottom + 8.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
             itemsIndexed(shown, key = { _, p -> p.key }) { index, p ->
                 val room = if (shuffle.held == p.key || stage.session?.person?.key == p.key) Modifier
-                    else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = spring(dampingRatio = .8f, stiffness = 380f))
-                Column(room.padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = spring(dampingRatio = .9f, stiffness = GLIDE))
+                val bow = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+                val kick = shuffle.kicks[p.key]
+                LaunchedEffect(kick) { if (kick != null) bow.animateTo(Offset.Zero, spring(1f, GLIDE), kick.speed) }
+                Column(room.graphicsLayer { translationX = bow.value.x; translationY = bow.value.y }.padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val avatar = Modifier.size(face)
                     if (editing) {
                         val place = remember { arrayOfNulls<LayoutCoordinates>(1) }

@@ -20,6 +20,8 @@ const val ARM_DP = 72f
 const val DISARM_DP = 8f
 const val HOLD_MS = 400L
 const val LIFT_MS = 3000L
+/** A rest this long starts to show that reordering is on its way. */
+const val HINT_MS = 1000L
 private const val DOMINANCE = 1.25f
 
 /** What the overlay draws for the current finger position. Drawing it never dispatches anything. */
@@ -102,6 +104,9 @@ data class Options(
     val vertical: Boolean = true, val vibrate: Boolean = true, val confirm: Boolean = false,
     val region: String = "IL", val columns: Int = 3, val size: Int = 1, val font: Int = 1, val theme: Int = 0
 )
+
+/** Someone without WhatsApp has nothing in the direction of WhatsApp. */
+fun Options.mappingFor(person: Person) = if (person.chats) mapping else mapping.mapValues { if (it.value == Action.Chat) Action.None else it.value }
 
 data class Request(val action: Action, val key: String?, val number: String)
 fun interface Dispatcher { fun send(request: Request): Boolean }

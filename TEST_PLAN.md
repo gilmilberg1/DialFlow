@@ -29,7 +29,8 @@ Target Samsung Galaxy S25 FE. Android version, One UI version and build ID unkno
 | Install debug APK, switch English/Hebrew, rotate, increase font | Insets, system bars, button sizes, RTL order, readable names and physical gestures |
 | Grant/revoke Contacts, test restricted profile, edit multi-number contact | Permission recovery, matching thumbnail and label, no stale action |
 | Change theme, grid and group, reorder, kill process and restart | Persisted preferences, memberships and order |
-| Hold, then drag; hold 3 s and carry a person to a hidden row | Ring opens calmly, double pulse, others make room, order kept after restart |
+| Hold, then drag; hold 3 s and carry a person to a hidden row | Ring opens calmly, the line fills from 1 s, double pulse, the two trade places with a tick, order kept after restart |
+| People with and without WhatsApp, with WhatsApp Business only, with two numbers | The button shows only for those who have it, and the chat opens on the right number |
 | Recent calls: allow, make a call, return | New row on top with the right person, missed calls red, no change to the phone's own log |
 | Swipe diagonally, retreat, scroll by labels, use two fingers and TalkBack | No unintended action, one haptic when armed, usable custom actions |
 | Deny calling then retry, test a device without telephony | Explicit dialer handoff or readable error |

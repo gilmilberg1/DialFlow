@@ -45,6 +45,10 @@ class SeedContacts {
                     // 555-01xx style numbers that reach nobody.
                     data(Phone.CONTENT_ITEM_TYPE).withValue(Phone.NUMBER, "05455501" + i.toString().padStart(2, '0'))
                         .withValue(Phone.TYPE, Phone.TYPE_MOBILE).build())
+                // The row that WhatsApp adds to a contact it knows. One person of the cast has none.
+                if (InstrumentationRegistry.getArguments().getString("chat") == "true" && person.name != "נועה")
+                    rows += data("vnd.android.cursor.item/vnd.com.whatsapp.profile")
+                        .withValue(ContactsContract.Data.DATA1, "9725455501" + i.toString().padStart(2, '0') + "@s.whatsapp.net").build()
                 person.face?.let { face ->
                     val bytes = test.context.assets.open((if (concept) cast[face].second else "mock$face") + ".jpg").use { it.readBytes() }
                     rows += data(Photo.CONTENT_ITEM_TYPE).withValue(Photo.PHOTO, bytes).build()

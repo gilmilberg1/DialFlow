@@ -60,6 +60,8 @@
   <string name="new_group">שם הקבוצה</string>
   <string name="delete">מחיקת קבוצה</string>
   <string name="save">שמירה</string>
+  <string name="hold_on">המשך להחזיק כדי לסדר</string>
+  <string name="carry_on">גרור למקום חדש</string>
   <string name="earlier">העברה אחורה</string>
   <string name="later">העברה קדימה</string>
   <string name="arrange">סידור המועדפים</string>

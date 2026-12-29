@@ -42,7 +42,7 @@ The owner's rule for the whole app (2026-12-29): the drawings are finer, lighter
 - The WhatsApp sign has a slim handset, about half as wide as its bubble. Do not reuse the call receiver in it.
 - Ring buttons are frosted glass at 84 %, with their color spreading softly around them.
 - Light is drawn as light: the halo band is several soft strokes over each other, not one line.
-- **The bridge is a tube of clear glass, never a white shape and never two lines.** The owner: "a transparent, glossy balloon tube". Nothing fills it, so the page shows through. Light sits on the inner side of the wall (`shine`, `sheen`): pure white on a sharp outline, half gone after 4 dp, clear in the middle, and nothing glows outward. The color of the circle pools at its end and follows the circle's curve. A shade of about 1 % outside lets the wall stand off the page.
+- **The bridge is a tube of clear glass, never a white shape and never two lines.** The owner: "a transparent, glossy balloon tube". Nothing fills it, so the page shows through. Light sits on the inner side of the wall (`shine`, `sheen`): pure white on a sharp outline, half gone after 5 dp, clear in the middle, and nothing glows outward. The color of the circle pools at its end and follows the circle's curve. A shade of about 1 % outside lets the wall stand off the page.
 - Its outline is one cubic per side that leaves both circles along their tangent near their widest point. The waist is 44 dp across when fully stretched, wider when shorter, never a pipe (`neck`). It hides the dashed circle and the halo behind it.
 
 ## Gesture
@@ -51,13 +51,16 @@ The owner's rule for the whole app (2026-12-29): the drawings are finer, lighter
 3. **Drag**, from the ring or straight away. The picture resists and gives way by 10 % of the travel. The rest of the ring fades within the first half of the way, the chosen button grows into the solid target and a liquid bridge ties it to the picture. A dashed circle marks the origin. All of it follows distance, not time, and runs backwards when the finger returns.
 4. **Snap** at 72 dp, less beside a screen edge (`reach`). The picture springs into the target, rings settle around it, one haptic pulse, and the label says what letting go will do. Retreating 8 dp undoes it.
 5. **Release** dispatches exactly once if armed. WhatsApp opens the chat at once.
-6. **Hold on for 3 s without moving.** The ring closes, two pulses, the picture lifts and the others make room as it is carried. Letting go saves the order and runs no action.
+6. **Hold on for 3 s without moving.** From 1 s on a thin green line fills around the picture and a small label above it says "keep holding to rearrange". Any movement fades both and is an ordinary drag. At 3 s the ring folds, two pulses, the picture lifts and the label becomes "drag to a new place" until the finger moves.
+7. **Trade places.** Carried close to someone else's picture (0.42 of a column), the two trade places: that person glides along a gentle arc into the freed place with a small tick. Nobody else moves. Between two pictures nothing happens, so crossing back and forth does not flicker. Letting go settles the picture, saves the order and runs no action.
+
+Someone without WhatsApp has no WhatsApp button. The arrows beside the empty place go too, and a drag that way only meets the picture's resistance.
 
 In outer columns only what would leave the screen moves: the outward button becomes a small round one beside the picture. The label stands above the picture, because a thumb covers the place below it; image 3 has it below. The picture never jumps to another column.
 
 Every color of an action comes from its `Tone`. WhatsApp green, call blue, message purple, more actions gray.
 
 ## Motion
-Presses respond with a spring to 94 %. Pages enter from the side of their item in the bar (320 ms, a fifth of the width) and push the old one out. **The bar is alive:** one spring (damping .82, stiffness 260) carries the dip along the arc to the chosen item, the surface reshapes around it on every frame, and the light travels inside it. The chosen circle rises into the dip and grows from 43 to 60 dp while the one before sinks back. The dip is a third shallower halfway. No item owns the dip. Sheets arrive from 88 % with a spring over a blurred page. The bar shows a real blurred copy of the page under it on Android 12 and later, and a nearly solid surface before that.
+Presses respond with a spring to 94 %. Pages enter from the side of their item in the bar (320 ms, a fifth of the width) and push the old one out. **The bar is alive:** one spring (damping .82, stiffness 260) carries the dip along the arc to the chosen item, the surface reshapes around it on every frame, and the light travels inside it. The large circle rides in the dip all the way, so the dip is never empty. It works like a lens: what it passes shows in it, large and green. The small circles melt into it as it arrives and come back as it leaves. No item owns the dip. Sheets arrive from 88 % with a spring over a blurred page. The bar shows a real blurred copy of the page under it on Android 12 and later, and a nearly solid surface before that.
 
 The owner rejected exaggerated effects once. Add no glow, blur or dimming beyond the images. Never draw a cross in any illustration.
