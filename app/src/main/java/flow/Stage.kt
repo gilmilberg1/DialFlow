@@ -259,13 +259,13 @@ class Stage(private val scope: CoroutineScope) {
         var hidden = near * calm * (if (!under) 1f else if (name) .15f else .62f)
         ways.forEach { way ->
             val m = morph(way)
-            if (m > 0f) aims[way]?.let { hidden = max(hidden, m * presence.value * (1f - ease(((at - it.target).getDistance() / dp - 62f) / 40f)) * .92f) }
+            if (m > 0f) aims[way]?.let { hidden = max(hidden, m * presence.value * (1f - ease(((at - it.target).getDistance() / dp - 62f) / 40f))) }
         }
         return 1f - hidden
     }
 }
 
-private const val GIVE = .14f
+private const val GIVE = .1f
 
 /** The search field and title step back while the ring or a target of the upper rows lies on them. */
 @Composable
@@ -310,13 +310,13 @@ fun Modifier.yields(stage: Stage, key: String, rise: Dp = 0.dp): Modifier {
 /** Both edges of the liquid bridge and the shape between them. */
 class Bridge(val left: Path, val right: Path, val body: Path)
 
-private val hugA = Math.toRadians(52.0).toFloat()
+private val hugA = Math.toRadians(59.0).toFloat()
 private val hugB = Math.toRadians(58.0).toFloat()
 
 /** Half the width of the bridge at its narrowest, for circles [ra] and [rb] whose centers are [length] apart. */
 fun neck(length: Float, ra: Float, rb: Float): Float {
     val gap = (length - ra - rb).coerceAtLeast(0f) / (ra + rb) * 2f
-    return (ra * sin(hugA) + rb * sin(hugB)) / 2 * (1f - .29f * gap).coerceIn(.58f, .97f)
+    return (ra * sin(hugA) + rb * sin(hugB)) / 2 * (1f - .335f * gap).coerceIn(.58f, .97f)
 }
 
 /**
@@ -379,8 +379,8 @@ fun StageLayer(stage: Stage) {
             val base = MaterialTheme.typography.bodyMedium
             val names = actions.mapValues { (way, action) -> measurer.measure(stringResource(action.label), base.copy(fontSize = 13.sp / density.fontScale * small,
                 lineHeight = 18.sp / density.fontScale * small, fontWeight = FontWeight.Normal), maxLines = 1, softWrap = false) }
-            val tips = actions.mapValues { (_, action) -> measurer.measure(stringResource(action.tip), base.copy(fontSize = 16.sp / density.fontScale * small,
-                lineHeight = 21.sp / density.fontScale * small, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)) }
+            val tips = actions.mapValues { (_, action) -> measurer.measure(stringResource(action.tip), base.copy(fontSize = 15.sp / density.fontScale * small,
+                lineHeight = 20.sp / density.fontScale * small, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)) }
             val name = measurer.measure(session.person.name, MaterialTheme.typography.bodyLarge.copy(fontSize = session.text.sp, lineHeight = (session.text + 5).sp),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = Constraints(maxWidth = (session.diameter * 1.55f).toInt()))
             val icons = actions.mapValues { (_, action) -> rememberVectorPainter(action.glyph()) }
@@ -464,7 +464,7 @@ private fun DrawScope.orbit(look: Look, c: Offset, scale: Float, alpha: Float, d
         drawCircle(Brush.radialGradient(0f to color.copy(alpha = strength * alpha), .5f to color.copy(alpha = strength * alpha * .62f),
             1f to color.copy(alpha = 0f), center = at, radius = r * u), r * u, at)
     }
-    drawCircle(Brush.radialGradient(0f to look.disc.copy(alpha = alpha), .60f to look.disc.copy(alpha = .66f * alpha),
+    drawCircle(Brush.radialGradient(0f to look.disc.copy(alpha = alpha), .60f to look.disc.copy(alpha = .58f * alpha),
         .82f to lerp(look.disc, look.dash, .35f).copy(alpha = .34f * alpha), 1f to look.disc.copy(alpha = 0f), center = c, radius = 128f * u), 128f * u, c)
     val k = if (look.dark) .45f else 1f
     light(if (look.dark) Color(0xff6b5c34) else Color(0xfffff3cc), -62f, -58f, 46f, .55f * k)
@@ -488,11 +488,11 @@ private fun DrawScope.orbit(look: Look, c: Offset, scale: Float, alpha: Float, d
         val head = c + Offset(cos(to).toFloat(), sin(to).toFloat()) * r
         val tail = c + Offset(cos(from).toFloat(), sin(from).toFloat()) * r
         val brush = Brush.linearGradient(listOf(look.orbit.copy(alpha = 0f), look.orbit.copy(alpha = .95f * alpha)), tail, head)
-        drawArc(brush, -64f, 41f, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(1.25f * dp, cap = StrokeCap.Round))
+        drawArc(brush, -64f, 41f, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(1.4f * dp, cap = StrokeCap.Round))
         val way = to + PI / 2
         for (s in listOf(-1, 1)) {
             val back = way + PI + s * .62
-            drawLine(look.orbit.copy(alpha = .95f * alpha), head, head + Offset(cos(back).toFloat(), sin(back).toFloat()) * (8f * u), 1.25f * dp, StrokeCap.Round)
+            drawLine(look.orbit.copy(alpha = .95f * alpha), head, head + Offset(cos(back).toFloat(), sin(back).toFloat()) * (8f * u), 1.4f * dp, StrokeCap.Round)
         }
     }
 }
@@ -517,15 +517,15 @@ private fun DrawScope.target(tone: Tone, look: Look, aim: Aim, face: Offset, rim
         val edge = 1f - (r / length).coerceAtMost(.39f)
         fun at(t: Float) = near + (edge - near) * t
         val warm = if (look.dark) look.node else Color(0xfffaf0e5)
-        val body = if (look.dark) lerp(look.canvas, look.orbit, .22f) else Color(0xfffefdfb)
+        val body = if (look.dark) lerp(look.canvas, look.orbit, .22f) else Color(0xfff8f8f4)
         drawPath(link.body, Brush.linearGradient(0f to warm.copy(alpha = fade), at(0f) to warm.copy(alpha = .96f * fade), at(.42f) to body.copy(alpha = .94f * fade),
             at(.72f) to lerp(body, tone.glow, .28f).copy(alpha = .95f * fade), at(1f) to lerp(body, tone.glow, .82f).copy(alpha = fade), 1f to tone.glow.copy(alpha = fade),
             start = face, end = aim.target))
         // Each edge is light itself: brightest on the curve, fading to both sides and towards both ends.
         val from = (rim * cos(hugA) / length).coerceAtMost(at(0f) - .01f)
         val to = (1f - (r + 4.5f * dp) * cos(hugB) / length).coerceAtLeast(at(1f) - .02f)
-        for ((wide, strength) in listOf(11f to .10f, 8f to .14f, 5.4f to .24f, 3.4f to .42f, 1.7f to 1f)) {
-            val light = Brush.linearGradient(from to white.copy(alpha = 0f), at(.22f) to white.copy(alpha = strength * fade),
+        for ((wide, strength) in listOf(12f to .15f, 8.5f to .20f, 5.6f to .34f, 3.6f to .60f, 2f to 1f)) {
+            val light = Brush.linearGradient(from to white.copy(alpha = 0f), at(.10f) to white.copy(alpha = strength * fade),
                 at(.68f) to white.copy(alpha = strength * fade), to to white.copy(alpha = 0f), start = face, end = aim.target)
             val pen = Stroke(wide * dp * (if (look.dark) .7f else 1f))
             drawPath(link.left, light, style = pen)
@@ -554,11 +554,11 @@ private fun DrawScope.button(way: Motion, tone: Tone, look: Look, aim: Aim, icon
     // Frosted glass: the color spreads softly around it, the inside stays see-through.
     if (alpha > .05f) halo(Path().apply { addRoundRect(RoundRect(box, round)) }, tone.pale,
         lerp(tone.ink, tone.glow, .55f).copy(alpha = (if (look.dark) .16f else .42f) * alpha * (1f - .7f * m)), 15.dp, 4.dp)
-    val glass = mix(.74f, 1f, m) * alpha
-    val top = lerp(lerp(tone.pale, look.card, .45f), tone.top, m)
+    val glass = mix(.84f, 1f, m) * alpha
+    val top = lerp(lerp(tone.pale, look.card, .28f), tone.top, m)
     drawRoundRect(Brush.verticalGradient(listOf(top, lerp(tone.pale, tone.low, m)), box.top, box.bottom), box.topLeft, box.size, round, glass)
     drawRoundRect(look.edge, box.topLeft, box.size, round, Stroke(1.1f * dp), alpha * (1f - m) * .9f)
-    val size = mix(if (flat) glyph else if (chat) 20.8f * dp else 21f * dp, aim.size * (if (chat) 1.01f else 1.12f), m)
+    val size = mix(if (flat) glyph else if (chat) 20.8f * dp else 22.5f * dp, aim.size * (if (chat) 1.01f else 1.12f), m)
     val words = !aim.compact && flat
     // Both side icons face the picture, as drawn in the concept.
     val aside = if (words) -way.unit.x * (name.size.width + gap) / 2 * (1f - m) else 0f

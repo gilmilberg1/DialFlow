@@ -51,7 +51,7 @@ Said by the owner on top of it:
 Settled while building:
 - The ring opens on hold and as soon as a drag starts. Holding used to open the contact's details, so they moved to "more actions" and `Motion.Hold` is gone. A stored mapping for it is ignored.
 - Armed at 72 dp instead of 56, so the bridge has room to be seen and the snap reads as one pull. Beside a screen edge the way shrinks to what the finger can reach, at least 36 dp.
-- Until the snap the picture gives way by only 14 % of the finger's travel. Images 2 and 3 are read as two moments of one drag: held at its origin with the bridge stretched, then pulled into the target. A first build let the picture follow the finger exactly, and it covered the target and the bridge.
+- Until the snap the picture gives way by only 10 % of the finger's travel. Images 2 and 3 are read as two moments of one drag: held at its origin with the bridge stretched, then pulled into the target. A first build let the picture follow the finger exactly, and it covered the target and the bridge.
 - The target is 135 dp above or below, as in image 2, and 118 dp beside the picture, always in the direction of the finger.
 - The label of image 3 stands above the picture instead of below it. Below, the thumb hides it.
 - Five bar items, right to left in Hebrew: contacts, calls, favorites raised in the middle, keypad, settings. The concept draws three. The arc, the notch and the raised star are kept.

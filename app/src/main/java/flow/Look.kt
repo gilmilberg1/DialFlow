@@ -33,7 +33,7 @@ val Day = Look(
     ink = Color(0xff0f1214), soft = Color(0xff464d4c), muted = Color(0xff6a6964), faint = Color(0xff7f7e7a),
     accent = Color(0xff1f7a4d), star = Color(0xff36a26b), mint = Color(0xffa9dfcb), pressed = Color(0xffe6ece6),
     bar = Color(0xfff9f9f8), behind = Color(0xffeeeeea), edge = Color.White, node = Color(0xfff4f1ee),
-    disc = Color(0xffeedfc8), orbit = Color.White, dash = Color(0xffc6c7c3),
+    disc = Color(0xffefe2cd), orbit = Color.White, dash = Color(0xffc6c7c3),
     shadow = Color(0xff4a4a40), missed = Color(0xffb93a32)
 )
 
@@ -105,7 +105,7 @@ fun FlowTheme(dark: Boolean, content: @Composable () -> Unit) {
         surfaceVariant = look.field, onSurfaceVariant = look.muted, surfaceTint = Color.Transparent,
         surfaceContainerLowest = look.card, surfaceContainerLow = look.card, surfaceContainer = look.card,
         surfaceContainerHigh = look.card, surfaceContainerHighest = look.field,
-        outline = look.muted, outlineVariant = look.line
+        outline = look.faint, outlineVariant = look.line
     )
     MaterialTheme(colorScheme = colors, typography = type) {
         CompositionLocalProvider(LocalLook provides look, LocalContentColor provides look.ink,
