@@ -6,6 +6,7 @@ Read HANDOFF.md first, then only what the task needs: DESIGN_SYSTEM.md for anyth
 - Never publish to a store or merge to main without the owner's approval.
 - The Android favorites import in Directory.kt and Book.kt works. Preserve it. Never write to the contacts provider from the app.
 - The four images in [docs/design/concept](docs/design/concept) define the look and the gestures, see DESIGN_SYSTEM.md. The owner brought them himself. **DialFlow_REFERENCE.png, GESTURE_REFERENCE.png and CALM_DRAG.png are superseded**: do not restore cream and gold, the dark overlay, the fan or the lone pill. Image 4 (message card) was called off, never build it. Open the images, do not trust their names. Compare real captures with them and record the result in docs/design/VISUAL_REVIEW.md. A passing test is not visual approval.
+- The settings page follows its own four images in [docs/design/settings](docs/design/settings).
 - Take every color from Look.kt. No dynamic color, no rectangular contact tiles, no effects beyond the images. Never draw a cross in any artwork.
 - Only GestureReducer decides what a release does. Nothing may dispatch from drawing, animation or preview code.
 - The call log is read only on its own page, after the owner of the phone allows it there. Never store, log or send it.

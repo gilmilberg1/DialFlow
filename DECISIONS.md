@@ -66,3 +66,20 @@ Settled while building:
 - The background blur of image 3 is not built. Fading the neighbors reads the same and costs nothing on slower phones.
 
 READ_CALL_LOG is asked for only from the button on the recent calls page. Calls are read on demand while that page is open, never stored or logged. Google Play restricts this permission to default dialers and a few approved uses, so a Play release would need a decision about this page.
+
+## One question about the number (2026-12-29)
+From the owner's phone: the choice of a number opened on every call, for one number stored in two spellings. "It has to be one time, only the first time."
+- `merge` joins spellings of one number per contact while the directory loads. All spellings stay in `Line.also`, so older answers still match.
+- With numbers that really differ, the answer to the first question is kept in `Star.preferred` for call, message and chat. People who are no favorites get a silent row (`position` -1, inactive, automatic) that never shows and joins the favorites normally if they are added later.
+- The phone's own default number counts as an answer. If the stored number leaves the contact, the question returns once.
+- "Ask each time" is now stored as an empty text. Before 0.3.4 it was stored like no answer at all, so an old choice of it cannot be told apart and is asked once more.
+- A chat goes to a number that has WhatsApp, even when the person's number has none.
+
+## Settings page (2026-12-29)
+The owner called the old page "the lowest level" and supplied four images. Where they disagree:
+- One theme is marked, in mint. "System" has a half filled circle instead of a second sun.
+- Sliders have three stops, because three sizes exist. The help and reset icons stay visible on the whole page, the images show them only at the top.
+- The down pill is grey, as in image 2. Pills and the tap row open the action sheet for their direction.
+- Members of a group are edited in its sheet and written with the save button. Only favorites can be added, because groups filter the favorites page. Deleting a group asks first.
+- Countries come from the phone number library, names from the phone. The stored value is still the two letter region.
+- All preference keys are unchanged.

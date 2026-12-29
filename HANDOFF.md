@@ -4,7 +4,8 @@ Read this first. Updated 2026-12-29.
 ## State
 - Branch `claude/premium-design-drag-ydkes5`, from main 7476a0c. **main is untouched**, merging waits for the owner's approval.
 - **The owner brought a design of their own** (docs/design/concept) and it is built: curved bar with five items, action ring on hold, liquid bridge, snap with label, reordering after three seconds, recent calls, every other screen and the dark theme in the same language. DESIGN_SYSTEM.md has the measurements, DECISIONS.md, "The owner's concept", what was settled.
-- 0.3.1 is delivered: glass bridge and a dip that travels with the selection. 0.3.2 adds side columns that glide to the middle, the hint for reordering, trading places, WhatsApp only for people who have it, and the owner's icon.
+- 0.3.2 added side columns that glide to the middle, the hint for reordering, trading places, WhatsApp only for people who have it, and the owner's icon. 0.3.4 asks for a number once. 0.4.0 is the settings page of docs/design/settings.
+- The owner wants small, quick versions: deliver when unit tests, lint and the release build pass, let the emulator walk run after it, and report what it finds.
 - Codex's favorites import is preserved. Its only change is reading PHOTO_URI for sharper pictures.
 - Every push runs unit tests, lint, the release build and two emulator walks. See the latest run of "Android checks".
 
@@ -25,4 +26,4 @@ Read this first. Updated 2026-12-29.
 The Claude container cannot reach dl.google.com or the Actions artifact storage. Builds run on GitHub Actions, captures come back through `[captures]` commits and builds through `[deliver]`. Job logs are readable with `gh api`. A push cancels the run before it.
 
 ## Last delivered build
-DialFlow 0.3.1, versionCode 5, source commit 41ebe27, APK SHA-256 `f44b8c4f3203728f1a5c25529817da00de5a03b87732a7152a6ae3e3bb342236`. BUILD.txt on the `downloads` branch always names the current one.
+See BUILD.txt on the `downloads` branch. It names the version, the source commit and the hash of the file at the permanent link.

@@ -211,9 +211,10 @@ class UiTest {
         visible("Test 1")
         ui.onNodeWithText("Settings").performClick()
         visible("Columns")
-        ui.onNodeWithText("5").performScrollTo().performClick()
+        ui.onNodeWithText("5").performSemanticsAction(SemanticsActions.OnClick)
+        // By action and not by finger: scrolled into view may still mean under the bottom bar.
         // A pill opens the choice for its direction, with the present action marked.
-        ui.onNodeWithContentDescription("Swipe up: WhatsApp").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Swipe up: WhatsApp").performSemanticsAction(SemanticsActions.OnClick)
         visible("Choose an action")
         ui.onNode(hasText("WhatsApp") and isSelectable()).assertIsSelected()
         ui.onNode(hasText("None") and isSelectable()).performScrollTo().performClick()
@@ -225,7 +226,7 @@ class UiTest {
         show(true)
         visible("Test 1")
         ui.onNodeWithText("Settings").performClick()
-        ui.onNodeWithContentDescription("Edit group Family").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Edit group Family").performSemanticsAction(SemanticsActions.OnClick)
         visible("Edit group")
         ui.onNodeWithContentDescription("Remove Test 1 from the group").performClick()
         ui.onNodeWithContentDescription("Add people to the group").performClick()
@@ -238,7 +239,7 @@ class UiTest {
         assertEquals("the name stays translatable", "@family", runBlocking { model.db.groups().first().first { it.id == 1L }.title })
         ui.waitUntil(10000) { ui.onAllNodesWithText("Edit group").fetchSemanticsNodes().isEmpty() }
         // Deleting asks first.
-        ui.onNodeWithContentDescription("Delete group Family").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Delete group Family").performSemanticsAction(SemanticsActions.OnClick)
         visible("Delete the group Family?")
         assertEquals(3, runBlocking { model.db.groups().first().size })
         ui.onNodeWithText("Cancel").performClick()

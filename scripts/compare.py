@@ -14,6 +14,13 @@ PANELS = {
     "ring": ("concept/1-orbit.jpg", (0, 0, W, H), "20-concept-ring"),
     "bridge": ("concept/2-drag-bridge.jpg", (0, 0, W, H), "20-concept-up-46"),
     "snap": ("concept/3-snap.jpg", (0, 0, W, H), "20-concept-up-90"),
+    "settings-top": ("settings/1-top.jpg", (0, 0, 672, 1456), "30-bar-settings"),
+    "settings-gestures": ("settings/2-gestures.jpg", (0, 0, 672, 1456), "31-settings-gestures"),
+    "settings-end": ("settings/3-bottom.jpg", (0, 0, 672, 1456), "32-settings-end"),
+    "sheet-action": ("settings/4-sheets.jpg", (0, 0, 335, 727), "33-action"),
+    "sheet-country": ("settings/4-sheets.jpg", (337, 0, 672, 727), "33-country"),
+    "sheet-group": ("settings/4-sheets.jpg", (0, 729, 335, 1456), "33-group"),
+    "sheet-reset": ("settings/4-sheets.jpg", (337, 729, 672, 1456), "33-reset"),
 }
 WIDTH = 810
 

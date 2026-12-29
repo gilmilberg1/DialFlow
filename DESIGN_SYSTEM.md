@@ -1,6 +1,8 @@
 # Visual contract
 The four images in [docs/design/concept](docs/design/concept) are the owner's design, supplied on 2026-12-29 and the only current reference. Their text is in [SPEC.md](docs/design/concept/SPEC.md). **Where text and image differ, the image leads.** Phone status bars, repeated names and the one blurred man are artifacts of image generation. Image 4 (message card) was called off by the owner. Everything older (DialFlow_REFERENCE, GESTURE_REFERENCE, CALM_DRAG, cream and gold) is superseded. Comparisons live in [docs/design/VISUAL_REVIEW.md](docs/design/VISUAL_REVIEW.md).
 
+The settings page has its own four images in [docs/design/settings](docs/design/settings), also from the owner, with the same rule: the image leads. The bottom bar in them is flattened by the image generator, ours with the travelling dip stays.
+
 ## Where things are
 | File | Owns |
 | --- | --- |
@@ -11,6 +13,8 @@ The four images in [docs/design/concept](docs/design/concept) are the owner's de
 | Tile.kt | Pointer stream of one favorite |
 | Stage.kt | Ring, bridge, snap, label, lifted picture and all their geometry (`aim`, `bridge`, `tipCorner`) |
 | Calls.kt | Recent calls |
+| Controls.kt | `Segments`, `Stops`, `Toggle`, `Field`, `Pick`, `Block` and the bottom sheet `Tray`, which blurs the page through `LocalVeil` |
+| Settings.kt | Settings page: live preview, gesture dial, country, groups and their sheets |
 | People.kt | `Avatar`, contacts list, letter rail, a person's sheets, notices |
 
 Screens take colors from `LocalLook`, never from literals. There is no dynamic color.
@@ -44,6 +48,11 @@ The owner's rule for the whole app (2026-12-29): the drawings are finer, lighter
 - Light is drawn as light: the halo band is several soft strokes over each other, not one line.
 - **The bridge is a tube of clear glass, never a white shape and never two lines.** The owner: "a transparent, glossy balloon tube". Nothing fills it, so the page shows through. Light sits on the inner side of the wall (`shine`, `sheen`): pure white on a sharp outline, half gone after 5 dp, clear in the middle, and nothing glows outward. The color of the circle pools at its end and follows the circle's curve. A shade of about 1 % outside lets the wall stand off the page.
 - Its outline is one cubic per side that leaves both circles along their tangent near their widest point. The waist is 44 dp across when fully stretched, wider when shorter, never a pipe (`neck`). It hides the dashed circle and the halo behind it.
+
+## Settings
+Measured at 1.75 px per dp. Cards 20 dp from the edge with 15 dp padding, headings 15 sp in `leafInk`, rows 56 dp with hairlines. Controls share one width of 210 dp and run from small on the left to large on the right on both page directions, as drawn. A switch is on when its thumb is right. Dial: picture 67 dp, rings at 55 and 73 dp, marks 27 dp at 56 dp, arrows on a circle of 99 dp, side pills flush with the card's content. Sheets: rows 52 dp, the chosen one on `chosen` with a check mark, buttons 48 dp with 12 dp corners, the primary one first.
+
+Every change is animated: the mint field slides, the thumb follows the finger and settles, the preview rearranges itself.
 
 ## Gesture
 1. **Touch.** The picture steps back to 94 %.
