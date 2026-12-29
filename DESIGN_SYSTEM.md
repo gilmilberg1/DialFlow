@@ -47,7 +47,7 @@ The owner's rule for the whole app (2026-12-29): the drawings are finer, lighter
 ## Gesture
 1. **Touch.** The picture steps back to 94 %.
 2. **Hold, 400 ms.** The ring opens around the picture: 0.6 to 1 and fade, buttons move out 16 dp, spring 0.72 / 380. The person's neighbors under the ring step back. Letting go closes it and does nothing.
-3. **Drag**, from the ring or straight away. The picture resists and gives way by 30 % of the travel. The rest of the ring fades within the first half of the way, the chosen button grows into the solid target and a liquid bridge ties it to the picture. A dashed circle marks the origin. All of it follows distance, not time, and runs backwards when the finger returns.
+3. **Drag**, from the ring or straight away. The picture resists and gives way by 14 % of the travel. The rest of the ring fades within the first half of the way, the chosen button grows into the solid target and a liquid bridge ties it to the picture. A dashed circle marks the origin. All of it follows distance, not time, and runs backwards when the finger returns.
 4. **Snap** at 72 dp, less beside a screen edge (`reach`). The picture springs into the target, rings settle around it, one haptic pulse, and the label says what letting go will do. Retreating 8 dp undoes it.
 5. **Release** dispatches exactly once if armed. WhatsApp opens the chat at once.
 6. **Hold on for 3 s without moving.** The ring closes, two pulses, the picture lifts and the others make room as it is carried. Letting go saves the order and runs no action.

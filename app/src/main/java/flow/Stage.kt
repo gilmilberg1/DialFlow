@@ -265,7 +265,7 @@ class Stage(private val scope: CoroutineScope) {
     }
 }
 
-private const val GIVE = .3f
+private const val GIVE = .14f
 
 /** The search field and title step back while the ring or a target of the upper rows lies on them. */
 @Composable
@@ -393,6 +393,9 @@ fun StageLayer(stage: Stage) {
                 val chosen = aims.keys.maxOfOrNull { stage.morph(it) } ?: 0f
                 val snap = stage.snap.value
                 val rim = radius * grown(stage) + 3.5f * dp
+                val rimLight = (1f - snap).coerceIn(0f, 1f) * open.coerceIn(0f, 1f) * stage.presence.value
+                drawCircle(Brush.radialGradient(0f to Color.Transparent, .70f to look.disc.copy(alpha = 0f), .72f to look.disc.copy(alpha = .95f * rimLight), .85f to look.disc.copy(alpha = .38f * rimLight),
+                    1f to look.disc.copy(alpha = 0f), center = at, radius = rim * 1.36f), rim * 1.36f, at)
                 // The bridge lies on top of the dashed circle and of the halo, so both stop at its edges.
                 val shown = aims.mapNotNull { (way, aim) ->
                     val m = stage.morph(way)
@@ -407,9 +410,6 @@ fun StageLayer(stage: Stage) {
                     val fade = m * stage.presence.value * (1f - snap).coerceIn(0f, 1f)
                     target(look.tone(actions.getValue(way)), look, aim, at, rim, link, fade, dp) }
                 // Rim and warm light of the held picture. At the snap the rim takes the action's color.
-                val rimLight = (1f - snap).coerceIn(0f, 1f) * open.coerceIn(0f, 1f) * stage.presence.value
-                drawCircle(Brush.radialGradient(0f to Color.Transparent, .70f to look.disc.copy(alpha = 0f), .72f to look.disc.copy(alpha = .95f * rimLight), .85f to look.disc.copy(alpha = .38f * rimLight),
-                    1f to look.disc.copy(alpha = 0f), center = at, radius = rim * 1.36f), rim * 1.36f, at)
                 drawCircle(if (look.dark) look.node else Color(0xfffcf4ea), rim, at, open.coerceIn(0f, 1f) * stage.presence.value)
                 aims.forEach { (way, aim) ->
                     button(way, look.tone(actions.getValue(way)), look, aim, icons.getValue(way), actions[way] == Action.Chat, names.getValue(way), stage, open, dp)
@@ -522,10 +522,12 @@ private fun DrawScope.target(tone: Tone, look: Look, aim: Aim, face: Offset, rim
             at(.72f) to lerp(body, tone.glow, .28f).copy(alpha = .95f * fade), at(1f) to lerp(body, tone.glow, .82f).copy(alpha = fade), 1f to tone.glow.copy(alpha = fade),
             start = face, end = aim.target))
         // Each edge is light itself: brightest on the curve, fading to both sides and towards both ends.
+        val from = (rim * cos(hugA) / length).coerceAtMost(at(0f) - .01f)
+        val to = (1f - (r + 4.5f * dp) * cos(hugB) / length).coerceAtLeast(at(1f) - .02f)
         for ((wide, strength) in listOf(11f to .10f, 8f to .14f, 5.4f to .24f, 3.4f to .42f, 1.7f to 1f)) {
-            val light = Brush.linearGradient(0f to white.copy(alpha = 0f), near * .62f to white.copy(alpha = .25f * strength * fade), at(.12f) to white.copy(alpha = strength * fade),
-                at(.75f) to white.copy(alpha = strength * fade), 1f to white.copy(alpha = .15f * strength * fade), start = face, end = aim.target)
-            val pen = Stroke(wide * dp * (if (look.dark) .7f else 1f), cap = StrokeCap.Round)
+            val light = Brush.linearGradient(from to white.copy(alpha = 0f), at(.22f) to white.copy(alpha = strength * fade),
+                at(.68f) to white.copy(alpha = strength * fade), to to white.copy(alpha = 0f), start = face, end = aim.target)
+            val pen = Stroke(wide * dp * (if (look.dark) .7f else 1f))
             drawPath(link.left, light, style = pen)
             drawPath(link.right, light, style = pen)
         }
