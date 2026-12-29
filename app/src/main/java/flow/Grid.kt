@@ -37,8 +37,12 @@ class Shuffle(val grid: LazyGridState, val scope: CoroutineScope, private val sa
     var finger = Offset.Zero
         private set
     var frame: LayoutCoordinates? = null
+    /** Calm part of the grid. Beyond it the page scrolls: -1 up, 1 down. */
+    var calm = 0f..Float.MAX_VALUE
+    var push by mutableIntStateOf(0)
+        private set
 
-    fun take(key: String) { finger = Offset.Zero; held = key; order = keys }
+    fun take(key: String) { held = key; order = keys }
 
     fun over(root: Offset) {
         finger = root
@@ -46,6 +50,7 @@ class Shuffle(val grid: LazyGridState, val scope: CoroutineScope, private val sa
         val now = order ?: return
         val box = frame?.takeIf { it.isAttached } ?: return
         val at = box.windowless(root)
+        push = when { at.y < calm.start -> -1; at.y > calm.endInclusive -> 1; else -> 0 }
         val info = grid.layoutInfo
         val y = at.y - info.beforeContentPadding
         val line = info.visibleItemsInfo.minByOrNull { item ->
@@ -63,6 +68,7 @@ class Shuffle(val grid: LazyGridState, val scope: CoroutineScope, private val sa
 
     fun drop() {
         held = null
+        push = 0
         val next = order ?: return
         if (next == keys) order = null else save(next)
     }
@@ -111,16 +117,12 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
         val gap = if (columns == 3) 30.dp else 22.dp
         val height = with(density) { maxHeight.toPx() }
         // Carrying someone to the edge brings the hidden rows closer.
-        LaunchedEffect(shuffle.held) {
-            while (shuffle.held != null) {
+        shuffle.calm = with(density) { 40.dp.toPx()..(height - (bottom - 16.dp).toPx()).coerceAtLeast(41.dp.toPx()) }
+        LaunchedEffect(shuffle.push) {
+            val speed = with(density) { 7.dp.toPx() } * shuffle.push
+            while (speed != 0f && state.scrollBy(speed) != 0f) {
+                shuffle.over(shuffle.finger)
                 withFrameNanos {}
-                val box = shuffle.frame?.takeIf { it.isAttached } ?: continue
-                val y = shuffle.finger.y - box.localToRoot(Offset.Zero).y
-                val zone = with(density) { 44.dp.toPx() }
-                val low = height - with(density) { bottom.toPx() }
-                val speed = with(density) { 7.dp.toPx() }
-                val by = when { shuffle.finger == Offset.Zero -> 0f; y < zone -> -speed; y > low -> speed; else -> 0f }
-                if (by != 0f && state.scrollBy(by) != 0f) shuffle.over(shuffle.finger)
             }
         }
         val earlier = stringResource(R.string.earlier)
@@ -137,7 +139,7 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
                         Avatar(p, avatar.onPlaced { place[0] = it }.semantics {
                             contentDescription = p.name
                             customActions = shuffle.steps(p.key, earlier, later)
-                        }.yields(stage, p.key, slot = true).pointerInput(p) {
+                        }.yields(stage, p.key).pointerInput(p) {
                             fun root(at: Offset) = place[0]?.takeIf { it.isAttached }?.localToRoot(at)
                             fun middle() = root(Offset(size.width / 2f, size.height / 2f))
                             var from = Offset.Zero

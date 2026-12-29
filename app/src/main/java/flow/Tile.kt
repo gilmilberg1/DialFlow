@@ -69,7 +69,7 @@ fun Tile(person: Person, options: Options, modifier: Modifier, shuffle: Shuffle,
             var moved = false
             var opened = false
             var done = false
-            fun session() = Session(person, at.middle(), at.size.width.toFloat(), options.mapping)
+            fun session() = Session(person, at.middle(), at.size.width.toFloat(), options.mapping, nameSize(options))
             fun preview(displacement: Offset) {
                 if (reducer.phase == Phase.Lifted) {
                     if (stage.lifted) return
@@ -146,18 +146,19 @@ fun Tile(person: Person, options: Options, modifier: Modifier, shuffle: Shuffle,
         }
     }, contentAlignment = Alignment.Center) {
         // The slot keeps its size while the picture is under the finger.
-        Avatar(person, Modifier.fillMaxWidth().yields(stage, person.key, slot = true).graphicsLayer {
+        Avatar(person, Modifier.fillMaxWidth().yields(stage, person.key).graphicsLayer {
             scaleX = 1f - .06f * press
             scaleY = scaleX
         })
     }
-    Name(person, options, Modifier.yields(stage, person.key, slot = false), look.ink)
+    Name(person, options, Modifier.yields(stage, person.key), look.ink)
 }
+
+fun nameSize(options: Options) = listOf(13, 15, 18)[options.font]
 
 @Composable
 fun Name(person: Person, options: Options, modifier: Modifier = Modifier, color: Color = LocalLook.current.ink) =
-    Text(person.name, modifier.padding(top = 7.dp), color = color, fontSize = listOf(13, 15, 18)[options.font].sp,
-        lineHeight = listOf(18, 20, 24)[options.font].sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(person.name, modifier.padding(top = 7.dp), color = color, fontSize = nameSize(options).sp, lineHeight = (nameSize(options) + 5).sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 // Sibling tiles may receive disjoint pointer streams. Cancel the entire sequence at their common ancestor.
 fun Modifier.singleTouch() = pointerInput(Unit) {

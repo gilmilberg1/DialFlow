@@ -115,7 +115,7 @@ if [[ $part != screens ]]; then
 step "Drag"
 # The middle of the grid, as in the concept images.
 read -r x y <<< "$(find גיא)"
-hold() { sh input motionevent DOWN "$2" "$3"; sleep "${4:-1.2}"; shot "$1"; }
+hold() { sh input motionevent DOWN "$2" "$3"; sleep "${4:-2}"; shot "$1"; }
 hold 02-ring "$x" "$y"; cancel_at "$x" "$y"
 drag 03-up "$x" "$y" 0 -1 16 30 48 64 76 100
 sh input motionevent MOVE "$x" $((y - 40 * dp / 1000)); sleep 0.9; shot 04-retreat-40

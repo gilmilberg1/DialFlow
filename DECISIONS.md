@@ -39,3 +39,25 @@ Build and test on GitHub Actions. The development container cannot reach Google'
 The owner tried 0.2.1 on a phone, found the gestures exaggerated and chose "direction 1" from a sketch: only the chosen action appears. This supersedes "Design references and the overlay" above for everything visual about the drag. The gesture rules did not change: directions, thresholds, hysteresis, release decides, one action, long press for details.
 
 The pill sits above the picture for every direction, not on the side the finger moves to. At 384 dp a side pill fits only from one column, and below the picture the hand covers it. The picture is limited to the screen, so in an outer column it stops while the finger slides a little further. Other people fade through their own layers instead of a wash over the page, so header and bar stay steady.
+
+## The owner's concept (2026-12-29)
+The owner supplied four images and a specification made with another tool and asked for exactly that. It supersedes "Design references and the overlay" and "Calm drag" for everything visual. The images lead over the text.
+
+Said by the owner on top of it:
+- No message card. Releasing on WhatsApp opens the chat at once, so image 4 is not built.
+- Holding for more than three seconds without moving lets a person be dragged to a new place.
+- Recent calls belong in the bottom bar. This lifts the exclusion of call history in PRODUCT_SPEC.md and docs/brief.
+
+Settled while building:
+- The ring opens on hold and as soon as a drag starts. Holding used to open the contact's details, so they moved to "more actions" and `Motion.Hold` is gone. A stored mapping for it is ignored.
+- Armed at 72 dp instead of 56, so the bridge has room to be seen and the snap reads as one pull. Beside a screen edge the way shrinks to what the finger can reach, at least 36 dp.
+- Until the snap the picture gives way by only 30 % of the finger's travel. Images 2 and 3 are read as two moments of one drag: held at its origin with the bridge stretched, then pulled into the target. A first build let the picture follow the finger exactly, and it covered the target and the bridge.
+- The target is 135 dp above or below, as in image 2, and 118 dp beside the picture, always in the direction of the finger.
+- The label of image 3 stands above the picture instead of below it. Below, the thumb hides it.
+- Five bar items, right to left in Hebrew: contacts, calls, favorites raised in the middle, keypad, settings. The concept draws three. The arc, the notch and the raised star are kept.
+- Groups left the main page. The arrange screen offers the filter, and the title shows the chosen group. Data is unchanged.
+- The microphone uses the phone's own speech screen and needs no permission. It is hidden where no app offers one.
+- Reordering writes the existing `position` column through `Library.reorder`, which the favorites import never rewrites. With a group shown, only that group's people trade places. Screen readers get "move earlier" and "move later" on every person, the arrange screen has arrows.
+- The background blur of image 3 is not built. Fading the neighbors reads the same and costs nothing on slower phones.
+
+READ_CALL_LOG is asked for only from the button on the recent calls page. Calls are read on demand while that page is open, never stored or logged. Google Play restricts this permission to default dialers and a few approved uses, so a Play release would need a decision about this page.

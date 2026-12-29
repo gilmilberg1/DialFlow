@@ -1,47 +1,52 @@
 # Visual contract
-[DialFlow_REFERENCE.png](docs/design/DialFlow_REFERENCE.png) and panel 1 of [GESTURE_REFERENCE.png](docs/design/GESTURE_REFERENCE.png) are the owner's originals for the screens. Their drag stages are retired, see below. Phone frames, status bar glyphs and captions in them are not app UI. Comparisons and open differences live in [docs/design/VISUAL_REVIEW.md](docs/design/VISUAL_REVIEW.md).
+The four images in [docs/design/concept](docs/design/concept) are the owner's design, supplied on 2026-12-29 and the only current reference. Their text is in [SPEC.md](docs/design/concept/SPEC.md). **Where text and image differ, the image leads.** Phone status bars, repeated names and the one blurred man are artifacts of image generation. Image 4 (message card) was called off by the owner. Everything older (DialFlow_REFERENCE, GESTURE_REFERENCE, CALM_DRAG, cream and gold) is superseded. Comparisons live in [docs/design/VISUAL_REVIEW.md](docs/design/VISUAL_REVIEW.md).
 
 ## Where things are
 | File | Owns |
 | --- | --- |
-| Look.kt | Palettes (`Cream`, `Night`), `Gold`, action colors, typography, `FlowTheme` |
+| Look.kt | Palettes (`Day`, `Night`), one `Tone` per action, typography, `FlowTheme` |
 | Glyphs.kt | Line icons on a 24 unit grid |
-| Chrome.kt | Backdrop waves, logo, header, pills, bottom bar |
-| People.kt | `Avatar`, `Portrait` (gold ring), grid, contact rows, letter rail, dialogs |
-| Stage.kt | Picture under the finger, action pill, fading of the others |
+| Chrome.kt | Press response, search bar, title row, pills, `Sheet`, `Arc` geometry and the bottom bar |
+| Grid.kt | Favorites grid, `Shuffle` (live reordering), arrange screen |
+| Tile.kt | Pointer stream of one favorite |
+| Stage.kt | Ring, bridge, snap, label, lifted picture and all their geometry (`aim`, `bridge`, `tipCorner`) |
+| Calls.kt | Recent calls |
+| People.kt | `Avatar`, contacts list, letter rail, a person's sheets, notices |
 
 Screens take colors from `LocalLook`, never from literals. There is no dynamic color.
 
 ## Measurements
-Reference phones are about 502 px (favorites), 470 px (idle targets) and 466 px (gesture stages) wide. Each was scaled to 360 dp.
+The images are 756 px wide, so 1.97 px are one dp at 384 dp.
 
-| Element | Reference | Token |
+| Element | Image | Token |
 | --- | --- | --- |
-| Avatar with ring, three columns | 117 px of 502 | 76.5 % of the column, 84 dp at 360 dp |
-| Ring | 4 px | 2.6 dp |
-| Name | letter height 15.5 px | 18 sp semibold |
-| Group pill | 49 px high, 11 px gap | 36 dp visual in a 48 dp target, 8 dp gap |
-| Bottom bar | 126 px, raised 30 px in the middle | 72 dp plus 21 dp hump |
-| Keypad button | 88 px | 64 dp |
-| Contact row / avatar / call button | 92 / 73 / 56 px | 70 / 56 / 43 dp |
+| Search field | 672 x 77 px, microphone right, magnifier left | 344 x 42 dp, full pill, `#EBEAE5` |
+| Title / edit | 26 sp, medium weight / icon then text | headlineMedium / 15 sp |
+| Picture | 155 px | 61 % of the column, 78 dp |
+| Columns / row pitch | centers at 1/6, 3/6, 5/6 / 265 px | plain thirds / 136 dp |
+| Name | 28 px letters | 15 sp regular |
+| Ring | lines at 110, 146, 202 px, arrows at 225 px | 56, 75, 103, 114 dp |
+| Ring buttons | 136 x 77 and 167 x 79 px, 194 px above and 210 px beside the center | 69 x 39 and 85 x 39 dp at 98 and 107 dp |
+| Target | 145 px, 265 px above the picture, halos to 210 px | 74 dp at 135 dp, beside 118 dp |
+| Snap | thick ring to 97 px, thin at 117, 138, 162 px | rim plus 14, 25, 37 dp |
+| Label at the snap | 268 x 102 px, radius 28 px | text plus 40 x 16 dp, radius 15 dp |
+| Bar | 189 px high, arc 45 px, notch radius 75 px, nodes 118 and 86 px | `Arc`: 98 dp, 21 dp, 38 dp, 60 and 43 dp |
 
-## Color samples
-Canvas `#F9F2EA` to `#F4EAE0`, card `#FBF5EE`, selected row `#F3E7D9`, call button `#F1E7DD`, gold `#DBA95D` / `#B88541` / `#9E6E31`. Active navigation text is `#80521A` instead of the sampled `#9C692B` so it keeps a 4.5:1 contrast. White on the gold pill follows the reference at about 3.2:1.
+Type is Noto Sans Hebrew (SIL OFL, license in assets/licenses). Compared with Heebo, Assistant and Open Sans against the title in image 1 it was the closest. The dark theme is ours: same hues on a green charcoal.
 
-Green appears only as action feedback (WhatsApp, call), purple only for SMS, gold for everything else. The dark palette is a warm charcoal derived from the same hues. The reference shows no dark mode.
+## Gesture
+1. **Touch.** The picture steps back to 94 %.
+2. **Hold, 400 ms.** The ring opens around the picture: 0.6 to 1 and fade, buttons move out 16 dp, spring 0.72 / 380. The person's neighbors under the ring step back. Letting go closes it and does nothing.
+3. **Drag**, from the ring or straight away. The picture resists and gives way by 30 % of the travel. The rest of the ring fades within the first half of the way, the chosen button grows into the solid target and a liquid bridge ties it to the picture. A dashed circle marks the origin. All of it follows distance, not time, and runs backwards when the finger returns.
+4. **Snap** at 72 dp, less beside a screen edge (`reach`). The picture springs into the target, rings settle around it, one haptic pulse, and the label says what letting go will do. Retreating 8 dp undoes it.
+5. **Release** dispatches exactly once if armed. WhatsApp opens the chat at once.
+6. **Hold on for 3 s without moving.** The ring closes, two pulses, the picture lifts and the others make room as it is carried. Letting go saves the order and runs no action.
 
-Type is Noto Sans Hebrew (SIL OFL, license packaged in assets/licenses). Of five open families compared against the names in the reference it was the closest. Other scripts fall back to the system font.
+In outer columns only what would leave the screen moves: the outward button becomes a small round one beside the picture. The label stands above the picture, because a thumb covers the place below it; image 3 has it below. The picture never jumps to another column.
 
-## Drag interaction
-Chosen by the owner on 2026-12-29 after trying version 0.2.1. It replaces the stages in GESTURE_REFERENCE.png and the right panel of DialFlow_REFERENCE.png. The sketch is [docs/design/CALM_DRAG.png](docs/design/CALM_DRAG.png), middle panel.
+Every color of an action comes from its `Tone`. WhatsApp green, call blue, message purple, more actions gray.
 
-1. **Touch.** The picture shrinks 3 %. A long press darkens its ring.
-2. **Drag.** The picture keeps its size and stays under the finger, from its own place. It stops at the screen edge so that it is always whole. Its slot stays empty and its name stays put.
-3. **One pill.** Only the action in the finger's direction is named, icon and text, above the picture where the hand does not cover it. It leans 28 dp towards a sideways movement, stays on screen, and drops below the picture only when there is no room above. It is pale with colored text on the way.
-4. **Ready.** At 56 dp the pill turns solid and one haptic pulse fires. Retreating past 50 dp undoes it.
-5. **Everyone else** fades by up to 45 % with the same distance, eased, so the first few dp change almost nothing. Header, groups and bottom bar do not change.
-6. **Release.** Ready dispatches exactly once. Anything else returns the picture to its place.
+## Motion
+Presses respond with a spring to 94 %. Pages enter from the side of their item in the bar (320 ms, a fifth of the width) and push the old one out. The mint selection light travels along the arc in 240 ms. Sheets arrive from 88 % with a spring over a blurred page. The bar shows a real blurred copy of the page under it on Android 12 and later, and a nearly solid surface before that.
 
-No scrim, blur, glow, extra targets or release captions. Everything the finger controls follows displacement. Time only smooths the 90 ms catch-up after touch slop, the color of the pill and the way home.
-
-Never draw a cross in any illustration. The header plus is the owner's own reference glyph.
+The owner rejected exaggerated effects once. Add no glow, blur or dimming beyond the images. Never draw a cross in any illustration.

@@ -283,9 +283,10 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
                 drawCircle(Brush.radialGradient(0f to look.mint.copy(alpha = strength), .62f to look.mint.copy(alpha = strength),
                     .8f to look.mint.copy(alpha = strength * .4f), 1f to look.mint.copy(alpha = 0f), center = at * dp, radius = r), r, at * dp)
             }
-            glow(near)
+            // In the middle the light fills only the notch, it does not shine onto the page above.
+            clipPath(back) { glow(.85f * near) }
             drawPath(front, look.bar.copy(alpha = solid))
-            glow(.10f * near + .75f * (1f - near))
+            clipPath(front) { glow(.16f * near + .70f * (1f - near)) }
             drawPath(front, look.edge, style = rim)
         }
     }) {

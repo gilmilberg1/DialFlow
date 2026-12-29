@@ -2,6 +2,7 @@ package flow
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.drawBehind
@@ -15,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import kotlin.math.*
 import kotlinx.coroutines.*
@@ -69,7 +70,7 @@ fun aim(way: Motion, origin: Offset, face: Float, area: Rect): Aim {
         val y = (origin.y + u.y * 98f).coerceIn(area.top + 42f, area.bottom - 42f)
         pill = beside(Offset(origin.x.coerceIn(area.left + 35f, area.right - 35f), y), if (abs(y - origin.y) >= face + 22f) 0f else face + 42f)
     }
-    val spot = keepInside(origin + u * (if (flat) 106f else 118f), face + 5f, area)
+    val spot = keepInside(origin + u * (if (flat) 118f else 135f), face + 5f, area)
     val clear = (spot - origin).getDistance() >= face * 1.6f
     val size = if (clear) 37f else 25f
     val target = if (clear) spot else beside(keepInside(origin + u * 106f, size + 4f, area), face + size + 10f)
@@ -78,7 +79,7 @@ fun aim(way: Motion, origin: Offset, face: Float, area: Rect): Aim {
 
 /** The picture that was picked up. Coordinates are root pixels and never mirrored. */
 @Immutable
-class Session(val person: Person, val origin: Offset, val diameter: Float, val mapping: Map<Motion, Action>)
+class Session(val person: Person, val origin: Offset, val diameter: Float, val mapping: Map<Motion, Action>, val text: Int = 15)
 
 /**
  * Appearance of one touch: the ring around a held picture, the bridge to the chosen action, the snap at the moment
@@ -126,10 +127,13 @@ class Stage(private val scope: CoroutineScope) {
     /** What is left of the resting ring once a direction is chosen. */
     val calm get() = ring.value.coerceIn(0f, 1f) * (1f - ways.maxOf(::morph)) * presence.value * idle.value
 
+    /** The held picture resists the finger, which is what stretches the bridge. A lifted one follows it exactly. */
+    private val give get() = if (lifted) 1f else GIVE
+
     /** Middle of the picture in root pixels. */
     fun face(): Offset {
         val start = session?.origin ?: return Offset.Zero
-        return lerp(start + travel * catchUp.value, anchor, snap.value) + rest * residue.value
+        return lerp(start + travel * (catchUp.value * give), anchor, snap.value) + rest * residue.value
     }
 
     fun open(next: Session) {
@@ -177,7 +181,7 @@ class Stage(private val scope: CoroutineScope) {
         if (now != null) {
             val spot = aims[now]?.spot ?: return
             if (then != null) {
-                rest = from - session!!.origin - displacement
+                rest = from - session!!.origin - displacement * give
                 play { residue.snapTo(1f); residue.animateTo(0f, spring(.8f, 500f)) }
             }
             anchor = spot
@@ -228,7 +232,7 @@ class Stage(private val scope: CoroutineScope) {
             if (chosen) idle.snapTo(0f)
             if (armed) weight.values.forEach { it.snapTo(0f) } else weight.values.forEach { launch { it.animateTo(0f, tween(130)) } }
             catchUp.snapTo(1f); snap.snapTo(0f); residue.snapTo(0f)
-            travel = from - start
+            travel = (from - start) / give
             launch { presence.animateTo(0f, tween(if (done) 160 else 200, if (done) 60 else 0)) }
             launch { ring.animateTo(0f, spring(dampingRatio = .75f, stiffness = 400f)) }
             launch { tip.animateTo(0f, tween(110)) }
@@ -259,6 +263,8 @@ class Stage(private val scope: CoroutineScope) {
     }
 }
 
+private const val GIVE = .3f
+
 fun ease(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
 
@@ -270,15 +276,16 @@ fun rememberStage(): Stage {
 
 val LocalStage = staticCompositionLocalOf<Stage> { error("No stage") }
 
-/** Fades a tile that lies under the ring, and empties the slot of the person who is held. [slot] marks the picture. */
+/** Fades a tile that lies under the ring, and empties the slot of the person who is held. */
 @Composable
-fun Modifier.yields(stage: Stage, key: String, slot: Boolean): Modifier {
+fun Modifier.yields(stage: Stage, key: String): Modifier {
     val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
     return onPlaced { at[0] = it }.graphicsLayer {
         val session = stage.session
         alpha = when {
             session == null -> 1f
-            session.person.key == key -> if (slot) 0f else if (stage.lifted) 0f else 1f - stage.snap.value.coerceIn(0f, 1f)
+            // The overlay draws the held person's name too, so that it stands on top of the ring.
+            session.person.key == key -> 0f
             else -> at[0]?.takeIf { it.isAttached }?.let { stage.others(it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f)), density) } ?: 1f
         }
     }
@@ -339,11 +346,13 @@ fun StageLayer(stage: Stage) {
             // Labels are measured once per session and only drawn while the finger moves.
             val small = minOf(density.fontScale, 1.2f)
             val actions = aims.keys.associateWith { session.mapping.getValue(it) }
-            val base = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+            val base = MaterialTheme.typography.bodyMedium
             val names = actions.mapValues { (way, action) -> measurer.measure(stringResource(action.label), base.copy(fontSize = 15.sp / density.fontScale * small,
                 lineHeight = 19.sp / density.fontScale * small, fontWeight = if (way.unit.y == 0f) FontWeight.Medium else FontWeight.Normal), maxLines = 1, softWrap = false) }
             val tips = actions.mapValues { (_, action) -> measurer.measure(stringResource(action.tip), base.copy(fontSize = 16.sp / density.fontScale * small,
                 lineHeight = 21.sp / density.fontScale * small, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)) }
+            val name = measurer.measure(session.person.name, MaterialTheme.typography.bodyLarge.copy(fontSize = session.text.sp, lineHeight = (session.text + 5).sp),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = Constraints(maxWidth = (session.diameter * 1.55f).toInt()))
             val icons = actions.mapValues { (_, action) -> rememberVectorPainter(action.glyph()) }
 
             Spacer(Modifier.fillMaxSize().drawBehind {
@@ -366,6 +375,8 @@ fun StageLayer(stage: Stage) {
                 aims.forEach { (way, aim) ->
                     button(way, look.tone(actions.getValue(way)), look, aim, icons.getValue(way), names.getValue(way), stage, open, dp)
                 }
+                val named = if (stage.lifted) 0f else 1f - stage.snap.value.coerceIn(0f, 1f)
+                if (named > .01f) drawText(name, look.ink, session.origin + Offset(-name.size.width / 2f, radius + 7f * dp), named)
                 val tip = stage.tip.value
                 if (tip > .01f) stage.reveal?.takeIf { it.armed }?.let { waves(look.tone(actions[it.direction] ?: return@let), look, at, rim, tip * stage.presence.value, dp) }
             })
@@ -417,10 +428,10 @@ private fun DrawScope.orbit(look: Look, c: Offset, scale: Float, alpha: Float, d
     drawCircle(Brush.radialGradient(0f to look.disc.copy(alpha = alpha), .62f to look.disc.copy(alpha = .62f * alpha),
         .84f to look.disc.copy(alpha = .30f * alpha), 1f to look.disc.copy(alpha = 0f), center = c, radius = 128f * u), 128f * u, c)
     val k = if (look.dark) .45f else 1f
-    light(if (look.dark) Color(0xff6b5c34) else Color(0xfffff0bd), -56f, -58f, 64f, .75f * k)
-    light(if (look.dark) Color(0xff2b6a66) else Color(0xffc4efec), 74f, -50f, 58f, .70f * k)
-    light(if (look.dark) Color(0xff2b5a6a) else Color(0xffcdeef0), 80f, 44f, 58f, .62f * k)
-    light(if (look.dark) Color(0xff5a3a69) else Color(0xffeccff6), -70f, 52f, 62f, .72f * k)
+    light(if (look.dark) Color(0xff6b5c34) else Color(0xfffff0bd), -56f, -58f, 64f, .62f * k)
+    light(if (look.dark) Color(0xff2b6a66) else Color(0xffc4efec), 74f, -50f, 58f, .52f * k)
+    light(if (look.dark) Color(0xff2b5a6a) else Color(0xffcdeef0), 80f, 44f, 58f, .48f * k)
+    light(if (look.dark) Color(0xff5a3a69) else Color(0xffeccff6), -70f, 52f, 62f, .60f * k)
     fun circle(r: Float, width: Float, strength: Float) = drawCircle(look.orbit, r * u, c, strength * alpha, Stroke(width * dp))
     val box = { r: Float -> Rect(c, r * u) }
     fun arc(r: Float, start: Float, sweep: Float, width: Float, strength: Float) = drawArc(look.orbit, start, sweep, false,

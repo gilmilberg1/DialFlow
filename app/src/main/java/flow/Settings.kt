@@ -36,7 +36,7 @@ fun PreferencesPanel(options: Options, db: Library, arrange: () -> Unit = {}) {
             OutlinedTextField(country, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), singleLine = true, onValueChange = { country = it.uppercase().take(2) }, label = { Text(stringResource(R.string.region)) },
                 trailingIcon = { TextButton({ save { it[stringPreferencesKey("region")] = country } },
                     enabled = country in java.util.Locale.getISOCountries() && country != options.region) { Text(stringResource(R.string.save)) } })
-            MenuRow(stringResource(R.string.arrange), arrange)
+            MenuRow(stringResource(R.string.arrange), 0.dp, arrange)
         }
         Panel(R.string.gestures) {
             listOf(Triple("confirm", R.string.confirm, options.confirm), Triple("vertical", R.string.vertical, options.vertical),
@@ -102,7 +102,7 @@ private fun Panel(title: Int, content: @Composable ColumnScope.() -> Unit) {
     val look = LocalLook.current
     val shape = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth().background(look.card, shape).border(1.dp, look.line, shape).padding(horizontal = 18.dp, vertical = 12.dp)) {
-        Section(stringResource(title))
+        Section(stringResource(title), 0.dp)
         content()
     }
 }

@@ -48,7 +48,7 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, call: (String) -> Unit)
             }
         }
         val pad: @Composable (Modifier) -> Unit = { mod ->
-            Column(mod.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = LocalBottom.current),
+            Column(mod.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = LocalBottom.current + 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (short) 6.dp else 10.dp)) {
                 Row(Modifier.widthIn(max = 380.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextAction(stringResource(R.string.paste)) {

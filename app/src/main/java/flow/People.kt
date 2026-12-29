@@ -283,17 +283,17 @@ private fun PersonTitle(p: Person, close: () -> Unit) = Box(Modifier.fillMaxWidt
 }
 
 @Composable
-fun Section(text: String) = Text(text, Modifier.padding(top = 10.dp, bottom = 2.dp, start = 10.dp).semantics { heading() },
+fun Section(text: String, inset: Dp = 10.dp) = Text(text, Modifier.padding(top = 10.dp, bottom = 2.dp, start = inset).semantics { heading() },
     style = MaterialTheme.typography.titleSmall, color = LocalLook.current.accent)
 
 @Composable
-fun MenuRow(text: String, onClick: () -> Unit) {
+fun MenuRow(text: String, inset: Dp = 10.dp, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val look = LocalLook.current
     val fill by animateColorAsState(if (pressed) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
     Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(fill, RoundedCornerShape(14.dp))
-        .clickable(source, null, role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+        .clickable(source, null, role = Role.Button, onClick = onClick).padding(horizontal = inset, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
         Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }

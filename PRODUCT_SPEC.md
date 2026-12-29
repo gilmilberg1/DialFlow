@@ -1,4 +1,5 @@
 # DialFlow — Product and Engineering Specification
+The original brief. The owner has since changed the design, the long press, the navigation and the exclusion of call history. DECISIONS.md, "The owner's concept", wins over this file.
 
 ## 1. Mission
 Build a production-quality native Android favorites-first hybrid dialer. Replace the user's entry point for outgoing calls, not Android telephony or Samsung's in-call UI. No root, system app modifications, accessibility-service hacks, backend, analytics, advertisements, or mandatory accounts. Target the Galaxy S25 FE and support other Android devices.

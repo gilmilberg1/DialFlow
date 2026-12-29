@@ -136,7 +136,7 @@ class GestureTest {
         assertEquals(Offset(192f, 262f), aim(Motion.Up, middle, face, area).pill)
         assertEquals(Offset(299f, 360f), aim(Motion.Right, middle, face, area).pill)
         assertEquals(Offset(85f, 360f), aim(Motion.Left, middle, face, area).pill)
-        assertEquals(Offset(192f, 242f), aim(Motion.Up, middle, face, area).spot)
+        assertEquals(Offset(192f, 225f), aim(Motion.Up, middle, face, area).spot)
         for (x in listOf(64f, 192f, 320f)) for (y in listOf(200f, 336f, 470f, 610f)) {
             val origin = Offset(x, y)
             for (way in ways) {
