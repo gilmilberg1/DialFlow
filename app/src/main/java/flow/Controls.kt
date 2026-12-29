@@ -41,13 +41,13 @@ fun Segments(label: String, items: List<Choice>, selected: Int, modifier: Modifi
         BoxWithConstraints(modifier.heightIn(min = 48.dp).selectableGroup().semantics { contentDescription = label }, contentAlignment = Alignment.CenterStart) {
             val step = (maxWidth - 6.dp) / items.size
             val at by animateFloatAsState(selected.toFloat(), spring(dampingRatio = .86f, stiffness = 520f), label = "choice")
-            Box(Modifier.fillMaxWidth().height(36.dp).background(look.field, RoundedCornerShape(12.dp)))
+            Box(Modifier.fillMaxWidth().height(30.dp).background(look.field, RoundedCornerShape(11.dp)))
             // Between two that are not chosen stands a hairline.
-            for (i in 1 until items.size) Box(Modifier.offset(x = 3.dp + step * i).size(1.dp, 17.dp).graphicsLayer {
+            for (i in 1 until items.size) Box(Modifier.offset(x = 3.dp + step * i).size(1.dp, 14.dp).graphicsLayer {
                 alpha = (minOf(kotlin.math.abs(at - i), kotlin.math.abs(at - i + 1)) - .3f).coerceIn(0f, .7f) / .7f
             }.background(look.track))
-            Box(Modifier.offset { IntOffset((3.dp.toPx() + step.toPx() * at).roundToInt(), 0) }.size(step, 30.dp)
-                .soft(2.dp, RoundedCornerShape(10.dp), look).background(look.chosen, RoundedCornerShape(10.dp)))
+            Box(Modifier.offset { IntOffset((3.dp.toPx() + step.toPx() * at).roundToInt(), 0) }.size(step, 25.dp)
+                .soft(2.dp, RoundedCornerShape(9.dp), look).background(look.chosen, RoundedCornerShape(9.dp)))
             Row(Modifier.padding(horizontal = 3.dp)) {
                 items.forEachIndexed { i, item ->
                     val ink by animateColorAsState(if (i == selected) look.leafInk else look.soft, tween(180), label = "ink")
@@ -104,7 +104,7 @@ fun Stops(label: String, items: List<String>, selected: Int, vibrate: Boolean, m
                 Canvas(Modifier.fillMaxWidth().height(30.dp)) {
                     val y = size.height / 2 + 3.dp.toPx()
                     val x = inset + step * at.value
-                    drawLine(look.track, Offset(inset, y), Offset(size.width - inset, y), 3.6.dp.toPx(), StrokeCap.Round)
+                    drawLine(look.track, Offset(inset, y), Offset(size.width - inset, y), 3.4.dp.toPx(), StrokeCap.Round)
                     drawLine(look.leaf, Offset(inset, y), Offset(x, y), 3.6.dp.toPx(), StrokeCap.Round)
                     for (i in 0..last) drawCircle(if (i <= at.value + .01f) look.leaf else look.track, 4.dp.toPx(), Offset(inset + step * i, y))
                     val r = 8.6.dp.toPx() * swell
@@ -172,7 +172,7 @@ fun Field(value: String, label: String, modifier: Modifier = Modifier, hint: Str
 
 /** One row of a sheet's list. The chosen one lies on mint and carries a check mark. */
 @Composable
-fun Pick(text: String, selected: Boolean, leading: @Composable (Color) -> Unit, onClick: () -> Unit) {
+fun Pick(text: String, selected: Boolean, leading: @Composable (Color) -> Unit, below: String? = null, onClick: () -> Unit) {
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val fill by animateColorAsState(if (selected) look.chosen else look.chosen.copy(alpha = 0f), tween(180), label = "pick")
@@ -180,7 +180,10 @@ fun Pick(text: String, selected: Boolean, leading: @Composable (Color) -> Unit, 
         .selectable(selected, source, null, role = Role.RadioButton, onClick = onClick).padding(horizontal = 14.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) { leading(if (selected) look.leafInk else look.soft) }
-        Text(text, Modifier.weight(1f), color = if (selected) look.leafInk else look.ink, fontSize = 16.sp)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(text, color = if (selected) look.leafInk else look.ink, fontSize = 16.sp)
+            if (below != null) Text(below, color = look.muted, fontSize = 13.sp, lineHeight = 17.sp)
+        }
         if (selected) Icon(Glyphs.check, null, Modifier.size(20.dp), tint = look.leafInk)
     }
 }

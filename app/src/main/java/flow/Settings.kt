@@ -104,7 +104,7 @@ fun PreferencesPanel(options: Options, model: Model, arrange: () -> Unit = {}) {
             Panel(R.string.region_title) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).tappable(depth = .985f) { over = Over.Country }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Label(stringResource(R.string.region), Modifier.weight(1f))
-                    Row(Modifier.background(look.field, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Row(Modifier.background(if (look.dark) look.field else Color(0xfff2f2f4), CircleShape).padding(horizontal = 12.dp, vertical = 5.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                         val code = remember(options.region) { PhoneNumberUtil.getInstance().getCountryCodeForRegion(options.region) }
                         Text(flag(options.region), Modifier.clearAndSetSemantics {}, fontSize = 17.sp)
                         Text(Country(options.region, code).text(), Modifier.widthIn(max = 170.dp), color = look.soft, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -233,10 +233,10 @@ private fun Preview(people: List<Person>, options: Options) {
                 Icon(Glyphs.mic, null, Modifier.size(6.5.dp), tint = look.faint)
                 Icon(Glyphs.search, null, Modifier.size(6.5.dp), tint = look.faint)
             }
-            // The page itself is 384 dp wide. Names are a little larger than true to scale, so that they can be read.
+            // The page itself is 384 dp wide. Pictures and names are a fifth larger than true to scale, as in the image, so that they can be read.
             val small = 126f / 384f
             val cell = 118f / options.columns
-            val face by animateFloatAsState(minOf(cell * listOf(.52f, .61f, .72f)[options.size], listOf(72, 92, 112)[options.size] * small), spring(.8f, 380f), label = "face")
+            val face by animateFloatAsState(minOf(cell * listOf(.62f, .74f, .85f)[options.size], listOf(72, 92, 112)[options.size] * small * 1.2f), spring(.8f, 380f), label = "face")
             val name by animateFloatAsState(nameSize(options) * small * 1.2f, spring(.8f, 380f), label = "name")
             val wide by animateFloatAsState(cell, spring(.86f, 320f), label = "cell")
             val pitch = face + name * 1.4f + 8f

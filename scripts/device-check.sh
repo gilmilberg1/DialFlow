@@ -63,7 +63,7 @@ if [[ $part != screens ]]; then
   # The import sorts by name. Put the cast where the concept images have it, the way a user would by reordering.
   db=/data/data/$pkg/databases/book.db
   sh am force-stop $pkg
-  sh "su \$(stat -c %u $db) sqlite3 $db 'UPDATE Star SET position=CASE position WHEN 1 THEN 11 WHEN 2 THEN 4 WHEN 3 THEN 9 WHEN 4 THEN 10 WHEN 5 THEN 6 WHEN 6 THEN 1 WHEN 7 THEN 8 WHEN 8 THEN 2 WHEN 9 THEN 5 WHEN 10 THEN 7 WHEN 11 THEN 3 ELSE position END; SELECT count(*) FROM Star;'"
+  sh "su \$(stat -c %u $db) sqlite3 $db 'UPDATE Star SET position=CASE position WHEN 1 THEN 11 WHEN 2 THEN 4 WHEN 3 THEN 9 WHEN 4 THEN 10 WHEN 5 THEN 6 WHEN 6 THEN 1 WHEN 7 THEN 8 WHEN 8 THEN 2 WHEN 9 THEN 5 WHEN 10 THEN 7 WHEN 11 THEN 3 ELSE position END; INSERT INTO Member SELECT key,1+position%3 FROM Star WHERE position BETWEEN 1 AND 9; SELECT count(*) FROM Star;'"
   sh restorecon -R /data/data/$pkg/databases
   start 5
 fi
@@ -166,10 +166,11 @@ tap "אנשי קשר" 3; shot 30-bar-contacts
 tap "שיחות" 3; shot 30-bar-calls
 tap "חייגן" 3; shot 30-bar-keypad
 tap "הגדרות" 3; shot 30-bar-settings
-sh input swipe 540 1700 540 700 900; sleep 2; shot 31-settings-gestures
-sh input swipe 540 1700 540 200 500; sleep 2; shot 32-settings-end
+sh input swipe 540 1700 540 210 1500; sleep 2; shot 31-settings-gestures
+for i in 1 2 3; do sh input swipe 540 1700 540 300 300; sleep 1; done; sleep 1; shot 32-settings-end
 tap "עריכת הקבוצה משפחה" 3; shot 33-group; sh input keyevent BACK; sleep 2
 tap "קוד מדינה" 4; shot 33-country; sh input keyevent BACK; sleep 2
+sh input swipe 540 700 540 1500 900; sleep 2
 tap "איפוס העדפות" 3; shot 33-reset; tap "ביטול" 2
 sh input swipe 540 700 540 1500 900; sleep 2
 tap "החלקה למעלה: וואטסאפ" 3; shot 33-action; sh input keyevent BACK; sleep 2

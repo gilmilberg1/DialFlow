@@ -18,7 +18,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.*
 import kotlinx.coroutines.*
@@ -71,18 +72,34 @@ class AndroidDispatcher(private val context: Context, private val route: Route, 
 
 /** Which of a person's different numbers to use. */
 @Composable
-fun NumberSheet(person: Person, lines: List<Line>, always: Boolean, dismiss: () -> Unit, choose: (Line) -> Unit) = Sheet(dismiss) {
-    val look = LocalLook.current
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 16.dp)) {
-        Text(stringResource(R.string.choose), Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.titleLarge)
-        Text(person.name, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 8.dp), color = look.muted)
-        lines.forEach { line ->
-            Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).tappable(depth = .98f) { choose(line) }.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
-                Text(line.label, style = MaterialTheme.typography.bodySmall, color = look.muted)
+fun NumberTray(person: Person, lines: List<Line>, always: Boolean, dismiss: () -> Unit, choose: (Line) -> Unit) =
+    Tray(stringResource(R.string.choose), dismiss, person.name) { _ ->
+        val look = LocalLook.current
+        var picked by remember { mutableStateOf<Line?>(null) }
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            lines.forEach { line ->
+                Pick("\u2066${line.raw}\u2069", line == picked, { Icon(Glyphs.receiver, null, Modifier.size(20.dp), tint = it) }, line.label) {
+                    if (picked == null) { picked = line; choose(line) }
+                }
             }
+            if (!always) Text(stringResource(R.string.remembered), Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodySmall, color = look.muted)
         }
-        if (!always) Text(stringResource(R.string.remembered), Modifier.padding(10.dp), style = MaterialTheme.typography.bodySmall, color = look.muted)
+    }
+
+/** One last look at the number before something leaves DialFlow. */
+@Composable
+private fun CheckTray(route: Route, number: String, dismiss: () -> Unit, go: () -> Unit) {
+    var sent by remember { mutableStateOf(false) }
+    Tray(stringResource(when (route) {
+        Route.Browser -> R.string.browser
+        Route.Dial -> R.string.fallback
+        else -> R.string.confirm
+    }), dismiss, centered = true) { leave ->
+        Text("\u2066$number\u2069", Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 20.dp), color = LocalLook.current.soft, fontSize = 20.sp, textAlign = TextAlign.Center)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+            Block(stringResource(if (route == Route.Browser) R.string.chat else R.string.call), Modifier.weight(1f), LocalLook.current.leaf) { if (!sent) { sent = true; go() } }
+            Block(stringResource(R.string.cancel), Modifier.weight(1f), onClick = leave)
+        }
     }
 }
 
@@ -145,7 +162,8 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
         // Asked once. The answer becomes the person's number and can be changed in their details.
         val answers by remember { model.db.answers() }.collectAsStateWithLifecycle(emptyList())
         val always = answers.any { it.key == person.key && it.preferred == ASK }
-        NumberSheet(person, person.able(action), always, { chooser = null }) { line ->
+        NumberTray(person, person.able(action), always, { chooser = null }) { line ->
+            // The other app or the next question takes over, so there is no way out to wait for.
             chooser = null
             if (!always) scope.launch { model.db.remember(person.key, line.raw) }
             submit(Request(action, person.key, line.raw))
@@ -153,18 +171,12 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
     }
     pending?.let { req ->
         if (route == Route.Permission) LaunchedEffect(req) { permission.launch(Manifest.permission.CALL_PHONE) }
-        else AlertDialog({ pending = null }, title = {
-            Text(stringResource(when (route) {
-                Route.Browser -> R.string.browser
-                Route.Dial -> R.string.fallback
-                else -> R.string.confirm
-            }))
-        }, text = { Text(req.number) }, confirmButton = {
-            TextButton({ run(req, when (route) {
+        else CheckTray(route, req.number, { if (pending == req) pending = null }) {
+            run(req, when (route) {
                 Route.Browser -> Route.OpenWeb
                 Route.Dial -> Route.OpenDial
                 else -> Route.Start
-            }) }) { Text(stringResource(if (route == Route.Browser) R.string.chat else R.string.call)) }
-        }, dismissButton = { TextButton({ pending = null }) { Text(stringResource(R.string.cancel)) } })
+            })
+        }
     }
 }

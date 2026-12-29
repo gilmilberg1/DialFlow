@@ -248,6 +248,16 @@ class UiTest {
         ui.waitUntil(10000) { ui.onAllNodesWithText("Cancel").fetchSemanticsNodes().isEmpty() }
         assertEquals(3, runBlocking { model.db.groups().first().size })
     }
+    @Test fun numberIsAskedForInASheet() {
+        val person = Person("k", "Synthetic", null, listOf(Line("054-555-0101", "Mobile"), Line("03-555-0101", "Home")))
+        val got = mutableListOf<Line>()
+        ui.setContent { FlowTheme(false) { NumberTray(person, person.lines, false, {}) { got.add(it) } } }
+        visible("Choose a number")
+        visible("Your choice is remembered. You can change it in the contact details.")
+        ui.onNode(hasText("Home") and isSelectable()).performClick().performClick()
+        ui.waitForIdle()
+        assertEquals("one answer, once", listOf(person.lines[1]), got)
+    }
     @Test fun stopsAndResetReachThePreferences() {
         show(true)
         visible("Test 1")
