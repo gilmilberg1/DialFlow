@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.*
 import androidx.compose.ui.unit.dp
 
-/** Line icons drawn to match the reference: 24 unit grid, round joins, about 1.8 units of stroke. */
+/** Line icons drawn to match the concept images: 24 unit grid, round joins, about 1.8 units of stroke. */
 object Glyphs {
     private const val W = 1.8f
 
@@ -43,25 +43,7 @@ object Glyphs {
         moveTo(12f, 2.4f); lineTo(14.95f, 8.5f); lineTo(21.6f, 9.4f); lineTo(16.75f, 14.05f); lineTo(17.95f, 20.7f)
         lineTo(12f, 17.5f); lineTo(6.05f, 20.7f); lineTo(7.25f, 14.05f); lineTo(2.4f, 9.4f); lineTo(9.05f, 8.5f); close()
     }
-    val star by lazy { glyph("star") { line { star() } } }
-    val starFull by lazy { glyph("starFull") { solid { star() }; line { star() } } }
-
-    val people by lazy { glyph("people") { line {
-        disc(9f, 7.6f, 3.9f)
-        moveTo(1.9f, 20.3f); lineTo(1.9f, 19.2f); curveTo(1.9f, 16f, 4.6f, 14.4f, 9f, 14.4f)
-        curveTo(13.4f, 14.4f, 16.1f, 16f, 16.1f, 19.2f); lineTo(16.1f, 20.3f); close()
-        moveTo(15.6f, 3.9f); curveTo(17.7f, 4.4f, 18.8f, 5.9f, 18.8f, 7.6f); curveTo(18.8f, 9.4f, 17.7f, 10.8f, 15.6f, 11.3f)
-        moveTo(18.6f, 14.4f); curveTo(21f, 15.2f, 22.2f, 16.8f, 22.2f, 19.2f); lineTo(22.2f, 20.3f); lineTo(19.6f, 20.3f)
-    } } }
-    val peopleFull by lazy { glyph("peopleFull") { solid {
-        disc(9f, 7.4f, 4.8f)
-        moveTo(1f, 21.2f); lineTo(1f, 19.2f); curveTo(1f, 15.4f, 4.4f, 13.4f, 9f, 13.4f)
-        curveTo(13.6f, 13.4f, 17f, 15.4f, 17f, 19.2f); lineTo(17f, 21.2f); close()
-        moveTo(14.7f, 2.9f); curveTo(18f, 2.7f, 19.8f, 4.9f, 19.8f, 7.4f); curveTo(19.8f, 10f, 17.9f, 12.1f, 14.7f, 11.9f)
-        curveTo(15.5f, 10.7f, 15.9f, 9.1f, 15.9f, 7.4f); curveTo(15.9f, 5.7f, 15.5f, 4.1f, 14.7f, 2.9f); close()
-        moveTo(17.2f, 13.6f); curveTo(20.7f, 13.9f, 23f, 15.8f, 23f, 19.2f); lineTo(23f, 21.2f); lineTo(19f, 21.2f)
-        lineTo(19f, 19.2f); curveTo(19f, 17f, 18.4f, 15f, 17.2f, 13.6f); close()
-    } } }
+    val star by lazy { glyph("star") { line(1.75f) { star() } } }
 
     // Eight rounded teeth around a hub.
     val gear by lazy { glyph("gear") { line {
@@ -80,20 +62,6 @@ object Glyphs {
         close()
     } } }
 
-    val heart by lazy { glyph("heart") { solid {
-        moveTo(12f, 21.2f); curveTo(4.6f, 15.6f, 1.6f, 12.2f, 1.6f, 8.3f); curveTo(1.6f, 5f, 4.1f, 2.7f, 7.1f, 2.7f)
-        curveTo(9.1f, 2.7f, 10.9f, 3.7f, 12f, 5.5f); curveTo(13.1f, 3.7f, 14.9f, 2.7f, 16.9f, 2.7f)
-        curveTo(19.9f, 2.7f, 22.4f, 5f, 22.4f, 8.3f); curveTo(22.4f, 12.2f, 19.4f, 15.6f, 12f, 21.2f); close()
-    } } }
-    val briefcase by lazy { glyph("briefcase") {
-        line(2f) { moveTo(8.4f, 6.4f); lineTo(8.4f, 4.6f); quadTo(8.4f, 3.4f, 9.6f, 3.4f); lineTo(14.4f, 3.4f)
-            quadTo(15.6f, 3.4f, 15.6f, 4.6f); lineTo(15.6f, 6.4f) }
-        solid { moveTo(4f, 6.2f); lineTo(20f, 6.2f); quadTo(22.2f, 6.2f, 22.2f, 8.4f); lineTo(22.2f, 11.4f)
-            lineTo(13.6f, 13.6f); lineTo(10.4f, 13.6f); lineTo(1.8f, 11.4f); lineTo(1.8f, 8.4f); quadTo(1.8f, 6.2f, 4f, 6.2f); close()
-            moveTo(1.8f, 13.1f); lineTo(9.6f, 15.1f); lineTo(9.6f, 16.4f); lineTo(14.4f, 16.4f); lineTo(14.4f, 15.1f); lineTo(22.2f, 13.1f)
-            lineTo(22.2f, 18.6f); quadTo(22.2f, 20.8f, 20f, 20.8f); lineTo(4f, 20.8f); quadTo(1.8f, 20.8f, 1.8f, 18.6f); close() }
-    } }
-
     // Classic handset, earpiece at the upper left.
     private fun PathBuilder.handset() {
         moveTo(6.9f, 2f); curveTo(8f, 1.7f, 9f, 2.2f, 9.4f, 3.2f); lineTo(10.9f, 6.9f); curveTo(11.3f, 7.9f, 11f, 8.9f, 10.2f, 9.6f)
@@ -103,12 +71,42 @@ object Glyphs {
         curveTo(1.9f, 4.7f, 4.2f, 2.7f, 6.9f, 2f); close()
     }
     val phone by lazy { glyph("phone") { solid { handset() } } }
-    val bubble by lazy { glyph("bubble") {
-        line { moveTo(4.4f, 3f); lineTo(19.6f, 3f); quadTo(22f, 3f, 22f, 5.4f); lineTo(22f, 14.6f); quadTo(22f, 17f, 19.6f, 17f)
-            lineTo(9.4f, 17f); lineTo(5.6f, 21f); lineTo(5.6f, 17f); lineTo(4.4f, 17f); quadTo(2f, 17f, 2f, 14.6f)
-            lineTo(2f, 5.4f); quadTo(2f, 3f, 4.4f, 3f); close() }
-        solid { disc(8f, 10f, 1.15f); disc(12f, 10f, 1.15f); disc(16f, 10f, 1.15f) }
+    /** Outline receiver of the concept's call pill. */
+    val receiver by lazy { glyph("receiver") { line(1.7f) { handset() } } }
+    val bubble by lazy { glyph("bubble") { line(1.7f) {
+        moveTo(12.4f, 3.4f); curveTo(17.9f, 3.4f, 22f, 6.9f, 22f, 11.4f); curveTo(22f, 15.9f, 17.9f, 19.3f, 12.4f, 19.3f)
+        curveTo(11f, 19.3f, 9.7f, 19.1f, 8.5f, 18.7f); curveTo(7.2f, 19.8f, 5.6f, 20.6f, 3.6f, 20.8f)
+        curveTo(4.5f, 19.7f, 5f, 18.4f, 5.1f, 16.9f); curveTo(3.6f, 15.5f, 2.8f, 13.6f, 2.8f, 11.4f)
+        curveTo(2.8f, 6.9f, 6.9f, 3.4f, 12.4f, 3.4f); close()
+    } } }
+    val mic by lazy { glyph("mic") {
+        solid { moveTo(8.3f, 6f); arcToRelative(3.7f, 3.7f, 0f, false, true, 7.4f, 0f); lineTo(15.7f, 11.2f)
+            arcToRelative(3.7f, 3.7f, 0f, false, true, -7.4f, 0f); close() }
+        line(1.6f) { moveTo(4.9f, 10.8f); curveTo(4.9f, 15f, 8f, 18f, 12f, 18f); curveTo(16f, 18f, 19.1f, 15f, 19.1f, 10.8f)
+            moveTo(12f, 18f); lineTo(12f, 21.8f); moveTo(8.2f, 21.8f); lineTo(15.8f, 21.8f) }
     } }
+    val edit by lazy { glyph("edit") { line(1.7f) {
+        moveTo(12.6f, 4f); lineTo(5.6f, 4f); quadTo(3f, 4f, 3f, 6.6f); lineTo(3f, 18.4f); quadTo(3f, 21f, 5.6f, 21f)
+        lineTo(17.4f, 21f); quadTo(20f, 21f, 20f, 18.4f); lineTo(20f, 11.4f)
+        moveTo(10.2f, 13.8f); lineTo(20.6f, 3.4f)
+    } } }
+    val account by lazy { glyph("account") { line(1.5f) {
+        disc(12f, 12f, 9.9f); disc(12f, 9.3f, 3.4f)
+        moveTo(5.6f, 19.3f); curveTo(6.6f, 16.4f, 8.9f, 15f, 12f, 15f); curveTo(15.1f, 15f, 17.4f, 16.4f, 18.4f, 19.3f)
+    } } }
+    val clock by lazy { glyph("clock") { line(1.5f) {
+        disc(12f, 12f, 9.9f); moveTo(12f, 6.4f); lineTo(12f, 12.4f); lineTo(15.9f, 14.6f)
+    } } }
+    val keys by lazy { glyph("keys") { solid {
+        for (y in listOf(4.2f, 12f, 19.8f)) for (x in listOf(4.2f, 12f, 19.8f)) disc(x, y, 2.3f)
+    } } }
+    /** Arrow of a call. Outgoing points up and away, incoming is the same arrow turned around. */
+    val outgoing by lazy { glyph("outgoing") { line(2f) {
+        moveTo(6f, 18f); lineTo(18f, 6f); moveTo(9f, 6f); lineTo(18f, 6f); lineTo(18f, 15f)
+    } } }
+    val incoming by lazy { glyph("incoming") { line(2f) {
+        moveTo(18f, 6f); lineTo(6f, 18f); moveTo(6f, 9f); lineTo(6f, 18f); lineTo(15f, 18f)
+    } } }
     val dots by lazy { glyph("dots") { solid { disc(4f, 12f, 2.3f); disc(12f, 12f, 2.3f); disc(20f, 12f, 2.3f) } } }
     val conversation by lazy { glyph("conversation") {
         line(1.7f) { moveTo(2.4f, 21.6f); lineTo(3.8f, 16.7f); curveTo(2.7f, 14.9f, 2.2f, 13.2f, 2.3f, 11.4f)
@@ -119,15 +117,11 @@ object Glyphs {
     val person by lazy { glyph("person") { line {
         disc(12f, 7.8f, 4.4f); moveTo(4f, 21f); curveTo(4f, 16.6f, 7.2f, 14.6f, 12f, 14.6f); curveTo(16.8f, 14.6f, 20f, 16.6f, 20f, 21f); close()
     } } }
-    val pencil by lazy { glyph("pencil") { line {
-        moveTo(4f, 20f); lineTo(4.8f, 16f); lineTo(16.2f, 4.6f); quadTo(17.4f, 3.4f, 18.6f, 4.6f); lineTo(19.4f, 5.4f)
-        quadTo(20.6f, 6.6f, 19.4f, 7.8f); lineTo(8f, 19.2f); close()
-    } } }
 }
 
 fun Action.glyph() = when (this) {
     Action.Chat -> Glyphs.conversation
-    Action.Call -> Glyphs.phone
+    Action.Call -> Glyphs.receiver
     Action.Sms -> Glyphs.bubble
     Action.Details -> Glyphs.person
     else -> Glyphs.dots

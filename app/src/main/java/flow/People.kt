@@ -11,23 +11,13 @@ import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.*
-import androidx.compose.foundation.text.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
-import androidx.compose.ui.focus.*
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,13 +26,11 @@ import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 
 @Composable
@@ -53,26 +41,15 @@ fun Circle.titleText() = when (title) {
     else -> title
 }
 
-/** Group markers follow the reference. Groups the user creates have no icon. */
-private val Circle.icon get() = when (title) {
-    "@family" -> Glyphs.peopleFull
-    "@work" -> Glyphs.briefcase
-    "@friends" -> Glyphs.heart
-    else -> null
-}
-
 private const val FACE_PX = 400
 
 @Composable
 fun Avatar(p: Person, modifier: Modifier = Modifier) {
-    val look = LocalLook.current
-    BoxWithConstraints(modifier.aspectRatio(1f).clip(CircleShape).background(Brush.verticalGradient(
-        if (look.dark) listOf(Color(0xff54452f), Color(0xff382d1e)) else listOf(Color(0xfff6ebdb), Color(0xffe2c9a4)))),
-        contentAlignment = Alignment.Center) {
+    val (ground, ink) = LocalLook.current.ground(p.name)
+    BoxWithConstraints(modifier.aspectRatio(1f).clip(CircleShape).background(ground), contentAlignment = Alignment.Center) {
         val letter = with(LocalDensity.current) { (maxWidth * .34f).toSp() }
         Text(p.name.split(' ').filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1) }.uppercase(),
-            Modifier.clearAndSetSemantics {}, color = if (look.dark) Color(0xfff0d6a8) else Color(0xff6d4819),
-            fontSize = letter, lineHeight = letter * 1.3f, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            Modifier.clearAndSetSemantics {}, color = ink, fontSize = letter, lineHeight = letter * 1.3f, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
         p.photo?.let { uri ->
             val context = LocalContext.current
             val request = remember(uri, p.revision) {
@@ -86,18 +63,7 @@ fun Avatar(p: Person, modifier: Modifier = Modifier) {
     }
 }
 
-/** Avatar in its champagne ring. [live] from 0 to 1 marks a long press, or with [halo] the picture being arranged. */
-@Composable
-fun Portrait(p: Person, modifier: Modifier = Modifier, ring: Dp = 2.6.dp, live: Float = 0f, halo: Boolean = false) {
-    val look = LocalLook.current
-    Box(modifier.aspectRatio(1f).drawBehind {
-        if (halo && live > 0f) drawCircle(Brush.radialGradient(.76f to Color(0xfff3c877).copy(alpha = .7f * live), 1f to Color.Transparent,
-            radius = size.width * .65f), size.width * .65f)
-    }.soft(7.dp, CircleShape, look).background(Gold.ring, CircleShape)
-        .background((if (halo) Gold.ringLive else Gold.ringHeld).copy(alpha = live.coerceIn(0f, 1f)), CircleShape)
-        .padding(ring + 1.2.dp * live)) { Avatar(p, Modifier.fillMaxSize()) }
-}
-
+/** Favorites and contacts, with search, adding, arranging and a person's sheets. */
 @Composable
 fun People(model: Model, page: Page, options: Options, send: (Action, Person?, String?) -> Unit) {
     if (page == Page.Settings) return
@@ -113,202 +79,117 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     var adding by rememberSaveable { mutableStateOf(false) }
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
     var query by rememberSaveable { mutableStateOf("") }
-    var group by rememberSaveable { mutableLongStateOf(0L) }
+    val group by model.group.collectAsStateWithLifecycle()
     val editing by model.arranging.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf<String?>(null) }
     BackHandler(editing && page == Page.Favorites) { model.arranging.value = false }
     LaunchedEffect(groups, loaded, editing) {
-        if (editing || groups.none { it.id == group }) group = 0
+        if (groups.isNotEmpty() && groups.none { it.id == group }) model.group.value = 0
         if (editing) query = ""
         if (loaded?.isEmpty() == true) model.arranging.value = false
     }
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
-    val grid = page == Page.Favorites && !adding
+    // Typing on the favorites page looks through everyone, so the grid gives way to the list.
+    val grid = page == Page.Favorites && !adding && query.isBlank()
     val people = state.people
     val byKey = remember(people) { people.associateBy { it.key } }
     val saved = remember(stars) { stars.associateBy { it.key } }
-    val found by key(grid, people, stars, group, members, query) { produceState<List<Person>?>(null, people, stars, members, group, grid, query) {
+    val found by key(grid) { produceState<List<Person>?>(null, people, stars, members, group, query) {
         val q = clean(query)
         val selected = group
         val favorites = stars
         val links = members
         if (q.isNotEmpty()) delay(150)
         value = withContext(Dispatchers.Default) {
-            val keys = links.filter { it.groupId == selected }.map { it.key }.toSet()
-            val base = if (grid) favorites.filter { selected == 0L || it.key in keys }.mapNotNull { byKey[it.key] } else people
-            if (q.isEmpty()) base else base.filter { it.matchesClean(q) }
+            if (grid) {
+                val keys = links.filter { it.groupId == selected }.map { it.key }.toSet()
+                favorites.filter { selected == 0L || it.key in keys }.mapNotNull { byKey[it.key] }
+            } else if (q.isEmpty()) people else people.filter { it.matchesClean(q) }
         }
-    }
-    }
+    } }
     val filtered = found.orEmpty()
-    fun finish() { picked = emptyList(); adding = false; query = ""; group = 0 }
+    fun finish() { picked = emptyList(); adding = false; query = "" }
+    BackHandler(query.isNotEmpty() && !adding) { query = "" }
     BackHandler(adding) { finish() }
-    var searching by rememberSaveable { mutableStateOf(false) }
-    val field = searching || adding
-    BackHandler(searching && !adding) { searching = false; query = "" }
     Column(Modifier.fillMaxSize().singleTouch(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (page == Page.Keypad) {
             Keypad(people, { detail = it.key }) { send(Action.Call, null, it) }
             return@Column
         }
         val ready = !state.denied && !state.error
-        Header(leading = {
-            if (grid && !editing && !field && ready) GlyphButton(Glyphs.plus, stringResource(R.string.add)) { adding = true; query = "" }
-        }, trailing = {
-            when {
-                adding -> TextButton({
-                    val keys = picked
-                    scope.launch { db.add(keys) }
-                    finish()
-                }) { Text(stringResource(R.string.done) + " (${picked.size})") }
-                editing && grid -> TextButton({ model.arranging.value = false }) { Text(stringResource(R.string.done)) }
-                searching -> GlyphButton(Glyphs.close, stringResource(R.string.close_search)) { searching = false; query = "" }
-                ready -> GlyphButton(Glyphs.search, stringResource(R.string.search)) { searching = true }
+        val arranging = editing && page == Page.Favorites
+        val low = LocalConfiguration.current.screenHeightDp < 480
+        Spacer(Modifier.height(if (low) 4.dp else 12.dp))
+        if (arranging) Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill(group == 0L, stringResource(R.string.all)) { model.group.value = 0 }
+            groups.forEach { g -> Pill(group == g.id, g.titleText()) { model.group.value = g.id } }
+        } else if (ready) SearchBar(query, Modifier.padding(horizontal = 20.dp), adding) { query = it }
+        if (!low || arranging || adding) {
+            Spacer(Modifier.height(if (low) 0.dp else 8.dp))
+            TitleRow(stringResource(when { adding -> R.string.add; arranging -> R.string.arrange; page == Page.Contacts || !grid -> R.string.contacts; else -> R.string.favorites })
+                .let { base -> if (grid && !arranging) groups.find { it.id == group }?.titleText() ?: base else base }) {
+                when {
+                    adding -> TextAction(stringResource(R.string.done) + " (${picked.size})", strong = true) {
+                        val keys = picked
+                        scope.launch { db.add(keys) }
+                        finish()
+                    }
+                    arranging -> {
+                        TextAction(stringResource(R.string.add_short), Glyphs.plus) { model.arranging.value = false; adding = true; query = "" }
+                        TextAction(stringResource(R.string.done), strong = true) { model.arranging.value = false }
+                    }
+                    grid && ready && stars.isNotEmpty() -> TextAction(stringResource(R.string.edit), Glyphs.edit) { model.arranging.value = true }
+                }
             }
-        }) {
-            when {
-                field && ready -> SearchField(query, Modifier.fillMaxWidth()
-                    .padding(start = 6.dp, end = if (adding) 96.dp else 52.dp), searching && !adding) { query = it }
-                editing && grid -> Title(stringResource(R.string.arrange))
-                grid -> Logo()
-                else -> Title(stringResource(R.string.contacts))
-            }
+            Spacer(Modifier.height(if (low) 0.dp else 8.dp))
         }
         if (state.busy || loaded == null || (state.partial && !grid && !state.error)) {
-            CircularProgressIndicator(Modifier.padding(top = 48.dp)); return@Column
+            CircularProgressIndicator(Modifier.padding(top = 48.dp), strokeWidth = 3.dp); return@Column
         }
         if (!ready) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-                Emblem(Glyphs.people)
-                Text(stringResource(if (state.denied) R.string.why else R.string.error), textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyLarge)
-                GoldButton(stringResource(if (state.denied) R.string.allow else R.string.retry)) {
-                    if (state.denied) permission.launch(Manifest.permission.READ_CONTACTS) else model.refresh()
-                }
-                TextButton({ context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    "package:${context.packageName}".toUri())) }) { Text(stringResource(R.string.settings)) }
+            Notice(Glyphs.account, stringResource(if (state.denied) R.string.why else R.string.error),
+                stringResource(if (state.denied) R.string.allow else R.string.retry), true) {
+                if (state.denied) permission.launch(Manifest.permission.READ_CONTACTS) else model.refresh()
             }
             return@Column
         }
         if (grid) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth).padding(start = 14.dp, end = 14.dp, top = 4.dp).selectableGroup(),
-                    horizontalArrangement = if (maxWidth < 520.dp) Arrangement.SpaceBetween else Arrangement.Start) {
-                    Pill(group == 0L, stringResource(R.string.all), modifier = Modifier.widthIn(min = 74.dp)) { group = 0 }
-                    groups.forEach { g ->
-                        Pill(group == g.id, g.titleText(), g.icon, if (g.title == "@friends") Gold.deep else LocalLook.current.ink,
-                            Modifier.padding(start = 8.dp)) { group = g.id }
-                    }
-                }
-            }
-            if (stars.isEmpty()) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 36.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Emblem(Glyphs.starFull)
-                    Text(stringResource(R.string.welcome), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                    GoldButton(stringResource(R.string.add)) { adding = true }
-                }
-            } else BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                // The setting describes a phone held upright. Wide windows add columns instead of blowing pictures up.
-                val columns = maxOf(minOf(options.columns, ((maxWidth.value + 8) / 56).toInt().coerceAtLeast(1)), (maxWidth / 136.dp).toInt())
-                val cell = maxWidth / columns
-                val face = minOf(cell * listOf(.64f, .765f, .88f)[options.size], listOf(96, 124, 148)[options.size].dp, maxOf(maxHeight * .62f, 48.dp))
-                val gridState = rememberLazyGridState()
-                // Three rows breathe on tall phones, as they fill the page in the reference.
-                val line = minOf(face, cell - 8.dp) + 7.dp + with(LocalDensity.current) { listOf(20, 24, 28)[options.font].sp.toDp() }
-                val gap = if (columns == 3) ((maxHeight - 74.dp) / 3 - line).coerceIn(20.dp, 34.dp) else 16.dp
-                var dragging by remember { mutableStateOf<String?>(null) }
-                var delta by remember { mutableStateOf(Offset.Zero) }
-                fun reorder(from: String, to: String?) {
-                    val keys = stars.map { it.key }.toMutableList()
-                    val index = keys.indexOf(to)
-                    if (index < 0 || !keys.remove(from)) return
-                    keys.add(index, from)
-                    scope.launch { db.reorder(keys) }
-                }
-                val earlier = stringResource(R.string.earlier)
-                val later = stringResource(R.string.later)
-                LazyVerticalGrid(GridCells.Fixed(columns), state = gridState, contentPadding = PaddingValues(top = 32.dp, bottom = 40.dp),
-                    verticalArrangement = Arrangement.spacedBy(gap)) {
-                    itemsIndexed(filtered, key = { _, p -> p.key }) { index, p ->
-                        val drag = if (dragging == p.key) delta else Offset.Zero
-                        Column(Modifier.zIndex(if (dragging == p.key) 1f else 0f)
-                            .offset { IntOffset(drag.x.roundToInt(), drag.y.roundToInt()) }.padding(horizontal = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            val avatar = Modifier.size(minOf(face, cell - 8.dp))
-                            if (editing) {
-                                Portrait(p, avatar.semantics {
-                                    contentDescription = p.name
-                                    customActions = listOf(CustomAccessibilityAction(earlier) {
-                                        reorder(p.key, filtered.getOrNull(index-1)?.key); true
-                                    }, CustomAccessibilityAction(later) {
-                                        reorder(p.key, filtered.getOrNull(index+1)?.key); true
-                                    })
-                                }.pointerInput(p.key, filtered) {
-                                    detectDragGestures(onDragStart = { dragging = p.key; delta = Offset.Zero },
-                                        onDragCancel = { dragging = null }, onDragEnd = {
-                                            val visible = gridState.layoutInfo.visibleItemsInfo
-                                            visible.find { it.key == p.key }?.let { item ->
-                                                val x = item.offset.x + item.size.width / 2 + delta.x
-                                                val y = item.offset.y + item.size.height / 2 + delta.y
-                                                val target = visible.find { x >= it.offset.x && x < it.offset.x + it.size.width &&
-                                                    y >= it.offset.y && y < it.offset.y + it.size.height }
-                                                reorder(p.key, target?.key as? String)
-                                            }
-                                            dragging = null
-                                        }) { change, distance -> change.consume(); delta += distance }
-                                }, live = if (dragging == p.key) 1f else 0f, halo = true)
-                                Text(p.name, Modifier.padding(top = 7.dp), fontSize = listOf(15, 18, 21)[options.font].sp,
-                                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Row {
-                                    IconButton({ reorder(p.key, filtered.getOrNull(index-1)?.key) }, enabled = index > 0) {
-                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, earlier)
-                                    }
-                                    if (columns <= 3) IconButton({ reorder(p.key, filtered.getOrNull(index+1)?.key) }, enabled = index < filtered.lastIndex) {
-                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, later)
-                                    }
-                                }
-                            } else Tile(p, options, avatar) { action ->
-                                when (action) {
-                                    Action.None -> Unit
-                                    Action.Menu -> menu = p.key
-                                    Action.Details -> detail = p.key
-                                    else -> send(action, p, null)
-                                }
-                            }
-                        }
-                    }
+            if (stars.isEmpty()) Notice(Glyphs.star, stringResource(R.string.welcome), stringResource(R.string.add)) { adding = true }
+            else FavoritesGrid(filtered, options, arranging, Modifier.weight(1f), { keys -> scope.launch { db.reorder(keys) } }) { action, p ->
+                when (action) {
+                    Action.None -> Unit
+                    Action.Menu -> menu = p.key
+                    Action.Details -> detail = p.key
+                    else -> send(action, p, null)
                 }
             }
         } else Row(Modifier.weight(1f)) {
             val list = rememberLazyListState()
-            val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-            LazyColumn(Modifier.weight(1f).padding(start = 12.dp).clip(sheet)
-                .background(Brush.verticalGradient(0f to LocalLook.current.card, .8f to LocalLook.current.card.copy(alpha = .75f), 1f to Color.Transparent)),
-                list, PaddingValues(top = 4.dp, bottom = 34.dp)) {
+            LazyColumn(Modifier.weight(1f).fadesUnder(), list, PaddingValues(start = 12.dp, top = 6.dp, bottom = LocalBottom.current)) {
                 itemsIndexed(filtered, key = { _, item -> item.key }) { i, p ->
                     val star = p.key in saved
                     fun toggle() {
                         if (star) return
                         picked = if (p.key in picked) picked - p.key else picked + p.key
                     }
-                    ContactRow(p, last = i == filtered.lastIndex, active = detail == p.key, open = { if (adding) toggle() else detail = p.key }) { lit ->
+                    ListRow(p.name, last = i == filtered.lastIndex, active = detail == p.key, open = { if (adding) toggle() else detail = p.key }, face = { Avatar(p) }) {
                         if (adding) Checkbox(star || p.key in picked, if (star) null else { _ -> toggle() })
-                        else CallButton(p, lit) { send(Action.Call, p, null) }
+                        else RoundCall(p.name) { send(Action.Call, p, null) }
                     }
                 }
             }
-            if (query.isEmpty()) LetterRail(filtered, Modifier.width(30.dp).fillMaxHeight().padding(top = 8.dp, bottom = 26.dp)) { index ->
+            if (query.isEmpty()) LetterRail(filtered, Modifier.width(30.dp).fillMaxHeight().padding(top = 8.dp, bottom = LocalBottom.current)) { index ->
                 scope.launch { list.scrollToItem(index) }
             } else Spacer(Modifier.width(12.dp))
         }
-        if (found?.isEmpty() == true && (!grid || stars.isNotEmpty())) Text(stringResource(R.string.empty), Modifier.padding(bottom = 60.dp),
+        if (found?.isEmpty() == true && (!grid || stars.isNotEmpty())) Text(stringResource(R.string.empty), Modifier.padding(bottom = LocalBottom.current + 60.dp),
             color = LocalLook.current.muted)
     }
     byKey[menu]?.let { p ->
-        AlertDialog({ menu = null }, title = { PersonTitle(p) }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+        Sheet({ menu = null }) {
+            PersonTitle(p) { menu = null }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
                 Actions { menu = null; send(it, p, null) }
                 Spacer(Modifier.height(12.dp))
                 listOf(R.string.details, R.string.preferred).forEach { label ->
@@ -317,17 +198,18 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 MenuRow(stringResource(R.string.arrange)) { menu = null; model.arranging.value = true }
                 MenuRow(stringResource(R.string.remove)) { menu = null; scope.launch { db.unfavorite(p.key, p.starred) } }
             }
-        }, confirmButton = { TextButton({ menu = null }) { Text(stringResource(R.string.cancel)) } })
+        }
     }
     byKey[detail]?.let { p ->
         val star = saved[p.key]
-        AlertDialog({ detail = null }, title = { PersonTitle(p) }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+        Sheet({ detail = null }) {
+            PersonTitle(p) { detail = null }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
                 Actions { send(it, p, null) }
                 Spacer(Modifier.height(12.dp))
                 if (star != null) Section(stringResource(R.string.preferred))
                 p.lines.forEach { line ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (star != null) RadioButton(star.preferred == line.raw, { scope.launch { db.prefer(p.key, line.raw) } })
                         Column {
                             Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
@@ -346,7 +228,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                         }
                     }
                 }
-                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                HorizontalDivider(Modifier.padding(vertical = 6.dp, horizontal = 10.dp), color = LocalLook.current.line)
                 MenuRow(stringResource(if (star == null) R.string.add else R.string.remove)) {
                     scope.launch { if (star == null) db.add(listOf(p.key)) else db.unfavorite(p.key, p.starred) }
                 }
@@ -355,96 +237,115 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                         android.widget.Toast.makeText(context, R.string.unavailable, android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
-        }, confirmButton = { TextButton({ detail = null }) { Text(stringResource(R.string.done)) } })
+        }
+    }
+}
+
+/** Rows dissolve into the page where they pass under the title. */
+@Composable
+fun Modifier.fadesUnder(): Modifier {
+    val canvas = LocalLook.current.canvas
+    return drawWithContent {
+        drawContent()
+        drawRect(Brush.verticalGradient(listOf(canvas, canvas.copy(alpha = 0f)), 0f, 16.dp.toPx()), size = size.copy(height = 16.dp.toPx()))
+    }
+}
+
+/** Centered explanation with one clear step, used for empty pages and permissions. */
+@Composable
+fun ColumnScope.Notice(icon: ImageVector, text: String, button: String, settings: Boolean = false, act: () -> Unit) {
+    val look = LocalLook.current
+    val context = LocalContext.current
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 36.dp).padding(bottom = LocalBottom.current),
+        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(92.dp).background(Brush.radialGradient(listOf(look.mint.copy(alpha = .8f), look.mint.copy(alpha = 0f))), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(60.dp).soft(6.dp, CircleShape, look).background(look.node, CircleShape).border(1.2.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(30.dp), tint = look.star)
+            }
+        }
+        Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
+        MainButton(button, onClick = act)
+        if (settings) TextAction(stringResource(R.string.app_settings)) {
+            context.launchSafe(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
+        }
     }
 }
 
 @Composable
-private fun Emblem(icon: ImageVector) = Box(Modifier.size(96.dp).soft(8.dp, CircleShape, LocalLook.current)
-    .background(Gold.fill, CircleShape), contentAlignment = Alignment.Center) {
-    Icon(icon, null, Modifier.size(44.dp), tint = Color.White)
+private fun PersonTitle(p: Person, close: () -> Unit) = Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    Box(Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(48.dp).tappable(stringResource(R.string.close), onClick = close), contentAlignment = Alignment.Center) {
+        Icon(Glyphs.close, null, Modifier.size(19.dp), tint = LocalLook.current.muted)
+    }
+    Column(Modifier.align(Alignment.Center).padding(top = 18.dp, start = 48.dp, end = 48.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Avatar(p, Modifier.size(88.dp))
+        Text(p.name, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
-private fun PersonTitle(p: Person) = Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-    Portrait(p, Modifier.size(96.dp))
-    Text(p.name, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-}
-
-@Composable
-fun Section(text: String) = Text(text, Modifier.padding(top = 10.dp, bottom = 2.dp).semantics { heading() },
+fun Section(text: String) = Text(text, Modifier.padding(top = 10.dp, bottom = 2.dp, start = 10.dp).semantics { heading() },
     style = MaterialTheme.typography.titleSmall, color = LocalLook.current.accent)
 
 @Composable
-fun MenuRow(text: String, onClick: () -> Unit) = Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
-    .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
-    Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+fun MenuRow(text: String, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val look = LocalLook.current
+    val fill by animateColorAsState(if (pressed) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(fill, RoundedCornerShape(14.dp))
+        .clickable(source, null, role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+    }
 }
 
-/** The three direct actions in the colors they have in the drag overlay. */
+/** The three direct actions in the colors they have in the ring. */
 @Composable
 private fun Actions(send: (Action) -> Unit) {
+    val look = LocalLook.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         listOf(Action.Call, Action.Chat, Action.Sms).forEach { a ->
-            val hue = a.hue()
-            Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { send(a) }.padding(6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(54.dp).background(Brush.verticalGradient(listOf(hue.top, hue.low)), CircleShape)
-                    .border(1.2.dp, hue.rim, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(a.glyph(), null, Modifier.size(24.dp), tint = Color.White)
+            val tone = look.tone(a)
+            Column(Modifier.widthIn(min = 72.dp).tappable { send(a) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(52.dp).soft(4.dp, CircleShape, look).background(tone.pale, CircleShape).border(1.2.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(a.glyph(), null, Modifier.size(24.dp), tint = tone.ink)
                 }
-                Text(stringResource(a.label), Modifier.padding(top = 5.dp), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(a.label), Modifier.padding(top = 6.dp), fontSize = 14.sp, color = look.soft)
             }
         }
     }
 }
 
+/** One line of a list: a round face, a name, an optional second line and something to press at the end. */
 @Composable
-private fun SearchField(query: String, modifier: Modifier, focus: Boolean, change: (String) -> Unit) {
-    val look = LocalLook.current
-    val request = remember { FocusRequester() }
-    LaunchedEffect(focus) { if (focus) runCatching { request.requestFocus() } }
-    BasicTextField(query, change, modifier.focusRequester(request), singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = look.ink), cursorBrush = SolidColor(look.accent),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)) { inner ->
-        Row(Modifier.heightIn(min = 48.dp).soft(4.dp, CircleShape, look).background(look.chip, CircleShape).padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Icon(Glyphs.search, null, Modifier.size(19.dp), tint = look.muted)
-            Box(Modifier.weight(1f).padding(start = 10.dp)) {
-                if (query.isEmpty()) Text(stringResource(R.string.search), color = look.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                inner()
-            }
-        }
-    }
-}
-
-@Composable
-private fun ContactRow(p: Person, last: Boolean, active: Boolean, open: () -> Unit, trailing: @Composable (Boolean) -> Unit) {
+fun ListRow(title: String, last: Boolean, active: Boolean = false, open: (() -> Unit)?, face: @Composable () -> Unit,
+            tint: Color = LocalLook.current.ink, below: (@Composable () -> Unit)? = null, trailing: @Composable () -> Unit) {
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val lit = pressed || active
-    val tint by animateColorAsState(if (lit) look.selected else look.selected.copy(alpha = 0f), label = "row")
+    val fill by animateColorAsState(if (pressed || active) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
     Column(Modifier.padding(horizontal = 8.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 69.dp).clip(RoundedCornerShape(16.dp)).background(tint)
-            .clickable(source, null, role = Role.Button, onClick = open).padding(horizontal = 9.dp, vertical = 6.dp),
+        Row(Modifier.fillMaxWidth().heightIn(min = 66.dp).gives(source, .985f).background(fill, RoundedCornerShape(18.dp))
+            .then(if (open == null) Modifier else Modifier.clickable(source, null, role = Role.Button, onClick = open)).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).soft(3.dp, CircleShape, look).background(look.barEdge, CircleShape).padding(1.5.dp)) { Avatar(p) }
-            Text(p.name, Modifier.weight(1f).padding(horizontal = 13.dp), fontSize = 19.sp, lineHeight = 25.sp,
-                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            trailing(lit)
+            Box(Modifier.size(50.dp)) { face() }
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(title, color = tint, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                below?.invoke()
+            }
+            trailing()
         }
-        if (!last) HorizontalDivider(Modifier.padding(horizontal = 8.dp), color = look.line)
+        if (!last) HorizontalDivider(Modifier.padding(start = 72.dp, end = 8.dp), color = look.line)
     }
 }
 
 @Composable
-private fun CallButton(p: Person, lit: Boolean, call: () -> Unit) {
+fun RoundCall(name: String, call: () -> Unit) {
     val look = LocalLook.current
-    val label = stringResource(R.string.call) + " " + p.name
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = call).semantics { contentDescription = label }
-        .padding(2.5.dp).background(if (lit) look.buttonActive else look.button, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(Glyphs.phone, null, Modifier.size(20.dp), tint = look.ink)
+    val tone = look.tone(Action.Call)
+    Box(Modifier.size(48.dp).tappable(stringResource(R.string.call) + " " + name, onClick = call), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).background(tone.pale, CircleShape).border(1.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Glyphs.receiver, null, Modifier.size(19.dp), tint = tone.ink)
+        }
     }
 }
 
@@ -491,7 +392,7 @@ private fun LetterRail(people: List<Person>, modifier: Modifier, jump: (Int) -> 
             rail.forEachIndexed { i, c ->
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (i % skip == 0 || c == '#') Text(c.toString(), Modifier.wrapContentHeight(unbounded = true), fontSize = text * (if (skip == 2) 1.6f else 1f),
-                        fontWeight = FontWeight.Medium, color = if (c in targets) look.ink else look.muted.copy(alpha = .75f), maxLines = 1)
+                        fontWeight = FontWeight.Medium, color = if (c in targets) look.ink else look.muted.copy(alpha = .6f), maxLines = 1)
                 }
             }
         }

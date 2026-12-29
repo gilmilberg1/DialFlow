@@ -14,7 +14,7 @@ class ShellTest {
         assertEquals(keys("values"), keys("values-iw"))
     }
     @Test fun favoritesFirst() {
-        assertEquals(listOf(Page.Favorites, Page.Contacts, Page.Keypad, Page.Settings), tabs)
-        assertEquals(4, Page.entries.map { it.label }.distinct().size)
+        assertEquals(listOf(Page.Contacts, Page.Calls, Page.Favorites, Page.Keypad, Page.Settings), tabs)
+        assertEquals(5, Page.entries.map { it.label }.distinct().size)
     }
 }

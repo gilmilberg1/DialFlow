@@ -2,7 +2,6 @@ package flow
 
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.*
@@ -10,72 +9,67 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.*
 
 /**
- * Design tokens measured from docs/design/DialFlow_REFERENCE.png and GESTURE_REFERENCE.png.
- * Screens never hardcode a color. See DESIGN_SYSTEM.md for the sampling points.
+ * Design tokens sampled from the four images in docs/design/concept. Screens never hardcode a color.
+ * The dark theme is ours, the concept does not draw one.
  */
 @Immutable
 data class Look(
     val dark: Boolean,
-    val canvasTop: Color, val canvasLow: Color,
-    val card: Color, val chip: Color, val selected: Color, val button: Color, val buttonActive: Color,
-    val bar: Color, val barLow: Color, val barEdge: Color,
-    val line: Color, val wave: Color, val waveLight: Color,
-    val ink: Color, val muted: Color, val accent: Color, val shadow: Color
+    val canvas: Color, val field: Color, val card: Color, val line: Color,
+    val ink: Color, val soft: Color, val muted: Color,
+    val accent: Color, val star: Color, val mint: Color, val pressed: Color,
+    /** Frosted bottom bar: its surface, the slice behind the raised node, the hairline, and its round nodes. */
+    val bar: Color, val behind: Color, val edge: Color, val node: Color,
+    /** Orbital ring: the warm disc, the white lines and the dashed place the picture left. */
+    val disc: Color, val orbit: Color, val dash: Color,
+    val shadow: Color, val missed: Color
 )
 
-val Cream = Look(
+val Day = Look(
     dark = false,
-    canvasTop = Color(0xfff9f2ea), canvasLow = Color(0xfff4eae0),
-    card = Color(0xfffbf5ee), chip = Color(0xfffdf9f4), selected = Color(0xfff3e7d9),
-    button = Color(0xfff1e7dd), buttonActive = Color(0xffead4b6),
-    bar = Color(0xfff8f0e8), barLow = Color(0xfff1e7dd), barEdge = Color(0xfffffdfa),
-    line = Color(0xffe9ddd0), wave = Color(0xffe6d0b2), waveLight = Color(0xfffdf8f1),
-    ink = Color(0xff181411), muted = Color(0xff6a5e54), accent = Color(0xff80521a), shadow = Color(0xff8d6a42)
+    canvas = Color(0xfff5f4ef), field = Color(0xffebeae5), card = Color(0xfffcfcfa), line = Color(0xffe7e5de),
+    ink = Color(0xff0f1214), soft = Color(0xff3f4746), muted = Color(0xff65655f),
+    accent = Color(0xff1f7a4d), star = Color(0xff2f9a63), mint = Color(0xffa9dfcb), pressed = Color(0xffe6ece6),
+    bar = Color(0xfff9f9f8), behind = Color(0xffeeeeea), edge = Color.White, node = Color(0xfff4f1ee),
+    disc = Color(0xffece4d4), orbit = Color.White, dash = Color(0xffc4c5c2),
+    shadow = Color(0xff4a4a40), missed = Color(0xffb93a32)
 )
 
 val Night = Look(
     dark = true,
-    canvasTop = Color(0xff1f1a16), canvasLow = Color(0xff15110e),
-    card = Color(0xff262019), chip = Color(0xff2d261f), selected = Color(0xff3a2f22),
-    button = Color(0xff342c24), buttonActive = Color(0xff57442a),
-    bar = Color(0xff282119), barLow = Color(0xff1d1813), barEdge = Color(0xff43382b),
-    line = Color(0xff3a3128), wave = Color(0xff4a3a25), waveLight = Color(0xff2f2820),
-    ink = Color(0xfff6ede3), muted = Color(0xffbcad9d), accent = Color(0xffe6b86f), shadow = Color.Black
+    canvas = Color(0xff121514), field = Color(0xff202524), card = Color(0xff1b201f), line = Color(0xff2b3230),
+    ink = Color(0xfff2f5f3), soft = Color(0xffc7cfcb), muted = Color(0xff9ba5a1),
+    accent = Color(0xff74d9a3), star = Color(0xff74d9a3), mint = Color(0xff2f7d60), pressed = Color(0xff28302d),
+    bar = Color(0xff1d2221), behind = Color(0xff181c1b), edge = Color(0xff3b4442), node = Color(0xff2a302e),
+    disc = Color(0xff2b2b25), orbit = Color(0xffaab5b0), dash = Color(0xff4c5552),
+    shadow = Color.Black, missed = Color(0xffff8d84)
 )
 
-val LocalLook = staticCompositionLocalOf { Cream }
+val LocalLook = staticCompositionLocalOf { Day }
 
-/** Champagne gold shared by both themes. Kept flatter than the mockup, as the brief asks. */
-object Gold {
-    val light = Color(0xffdba95d)
-    val mid = Color(0xffb88541)
-    val deep = Color(0xff9e6e31)
-    val fill = Brush.verticalGradient(listOf(Color(0xffd6a255), mid, deep))
-    val ring = Brush.linearGradient(
-        listOf(Color(0xfff2d597), Color(0xffd09a4c), Color(0xffeac27c), Color(0xffb57f3a)),
-        Offset.Zero, Offset.Infinite
-    )
-    val ringLive = Color(0xfffff1d2)
-    val ringHeld = Color(0xff8a5a1e)
-}
-
-/** Fill and rim of the round action buttons in the dialogs. */
+/** Every color one action needs: its pastel pill, its solid target and its label at the moment of release. */
 @Immutable
-data class Hue(val top: Color, val low: Color, val rim: Color)
+data class Tone(val pale: Color, val ink: Color, val top: Color, val low: Color, val glow: Color, val tip: Color, val tipInk: Color)
 
-fun Action.hue() = when (this) {
-    Action.Chat -> Hue(Color(0xff3b9450), Color(0xff0f4a20), Color(0xff6ccf7c))
-    Action.Call -> Hue(Color(0xff5c8a3a), Color(0xff1b3a15), Color(0xff83b856))
-    Action.Sms -> Hue(Color(0xff66548a), Color(0xff2a2147), Color(0xff9a7dc6))
-    else -> Hue(Color(0xffb27c3c), Color(0xff553619), Color(0xffdca35c))
-}
+private val dayTones = mapOf(
+    Action.Chat to Tone(Color(0xffe6f6e9), Color(0xff2f8f56), Color(0xff6fe68c), Color(0xff23bf57), Color(0xff7ce8a0), Color(0xfff1fdf5), Color(0xff14432b)),
+    Action.Call to Tone(Color(0xffe7eef8), Color(0xff2f5f94), Color(0xff7fb6f2), Color(0xff3478c8), Color(0xff9cc6f5), Color(0xfff1f7fe), Color(0xff173a61)),
+    Action.Sms to Tone(Color(0xfff3e9f6), Color(0xff784b95), Color(0xffc79ae2), Color(0xff8d56b2), Color(0xffd6b1ec), Color(0xfffaf3fd), Color(0xff45255c)),
+    Action.Menu to Tone(Color(0xfff1f1ee), Color(0xff555b5e), Color(0xffa9b1b5), Color(0xff6b757b), Color(0xffc3cacc), Color(0xfff8f9f8), Color(0xff2f3639))
+)
+private val nightTones = mapOf(
+    Action.Chat to Tone(Color(0xff1f3a2a), Color(0xff7fe3a4), Color(0xff4fd67a), Color(0xff1d9f4a), Color(0xff2f9a59), Color(0xff1e3528), Color(0xffd3f7e0)),
+    Action.Call to Tone(Color(0xff1e3148), Color(0xff9cc6f5), Color(0xff5d9be0), Color(0xff2a66ad), Color(0xff336fae), Color(0xff1d2e43), Color(0xffd6e8fc)),
+    Action.Sms to Tone(Color(0xff35243f), Color(0xffd6b1ec), Color(0xffb07fd0), Color(0xff784399), Color(0xff80509d), Color(0xff30213a), Color(0xfff0dffa)),
+    Action.Menu to Tone(Color(0xff2b302f), Color(0xffc9d1cd), Color(0xff8b9599), Color(0xff586166), Color(0xff626c70), Color(0xff2a2f2e), Color(0xffe8edea))
+)
 
-/** Flat pill colors of the drag. White text on each keeps a 4.5:1 contrast. */
-fun Action.solid() = when (this) {
-    Action.Chat -> Color(0xff24803f)
-    Action.Call -> Color(0xff44702a)
-    Action.Sms -> Color(0xff5b4a86)
-    else -> Color(0xff8a5a1e)
+fun Look.tone(action: Action) = (if (dark) nightTones else dayTones).run { get(action) ?: getValue(Action.Menu) }
+
+/** Soft grounds for people without a photo, in the four hues of the ring. */
+fun Look.ground(name: String): Pair<Color, Color> {
+    val t = tone(listOf(Action.Chat, Action.Call, Action.Sms, Action.Menu)[name.hashCode().mod(4)])
+    return (if (dark) t.pale else lerp(t.pale, t.glow, .22f)) to t.ink
 }
 
 private val family = FontFamily(
@@ -87,31 +81,32 @@ private val type = Typography().run {
     fun TextStyle.ours(weight: FontWeight? = null) = copy(fontFamily = family, fontWeight = weight ?: fontWeight,
         letterSpacing = 0.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     copy(
-        headlineMedium = headlineMedium.ours(FontWeight.Bold).copy(fontSize = 24.sp, lineHeight = 30.sp),
-        headlineSmall = headlineSmall.ours(FontWeight.SemiBold),
-        titleLarge = titleLarge.ours(FontWeight.Bold), titleMedium = titleMedium.ours(FontWeight.SemiBold),
+        headlineMedium = headlineMedium.ours(FontWeight.Medium).copy(fontSize = 26.sp, lineHeight = 34.sp),
+        headlineSmall = headlineSmall.ours(FontWeight.Medium),
+        titleLarge = titleLarge.ours(FontWeight.SemiBold), titleMedium = titleMedium.ours(FontWeight.Medium),
         titleSmall = titleSmall.ours(FontWeight.SemiBold),
         bodyLarge = bodyLarge.ours(), bodyMedium = bodyMedium.ours(), bodySmall = bodySmall.ours(),
-        labelLarge = labelLarge.ours(FontWeight.SemiBold), labelMedium = labelMedium.ours(FontWeight.Medium),
+        labelLarge = labelLarge.ours(FontWeight.Medium), labelMedium = labelMedium.ours(FontWeight.Medium),
         labelSmall = labelSmall.ours(FontWeight.Medium)
     )
 }
 
 @Composable
 fun FlowTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val look = if (dark) Night else Cream
+    val look = if (dark) Night else Day
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val colors = base.copy(
-        primary = look.accent, onPrimary = if (dark) Color(0xff33220b) else Color.White,
-        primaryContainer = look.buttonActive, onPrimaryContainer = look.ink,
-        secondary = look.accent, secondaryContainer = look.selected, onSecondaryContainer = look.ink,
-        background = look.canvasTop, onBackground = look.ink, surface = look.canvasTop, onSurface = look.ink,
-        surfaceVariant = look.button, onSurfaceVariant = look.muted, surfaceTint = Color.Transparent,
+        primary = look.accent, onPrimary = if (dark) Color(0xff06301b) else Color.White,
+        primaryContainer = look.mint, onPrimaryContainer = look.ink,
+        secondary = look.accent, secondaryContainer = look.pressed, onSecondaryContainer = look.ink,
+        background = look.canvas, onBackground = look.ink, surface = look.canvas, onSurface = look.ink,
+        surfaceVariant = look.field, onSurfaceVariant = look.muted, surfaceTint = Color.Transparent,
         surfaceContainerLowest = look.card, surfaceContainerLow = look.card, surfaceContainer = look.card,
-        surfaceContainerHigh = look.card, surfaceContainerHighest = look.button,
+        surfaceContainerHigh = look.card, surfaceContainerHighest = look.field,
         outline = look.muted, outlineVariant = look.line
     )
     MaterialTheme(colorScheme = colors, typography = type) {
-        CompositionLocalProvider(LocalLook provides look, LocalContentColor provides look.ink, content = content)
+        CompositionLocalProvider(LocalLook provides look, LocalContentColor provides look.ink,
+            LocalTextStyle provides type.bodyLarge, content = content)
     }
 }

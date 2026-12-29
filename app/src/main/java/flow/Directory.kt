@@ -59,7 +59,7 @@ class DeviceDirectory(private val context: Context) : Directory {
 data class AddressState(val people: List<Person> = emptyList(), val denied: Boolean = false,
                         val partial: Boolean = false, val busy: Boolean = false, val error: Boolean = false)
 
-class Model(app: Application, val directory: Directory, val db: Library) : AndroidViewModel(app) {
+class Model(app: Application, val directory: Directory, val db: Library, val history: History = DeviceHistory(app)) : AndroidViewModel(app) {
     constructor(app: Application) : this(app, DeviceDirectory(app), book(app).library())
     companion object {
         @Volatile private var instance: Book? = null
@@ -74,6 +74,8 @@ class Model(app: Application, val directory: Directory, val db: Library) : Andro
     val address = MutableStateFlow(AddressState(busy = true))
     /** Explicit reorder mode of the favorites grid. Contact gestures are off while it is on. */
     val arranging = MutableStateFlow(false)
+    /** Group shown on the favorites page, 0 for everyone. Chosen on the arrange screen. */
+    val group = MutableStateFlow(0L)
     private val resolver = app.contentResolver
     private var job: Job? = null
     private var observing = false

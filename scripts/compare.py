@@ -8,9 +8,11 @@ import sys
 from PIL import Image, ImageDraw
 
 root = pathlib.Path(__file__).resolve().parent.parent / "docs/design"
+W, H = 756, 1344
 PANELS = {
-    "favorites": ("DialFlow_REFERENCE.png", (518, 24, 1020, 993), "01-favorites"),
-    "contacts": ("DialFlow_REFERENCE.png", (30, 38, 491, 978), "11-contacts"),
+    "1-orbit": ("concept/1-orbit.jpg", (0, 0, W, H), "02-ring"),
+    "2-drag-bridge": ("concept/2-drag-bridge.jpg", (0, 0, W, H), "03-up-48"),
+    "3-snap": ("concept/3-snap.jpg", (0, 0, W, H), "03-up-100"),
 }
 WIDTH = 540
 
@@ -27,7 +29,7 @@ for name, (source, box, shot) in PANELS.items():
         print("missing", shot)
         continue
     pair = [scaled(Image.open(root / source).crop(box)), scaled(Image.open(path))]
-    sheet = Image.new("RGB", (WIDTH * 2 + 60, max(p.height for p in pair) + 60), "#d8cfc4")
+    sheet = Image.new("RGB", (WIDTH * 2 + 60, max(p.height for p in pair) + 60), "#d9dbd8")
     pen = ImageDraw.Draw(sheet)
     for i, (label, picture) in enumerate(zip(("reference", "app on emulator"), pair)):
         x = 20 + i * (WIDTH + 20)

@@ -103,18 +103,19 @@ class ScreenTest {
                 // Leave the touch slop in one block. The idling test clock would otherwise run into the long press.
                 fun grab(axis: Offset) = tile.performTouchInput { down(center); moveTo(center + axis * 10f, delayMillis = 96) }
                 grab(Offset(0f, -1f))
-                for (d in 12..60 step 2) {
+                for (d in 12..76 step 2) {
                     move(d, false)
                     frame()
-                    if (d in listOf(22,38,56)) {
-                        ui.onNodeWithText(app.getString(R.string.chat)).assertIsDisplayed()
-                        // Only the action the finger is heading for is named.
-                        for (other in listOf(R.string.call, R.string.sms, R.string.menu)) ui.onNodeWithText(app.getString(other)).assertDoesNotExist()
+                    if (d in listOf(22,38,74)) {
+                        // Only the action the finger is heading for is announced.
+                        val said = if (d < 72) R.string.chat else R.string.tip_chat
+                        ui.onNodeWithContentDescription(app.getString(said).replace('\n', ' ')).assertExists()
+                        for (other in listOf(R.string.call, R.string.sms, R.string.menu)) ui.onNodeWithContentDescription(app.getString(other)).assertDoesNotExist()
                         snapshot("up-$d")
                     }
                     check(sent.isEmpty())
                 }
-                for (d in 58 downTo 26 step 2) {
+                for (d in 74 downTo 26 step 2) {
                     move(d, false)
                     frame()
                 }
@@ -122,13 +123,13 @@ class ScreenTest {
                 check(sent.isEmpty())
                 ui.onNodeWithText(names.first()).assertIsDisplayed()
                 grab(Offset(1f, 0f))
-                for (d in 12..60 step 2) {
+                for (d in 12..76 step 2) {
                     move(d, true)
                     frame()
                     check(sent.isEmpty())
                 }
-                ui.onNodeWithText(app.getString(R.string.call)).assertIsDisplayed()
-                snapshot("right-60")
+                ui.onNodeWithContentDescription(app.getString(R.string.tip_call)).assertExists()
+                snapshot("right-76")
                 release()
                 check(sent == listOf(Action.Call))
             }

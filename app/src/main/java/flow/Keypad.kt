@@ -9,8 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.res.stringResource
@@ -42,37 +41,34 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, call: (String) -> Unit)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         val short = maxHeight < 560.dp
-        val key = if (short) 58.dp else 72.dp
+        val key = if (short) 56.dp else 68.dp
         val results: @Composable (Modifier) -> Unit = { mod ->
-            LazyColumn(mod.padding(horizontal = 16.dp)) {
-                items(matches, key = { it.key }) { p ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(16.dp)).clickable { open(p) }.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Portrait(p, Modifier.size(46.dp), ring = 1.6.dp)
-                        Text(p.name, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    }
-                }
+            LazyColumn(mod.padding(horizontal = 12.dp)) {
+                itemsIndexed(matches, key = { _, p -> p.key }) { i, p -> ListRow(p.name, i == matches.lastIndex, open = { open(p) }, face = { Avatar(p) }) {} }
             }
         }
         val pad: @Composable (Modifier) -> Unit = { mod ->
-            Column(mod.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 34.dp),
+            Column(mod.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = LocalBottom.current),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (short) 6.dp else 10.dp)) {
                 Row(Modifier.widthIn(max = 380.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton({
+                    TextAction(stringResource(R.string.paste)) {
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         val text = clipboard?.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
                         if (text.matches(Regex("[+0-9*# ().-]+"))) digits = text.filter { it.isDigit() || it in "+*#" }.take(64)
-                    }) { Text(stringResource(R.string.paste)) }
+                    }
                     Text("\u200e$digits", Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                         style = MaterialTheme.typography.headlineMedium, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    GlyphButton(Glyphs.erase, stringResource(R.string.erase)) { digits = digits.dropLast(1) }
+                    Box(Modifier.size(48.dp).tappable(stringResource(R.string.erase)) { digits = digits.dropLast(1) }, contentAlignment = Alignment.Center) {
+                        Icon(Glyphs.erase, null, Modifier.size(24.dp), tint = look.muted)
+                    }
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     "123456789*0#".chunked(3).forEach { row ->
                         Row(Modifier.widthIn(max = 330.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             row.forEach { c ->
-                                Column(Modifier.size(key).soft(3.dp, CircleShape, look).background(look.chip, CircleShape)
-                                    .border(1.dp, look.barEdge, CircleShape).clip(CircleShape).combinedClickable(
+                                val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                                Column(Modifier.size(key).gives(source, .92f).soft(3.dp, CircleShape, look).background(look.card, CircleShape)
+                                    .border(1.2.dp, look.edge, CircleShape).combinedClickable(source, null,
                                     onLongClick = if (c == '0') ({ if (digits.isEmpty()) digits = "+" }) else null,
                                     onClick = { if (digits.length < 64) digits += c }),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -86,16 +82,17 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, call: (String) -> Unit)
                 }
                 val ready = digits.any(Char::isDigit)
                 val label = stringResource(R.string.call)
-                Box(Modifier.size(key).soft(6.dp, CircleShape, look).background(Gold.fill, CircleShape).clip(CircleShape)
-                    .clickable(enabled = ready, role = Role.Button) { call(digits) }.semantics { contentDescription = label },
-                    contentAlignment = Alignment.Center) {
-                    Icon(Glyphs.phone, null, Modifier.size(28.dp), tint = Color.White.copy(alpha = if (ready) 1f else .6f))
+                val tone = look.tone(Action.Chat)
+                Box(Modifier.size(key).tappable(label, ready) { call(digits) }.soft(6.dp, CircleShape, look)
+                    .background(Brush.verticalGradient(listOf(tone.top, tone.low)), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Glyphs.phone, null, Modifier.size(28.dp), tint = Color.White.copy(alpha = if (ready) 1f else .75f))
                 }
             }
         }
         if (wide) Row { results(Modifier.weight(1f)); pad(Modifier.weight(1f)) }
         else Column {
-            Header { Title(stringResource(R.string.keypad)) }
+            Spacer(Modifier.height(12.dp))
+            TitleRow(stringResource(R.string.keypad))
             results(Modifier.weight(1f))
             pad(Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight - 60.dp))
         }

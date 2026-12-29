@@ -34,9 +34,16 @@ LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true $pkg.test/
 grep -q "^OK (1 test)" "$out/seed.txt"
 sh pm clear $pkg
 
+step "Synthetic call log"
+now=$(($(date +%s) * 1000))
+call() { sh content insert --uri content://call_log/calls --bind number:s:"$1" --bind type:i:"$2" --bind date:l:$((now - $3 * 60000)) --bind duration:i:"$4" --bind new:i:0 --bind presentation:i:1; }
+call 0545550101 3 4 0; call 0545550101 3 6 0; call 0545550102 2 38 65; call +972545550104 1 95 240
+call 0545550199 1 200 20; call 0545550106 2 1460 33; call 0545550103 3 1700 0; call 0545550108 1 5900 400
+
 step "Install"
 adb install -r -g "$apks/app-release.apk"
 sh pm revoke $pkg android.permission.CALL_PHONE || true
+sh pm revoke $pkg android.permission.READ_CALL_LOG || true
 sh cmd locale set-app-locales $pkg --locales he-IL
 start() { sh am start -n $pkg/flow.MainActivity > /dev/null; sleep "${1:-4}"; }
 sh logcat -c
@@ -78,11 +85,14 @@ cancel_at() { sh "input motionevent MOVE $1 $2; input motionevent UP $1 $2"; sle
 if [[ $part != drag ]]; then
 step "Other screens"
 tap "אנשי קשר" 4; shot 11-contacts
-tap "חייגן"; shot 12-keypad
-tap "הגדרות"; shot 13-settings
-sh cmd uimode night yes; sleep 2; shot 14-settings-dark
-tap "מועדפים"; shot 15-favorites-dark
+tap "שיחות"; shot 12-calls-explained
+sh pm grant $pkg android.permission.READ_CALL_LOG; start 3; tap "שיחות" 3; shot 12-calls
+tap "חייגן"; shot 13-keypad
+tap "הגדרות"; shot 14-settings
+tap "מועדפים"; tap "עריכה"; shot 15-arrange; tap "סיום"
+sh cmd uimode night yes; sleep 2; shot 16-favorites-dark
 tap "אנשי קשר"; shot 17-contacts-dark
+tap "שיחות"; shot 17-calls-dark
 sh cmd uimode night no; sleep 1; tap "מועדפים"
 
 step "Provider changes"
@@ -92,6 +102,7 @@ sh content update --uri content://com.android.contacts/contacts --bind starred:i
 
 step "English, large text, landscape"
 sh cmd locale set-app-locales $pkg --locales en-US; start 3; shot 20-english
+tap "Calls"; shot 21-english-calls
 tap "Contacts"; shot 21-english-contacts; tap "Favorites"
 sh settings put system font_scale 1.3; sleep 2.5; shot 22-large-text; sh settings put system font_scale 1.0; sleep 2
 sh settings put system accelerometer_rotation 0; sh settings put system user_rotation 1; sleep 3; shot 23-landscape
@@ -102,44 +113,56 @@ fi
 
 if [[ $part != screens ]]; then
 step "Drag"
-read -r x y <<< "$(find נועה)"
-drag 02-up "$x" "$y" 0 -1 16 34 48 62 90
-sh input motionevent MOVE "$x" $((y - 30 * dp / 1000)); sleep 0.7; shot 03-retreat-30
-cancel_at "$x" "$y"; shot 03-cancelled
-drag 04-right "$x" "$y" 1 0 34 62; cancel_at "$x" "$y"
-drag 05-left "$x" "$y" -1 0 34 62; cancel_at "$x" "$y"
-drag 06-down "$x" "$y" 0 1 34 62; cancel_at "$x" "$y"
-# Outer columns and top row, where the picture and the pill meet the screen edge.
-read -r x2 y2 <<< "$(find אבא)"
-drag 07-right-column-up "$x2" "$y2" 0 -1 62; cancel_at "$x2" "$y2"
-drag 07-right-column-right "$x2" "$y2" 1 0 62; cancel_at "$x2" "$y2"
-drag 07-right-column-left "$x2" "$y2" -1 0 62; cancel_at "$x2" "$y2"
-read -r x2 y2 <<< "$(find איתי)"
-drag 07-left-column-up "$x2" "$y2" 0 -1 62; cancel_at "$x2" "$y2"
-drag 07-left-column-left "$x2" "$y2" -1 0 62; cancel_at "$x2" "$y2"
-drag 07-left-column-right "$x2" "$y2" 1 0 62; cancel_at "$x2" "$y2"
+# The middle of the grid, as in the concept images.
+read -r x y <<< "$(find גיא)"
+hold() { sh input motionevent DOWN "$2" "$3"; sleep "${4:-1.2}"; shot "$1"; }
+hold 02-ring "$x" "$y"; cancel_at "$x" "$y"
+drag 03-up "$x" "$y" 0 -1 16 30 48 64 76 100
+sh input motionevent MOVE "$x" $((y - 40 * dp / 1000)); sleep 0.9; shot 04-retreat-40
+cancel_at "$x" "$y"; shot 04-cancelled
+drag 05-right "$x" "$y" 1 0 40 80; cancel_at "$x" "$y"
+drag 05-left "$x" "$y" -1 0 40 80; cancel_at "$x" "$y"
+drag 05-down "$x" "$y" 0 1 40 80; cancel_at "$x" "$y"
+# Outer columns, top and bottom rows, where buttons and labels meet the screen edge.
+for who in אבא איתי עומר; do
+  read -r x2 y2 <<< "$(find $who)"
+  hold "06-ring-$who" "$x2" "$y2"; cancel_at "$x2" "$y2"
+  drag "06-$who-up" "$x2" "$y2" 0 -1 80; cancel_at "$x2" "$y2"
+  if [[ $x2 -gt 540 ]]; then drag "06-$who-out" "$x2" "$y2" 1 0 30 58; else drag "06-$who-out" "$x2" "$y2" -1 0 30 58; fi
+  cancel_at "$x2" "$y2"
+done
 sh dumpsys activity activities | grep -m1 -i resumedactivity | tee "$out/after-cancelled-drags.txt"
 grep -q "$pkg" "$out/after-cancelled-drags.txt" || { echo "A cancelled drag left the app" >&2; exit 1; }
 sh cmd uimode night yes; sleep 2
-drag 16-dark-up "$x" "$y" 0 -1 62; cancel_at "$x" "$y"
+hold 07-dark-ring "$x" "$y"; cancel_at "$x" "$y"
+drag 07-dark-up "$x" "$y" 0 -1 48 80; cancel_at "$x" "$y"
 sh cmd uimode night no; sleep 2
 
 step "Release"
 # WhatsApp is absent on the emulator, so an armed release must end in exactly the browser question.
-sh input swipe "$x" "$y" "$x" $((y - 70 * dp / 1000)) 450; sleep 1.5; shot 08-released-up
+sh input swipe "$x" "$y" "$x" $((y - 90 * dp / 1000)) 380; sleep 1.5; shot 08-released-up
 sh input keyevent BACK; sleep 1
-sh input swipe "$x" "$y" "$x" $((y + 70 * dp / 1000)) 450; sleep 1.5; shot 09-menu
+sh input swipe "$x" "$y" "$x" $((y + 90 * dp / 1000)) 380; sleep 1.5; shot 09-menu
 sh input keyevent BACK; sleep 1
-sh input swipe "$x" "$y" "$x" "$y" 700; sleep 1.5; shot 10-details
-sh input keyevent BACK; sleep 1
+
+step "Reorder"
+read -r x2 y2 <<< "$(find אבא)"
+sh input motionevent DOWN "$x2" "$y2"; sleep 4.2; shot 10-lifted
+sh "input motionevent MOVE $((x2 - 40 * dp / 1000)) $((y2 + 50 * dp / 1000)); input motionevent MOVE $((x - 6)) $((y + 6))"; sleep 1.5; shot 10-carried
+sh input motionevent UP $((x - 6)) $((y + 6)); sleep 2; shot 10-dropped
+read -r x3 y3 <<< "$(find אבא)"; echo "moved from $x2,$y2 to $x3,$y3" | tee "$out/reorder.txt"
+[[ $x3 -lt $((x2 - 200)) && $y3 -gt $((y2 + 200)) ]] || { echo "Reordering did not hold" >&2; exit 1; }
+sh am force-stop $pkg; start 5
+read -r x4 y4 <<< "$(find אבא)"; [[ $x4 == "$x3" && $y4 == "$y3" ]] || { echo "The order was lost after a restart: $x4,$y4" >&2; exit 1; }
+echo "kept after restart" | tee -a "$out/reorder.txt"
 
 step "Video"
 timeout 30 adb shell screenrecord --size 720x1560 --bit-rate 8000000 --time-limit 14 /sdcard/drag.mp4 < /dev/null & rec=$!
 sleep 1.5
 # One shell process, many small moves: out, armed, back, sideways, armed, home.
 { echo "input motionevent DOWN $x $y"
-  for d in 8 14 20 26 32 38 44 50 56 62 62 62 54 46 38 30 22 14 6; do echo "input motionevent MOVE $x $((y - d * dp / 1000))"; done
-  for d in 10 20 30 40 50 60 62 62 50 38 26 14 0; do echo "input motionevent MOVE $((x - d * dp / 1000)) $y"; done
+  for d in 8 14 20 26 32 38 44 50 56 62 68 74 82 90 90 90 78 66 54 42 30 18 6; do echo "input motionevent MOVE $x $((y - d * dp / 1000))"; done
+  for d in 10 20 30 40 50 60 70 80 80 80 66 52 38 24 10 0; do echo "input motionevent MOVE $((x - d * dp / 1000)) $y"; done
   echo "input motionevent UP $x $y"; } > /tmp/moves.sh
 adb push /tmp/moves.sh /data/local/tmp/moves.sh > /dev/null; sh "sh /data/local/tmp/moves.sh"
 wait $rec || true; adb pull /sdcard/drag.mp4 "$out/drag.mp4" > /dev/null

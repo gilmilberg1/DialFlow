@@ -33,7 +33,7 @@ class UiTest {
         )))
         visible("Test 1")
         val tile = ui.onNodeWithContentDescription("Test 1")
-        val distance = with(ui.density) { 64.dp.toPx() }
+        val distance = with(ui.density) { 78.dp.toPx() }
         tile.performTouchInput { swipe(center, center + Offset(distance,0f), 240) }
         ui.waitForIdle()
         assertTrue(sent.isEmpty())
@@ -42,7 +42,7 @@ class UiTest {
             moveTo(center - Offset(0f, distance / 2), 200)
             moveTo(center - Offset(0f, distance), 450)
         }
-        ui.onNodeWithText("SMS").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Release for a message").assertExists()
         assertTrue(sent.isEmpty())
         tile.performTouchInput { up() }
         ui.waitForIdle()
@@ -105,20 +105,67 @@ class UiTest {
     @Test fun groupsAndSettings() {
         show(true)
         visible("Test 1")
+        ui.onNodeWithText("Edit").performClick()
+        visible("Family")
         ui.onNodeWithText("Family").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Test 2").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Done").performClick()
+        ui.waitUntil(10000) { ui.onAllNodesWithText("Family").fetchSemanticsNodes().size == 1 }
         visible("Test 1")
         ui.onNodeWithText("Settings").performClick()
         visible("Columns")
         ui.onNodeWithText("5").performClick()
         assertTrue(sent.isEmpty())
     }
+    @Test fun holdOpensTheRingAndLongerHoldRearranges() {
+        show(true)
+        visible("Test 1")
+        val tile = ui.onNodeWithContentDescription("Test 1")
+        fun order() = runBlocking { model.db.records().sortedBy { it.position }.map { it.key }.take(4) }
+        tile.performTouchInput { down(center) }
+        ui.mainClock.advanceTimeBy(900)
+        tile.performTouchInput { up() }
+        ui.waitForIdle()
+        assertTrue(sent.isEmpty())
+        assertEquals(listOf("id1", "id2", "id3", "id4"), order())
+        // Third place of the first row: two columns to the left in a right to left page.
+        val step = ui.onNodeWithContentDescription("Test 1").fetchSemanticsNode().boundsInRoot.center.x -
+            ui.onNodeWithContentDescription("Test 3").fetchSemanticsNode().boundsInRoot.center.x
+        tile.performTouchInput { down(center) }
+        ui.mainClock.advanceTimeBy(3200)
+        ui.onNodeWithContentDescription("Arrange favorites").assertExists()
+        val shift = Offset(-step, 0f)
+        repeat(4) { tile.performTouchInput { moveBy(shift / 4f, 60) }; ui.mainClock.advanceTimeBy(80) }
+        tile.performTouchInput { up() }
+        ui.waitUntil(10000) { order() == listOf("id2", "id3", "id1", "id4") }
+        assertTrue(sent.isEmpty())
+    }
+    @Test fun recentCallsAskFirstThenCallTheSameLine() {
+        val history = object : History {
+            var open = false
+            override fun allowed() = open
+            override suspend fun load() = listOf(Recent("1232", null, Kind.Missed, System.currentTimeMillis()), Recent("0545550199", null, Kind.Out, System.currentTimeMillis()))
+        }
+        model = Model(app, model.directory, model.db, history)
+        model.address.value = AddressState(people)
+        val dialed = mutableListOf<Pair<String?, String?>>()
+        var shown by mutableStateOf(0)
+        ui.setContent { Shell(false) { page -> if (page == Page.Favorites) key(shown) { Recents(model) { _, p, n -> dialed += p?.key to n } } } }
+        visible("Allow access to the call log")
+        assertTrue(dialed.isEmpty())
+        history.open = true
+        shown++
+        visible("Test 2")
+        ui.onNodeWithText("Test 2").performClick()
+        ui.onNodeWithText("0545550199", substring = true).performClick()
+        assertEquals(listOf("id2" to "1232", null to "0545550199"), dialed)
+    }
     @Test fun physicalGesturesAndScroll() {
         show(true)
         visible("Test 1")
         val tile = ui.onNodeWithContentDescription("Test 1")
         tile.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
-        val distance = with(ui.density) { 68.dp.toPx() }
+        val distance = with(ui.density) { 80.dp.toPx() }
         tile.performTouchInput {
             down(0, center)
             down(1, center - Offset(distance * 1.8f, 0f))

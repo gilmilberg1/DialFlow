@@ -21,9 +21,9 @@ fun PreferencesPanel(options: Options, db: Library, arrange: () -> Unit = {}) {
     fun save(block: (MutablePreferences) -> Unit) {
         scope.launch { context.store.edit { block(it) } }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 36.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = LocalBottom.current),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Header { Title(stringResource(R.string.settings)) }
+        Box(Modifier.padding(top = 12.dp)) { TitleRow(stringResource(R.string.settings)) }
         Panel(R.string.display) {
             val sizes = listOf(R.string.small, R.string.medium, R.string.large).map { stringResource(it) }
             Choices(R.string.columns, listOf("3","4","5"), options.columns - 3) { n -> save { it[intPreferencesKey("columns")] = n + 3 } }
@@ -63,6 +63,7 @@ fun PreferencesPanel(options: Options, db: Library, arrange: () -> Unit = {}) {
                     }
                 }
             }
+            Text(stringResource(R.string.hold_info), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = LocalLook.current.muted)
             TextButton({ save { data -> Motion.entries.forEach { data.remove(stringPreferencesKey(it.name)) } } }) {
                 Text(stringResource(R.string.defaults))
             }
@@ -95,12 +96,12 @@ fun PreferencesPanel(options: Options, db: Library, arrange: () -> Unit = {}) {
     }
 }
 
-/** A titled cream card. */
+/** A titled frosted card. */
 @Composable
 private fun Panel(title: Int, content: @Composable ColumnScope.() -> Unit) {
     val look = LocalLook.current
     val shape = RoundedCornerShape(24.dp)
-    Column(Modifier.fillMaxWidth().soft(3.dp, shape, look).background(look.card, shape).padding(horizontal = 18.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().background(look.card, shape).border(1.dp, look.line, shape).padding(horizontal = 18.dp, vertical = 12.dp)) {
         Section(stringResource(title))
         content()
     }

@@ -8,25 +8,32 @@ enum class Action(val label: Int) {
 }
 enum class Motion(val label: Int, val default: Action) {
     Tap(R.string.tap, Action.Call), Right(R.string.right, Action.Call), Left(R.string.left, Action.Sms),
-    Up(R.string.up, Action.Chat), Down(R.string.down, Action.Menu), Hold(R.string.hold, Action.Details)
+    Up(R.string.up, Action.Chat), Down(R.string.down, Action.Menu)
 }
-enum class Phase { Idle, Tracking, DirectionLocked, Armed, Cancelled, Executed }
+/** Held: the finger rests and the ring is open. Lifted: it rested long enough to pick the person up for reordering. */
+enum class Phase { Idle, Tracking, Held, Lifted, DirectionLocked, Armed, Cancelled, Executed }
 
 const val LOCK_DP = 24f
-const val ARM_DP = 56f
-/** Armed targets stay armed until the finger retreats this far, so a trembling finger cannot flicker. */
-const val DISARM_DP = 50f
-const val HOLD_MS = 500L
+/** Full travel to arm an action. Near a screen edge the way is shorter, see [reach]. */
+const val ARM_DP = 72f
+/** Armed targets stay armed until the finger retreats this much, so a trembling finger cannot flicker. */
+const val DISARM_DP = 8f
+const val HOLD_MS = 400L
+const val LIFT_MS = 3000L
 private const val DOMINANCE = 1.25f
 
 /** What the overlay draws for the current finger position. Drawing it never dispatches anything. */
 data class Reveal(val direction: Motion, val progress: Float, val armed: Boolean)
 
+/** Travel that arms a direction when only [room] dp are left between the finger and the edge of the screen. */
+fun reach(room: Float) = (room - 12f).coerceIn(LOCK_DP + 12f, ARM_DP)
+
 /**
  * One pointer sequence. Feedback follows displacement in both directions: the finger may retreat, return or
  * change direction, and only the state at release decides. Ambiguous diagonals are never armed.
  */
-class GestureReducer(private val slop: Float, private val vertical: Boolean = true) {
+class GestureReducer(private val slop: Float, private val vertical: Boolean = true, private val lifts: Boolean = true,
+                     private val arm: (Motion) -> Float = { ARM_DP }) {
     var phase = Phase.Idle
         private set
     var motion: Motion? = null
@@ -44,14 +51,13 @@ class GestureReducer(private val slop: Float, private val vertical: Boolean = tr
     fun move(x: Float, y: Float, ms: Long, pointers: Int = 1) {
         if (phase in listOf(Phase.Idle, Phase.Executed, Phase.Cancelled)) return
         if (pointers != 1) return cancel()
+        // Once a person is lifted every movement belongs to the reordering.
+        if (phase == Phase.Lifted) return
         val ax = abs(x)
         val ay = abs(y)
         if (hypot(x, y) > slop) moved = true
-        if (motion == Motion.Hold && moved) return cancel()
-        if (!moved && ms >= HOLD_MS) {
-            motion = Motion.Hold
-            reveal = Reveal(Motion.Hold, 1f, true)
-            phase = Phase.Armed
+        if (!moved) {
+            phase = when { lifts && ms >= LIFT_MS -> Phase.Lifted; ms >= HOLD_MS -> Phase.Held; else -> Phase.Tracking }
             return
         }
         val dominant = when {
@@ -62,7 +68,8 @@ class GestureReducer(private val slop: Float, private val vertical: Boolean = tr
         // A locked direction keeps its preview across the ambiguous wedge and yields only to a clearly dominant one.
         val shown = dominant ?: motion?.takeIf { along(it, x, y) > 0f }
         val distance = shown?.let { along(it, x, y) } ?: 0f
-        val progress = ((distance - slop) / (ARM_DP - slop)).coerceIn(0f, 1f)
+        val full = shown?.let(arm) ?: ARM_DP
+        val progress = ((distance - slop) / (full - slop)).coerceIn(0f, 1f)
         if (shown == null || progress == 0f || distance < LOCK_DP) {
             // Back near the origin. The preview is tentative again and a release here cancels.
             motion = null
@@ -70,7 +77,7 @@ class GestureReducer(private val slop: Float, private val vertical: Boolean = tr
             reveal = shown?.takeIf { progress > 0f }?.let { Reveal(it, progress, false) }
             return
         }
-        val threshold = if (phase == Phase.Armed && motion == shown) DISARM_DP else ARM_DP
+        val threshold = if (phase == Phase.Armed && motion == shown) full - DISARM_DP else full
         phase = if (dominant != null && distance >= threshold) Phase.Armed else Phase.DirectionLocked
         motion = shown
         reveal = Reveal(shown, progress, phase == Phase.Armed)
@@ -83,7 +90,7 @@ class GestureReducer(private val slop: Float, private val vertical: Boolean = tr
         else -> 0f
     }
     fun release(ms: Long): Motion? {
-        if (phase == Phase.Tracking && !moved) motion = if (ms >= HOLD_MS) Motion.Hold else Motion.Tap
+        if (phase == Phase.Tracking && !moved && ms < HOLD_MS) motion = Motion.Tap
         else if (phase != Phase.Armed) { cancel(); return null }
         phase = Phase.Executed
         return motion

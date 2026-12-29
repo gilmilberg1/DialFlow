@@ -9,12 +9,12 @@ class GestureTest {
         val g = GestureReducer(8f)
         g.start()
         var previous = 0f
-        for (dp in listOf(12,20,24,32,48,55,56)) {
+        for (dp in listOf(12,20,24,32,48,71,72)) {
             g.move(0f,-dp.toFloat(),dp*25L)
             val frame = requireNotNull(g.reveal)
             assertEquals(Motion.Up, frame.direction)
             assertTrue(frame.progress > previous)
-            assertEquals(dp >= 56, frame.armed)
+            assertEquals(dp >= 72, frame.armed)
             previous = frame.progress
         }
         assertEquals(1f, previous, 0f)
@@ -40,79 +40,147 @@ class GestureTest {
     @Test fun defaults() {
         val map = Options().mapping
         assertEquals(Action.Call, map[track().release(70)])
-        assertEquals(Action.Call, map[track(56).release(70)])
-        assertEquals(Action.Sms, map[track(-56).release(70)])
-        assertEquals(Action.Chat, map[track(0,-56).release(70)])
-        assertEquals(Action.Menu, map[track(0,56).release(70)])
-        assertEquals(Action.Details, map[track().release(500)])
+        assertEquals(Action.Call, map[track(72).release(70)])
+        assertEquals(Action.Sms, map[track(-72).release(70)])
+        assertEquals(Action.Chat, map[track(0,-72).release(70)])
+        assertEquals(Action.Menu, map[track(0,72).release(70)])
+        // A rest opens the ring. Letting go of it without a direction does nothing.
+        assertNull(track().release(500))
     }
     @Test fun custom() {
         for (a in Action.entries) assertEquals(a, Options(Motion.entries.associateWith { a }).mapping[track(-80).release(100)])
     }
     @Test fun cancellation() {
-        assertNull(track(55).release(60))
+        assertNull(track(71).release(60))
         assertNull(track(10).release(600))
-        assertNull(track(70,64).release(60))
-        assertNull(track(70).apply { cancel() }.release(60))
-        assertNull(track(70).apply { move(80f,0f,80,2) }.release(90))
+        assertNull(track(80,74).release(60))
+        assertNull(track(80).apply { cancel() }.release(60))
+        assertNull(track(80).apply { move(90f,0f,80,2) }.release(90))
         assertNull(GestureReducer(8f).apply { start(true) }.release(40))
-        assertNull(GestureReducer(8f,false).apply { start(); move(0f,70f,50) }.release(60))
+        assertNull(GestureReducer(8f,false).apply { start(); move(0f,80f,50) }.release(60))
     }
     @Test fun lockAndRetreat() {
-        assertNull(track(70).apply { move(40f,0f,90) }.release(100))
+        assertNull(track(80).apply { move(40f,0f,90) }.release(100))
         val g = track().apply { move(0f,0f,500) }
-        assertEquals(Motion.Hold, g.release(550))
-        assertNull(g.release(560))
-        assertNull(track().apply { move(0f,0f,500); move(80f,0f,600) }.release(700))
+        assertEquals(Phase.Held, g.phase)
+        // The same finger goes on from the open ring to an action.
+        assertEquals(Motion.Right, g.apply { move(80f,0f,900) }.release(950))
+        assertNull(g.release(960))
+    }
+    @Test fun threeStillSecondsLiftAndNothingRuns() {
+        val g = track().apply { move(3f,2f,2990) }
+        assertEquals(Phase.Held, g.phase)
+        g.move(3f,2f,3000)
+        assertEquals(Phase.Lifted, g.phase)
+        g.move(0f,-200f,3400)
+        assertEquals(Phase.Lifted, g.phase)
+        assertNull(g.reveal)
+        assertNull(g.release(3500))
+        // Any deliberate movement before that is an ordinary drag, however long it lasts.
+        val h = track().apply { move(0f,0f,1500); move(0f,-20f,1600); move(0f,0f,1700); move(0f,0f,5000) }
+        assertEquals(Phase.Tracking, h.phase)
+        assertNull(h.release(5100))
+    }
+    @Test fun shorterWayAtTheEdge() {
+        assertEquals(ARM_DP, reach(190f), 0f)
+        assertEquals(52f, reach(64f), 0f)
+        assertEquals(36f, reach(10f), 0f)
+        val g = GestureReducer(8f) { if (it == Motion.Right) 40f else ARM_DP }.apply { start(); move(41f,0f,50) }
+        assertTrue(g.reveal!!.armed)
+        assertEquals(1f, g.reveal!!.progress, 0f)
+        g.move(-41f,0f,90)
+        assertFalse(g.reveal!!.armed)
     }
     @Test fun directionChangesBeforeRelease() {
-        val g = track(70)
+        val g = track(80)
         assertEquals(Phase.Armed, g.phase)
         // Swinging through the diagonal keeps the old preview but disarms it.
-        g.move(52f,-50f,120)
+        g.move(72f,-70f,120)
         assertEquals(Motion.Right, g.reveal?.direction)
         assertFalse(g.reveal!!.armed)
         // Still inside the hysteresis wedge around the diagonal.
-        g.move(50f,-58f,140)
+        g.move(70f,-78f,140)
         assertEquals(Motion.Right, g.reveal?.direction)
         assertFalse(g.reveal!!.armed)
-        g.move(20f,-70f,180)
+        g.move(20f,-90f,180)
         assertEquals(Reveal(Motion.Up, 1f, true), g.reveal)
         assertEquals(Motion.Up, g.release(200))
-        assertNull(track(70).apply { move(56f,-56f,120) }.release(140))
+        assertNull(track(80).apply { move(76f,-76f,120) }.release(140))
         // Crossing to the opposite side never keeps a stale preview.
-        assertEquals(Motion.Left, track(70).apply { move(-60f,0f,120) }.release(140))
+        assertEquals(Motion.Left, track(80).apply { move(-76f,0f,120) }.release(140))
     }
     @Test fun returnToOriginCancelsAndTremblingStaysArmed() {
-        val g = track(0,-60)
-        g.move(0f,-52f,100)
+        val g = track(0,-76)
+        g.move(0f,-65f,100)
         assertTrue(g.reveal!!.armed)
-        g.move(0f,-49f,120)
+        g.move(0f,-63f,120)
         assertFalse(g.reveal!!.armed)
-        g.move(0f,-53f,140)
+        g.move(0f,-68f,140)
         assertFalse(g.reveal!!.armed)
         g.move(0f,0f,900)
         assertNull(g.reveal)
         assertNull(g.release(950))
         // The same finger may go out again after a return.
-        assertEquals(Motion.Down, track(0,-60).apply { move(0f,0f,100); move(0f,60f,200) }.release(220))
+        assertEquals(Motion.Down, track(0,-76).apply { move(0f,0f,100); move(0f,76f,200) }.release(220))
     }
     @Test fun disabledVerticalNeverPreviews() {
         val g = GestureReducer(8f,false).apply { start(); move(60f,0f,40); move(0f,-70f,80) }
         assertNull(g.reveal)
         assertNull(g.release(100))
     }
-    @Test fun pictureAndPillStayOnScreen() {
+    @Test fun ringKeepsItsShapeAndMovesOnlyWhatDoesNotFit() {
+        val area = Rect(6f, 40f, 378f, 800f)
+        val face = 39f
+        // Middle of the page: everything where the concept has it.
+        val middle = Offset(192f, 360f)
+        assertEquals(Offset(192f, 262f), aim(Motion.Up, middle, face, area).pill)
+        assertEquals(Offset(299f, 360f), aim(Motion.Right, middle, face, area).pill)
+        assertEquals(Offset(85f, 360f), aim(Motion.Left, middle, face, area).pill)
+        assertEquals(Offset(192f, 242f), aim(Motion.Up, middle, face, area).spot)
+        for (x in listOf(64f, 192f, 320f)) for (y in listOf(200f, 336f, 470f, 610f)) {
+            val origin = Offset(x, y)
+            for (way in ways) {
+                val a = aim(way, origin, face, area)
+                val half = if (a.compact) 19f else if (way == Motion.Left || way == Motion.Right) 42f else 34f
+                assertTrue("$way $origin $a", a.pill.x - half >= area.left && a.pill.x + half <= area.right && a.pill.y - 19f >= area.top && a.pill.y + 19f <= area.bottom)
+                assertTrue("$way $origin $a", a.spot.x - face >= area.left && a.spot.x + face <= area.right)
+                assertTrue("$way $origin $a", a.target.x - a.size >= area.left && a.target.x + a.size <= area.right)
+                // No button and no target lies on the held picture.
+                assertTrue("$way $origin $a", (a.pill - origin).getDistance() >= face + 19f)
+                assertTrue("$way $origin $a", (a.target - origin).getDistance() >= face + 20f)
+                // The picture never lands in another column on the far side.
+                assertTrue((a.spot - origin).x * (if (way == Motion.Right) 1 else -1) >= 0f || way == Motion.Up || way == Motion.Down)
+            }
+        }
+        assertTrue(aim(Motion.Right, Offset(320f, 336f), face, area).compact)
+        assertFalse(aim(Motion.Left, Offset(320f, 336f), face, area).compact)
+    }
+    @Test fun labelStaysOnScreenAndAwayFromTheFinger() {
         val area = Rect(8f, 40f, 376f, 800f)
-        // Free in the middle, stopped at the edges, never pulled towards the center.
-        assertEquals(Offset(192f, 344f), keepInside(Offset(192f, 344f), 48f, area))
-        assertEquals(Offset(328f, 230f), keepInside(Offset(367f, 230f), 48f, area))
         assertEquals(Offset(56f, 230f), keepInside(Offset(17f, 230f), 48f, area))
-        val pill = Size(110f, 38f)
-        assertEquals(Offset(137f, 248f), pillCorner(Offset(192f, 344f), 48f, pill, 0f, 10f, area))
-        assertEquals(266f, pillCorner(Offset(328f, 230f), 48f, pill, 28f, 10f, area).x, 0f)
-        assertEquals(8f, pillCorner(Offset(56f, 230f), 48f, pill, -28f, 10f, area).x, 0f)
-        assertEquals(148f, pillCorner(Offset(192f, 90f), 48f, pill, 0f, 10f, area).y, 0f)
+        val size = Size(136f, 52f)
+        assertEquals(Offset(124f, 227f), tipCorner(Offset(192f, 344f), 48f, size, 17f, area))
+        assertEquals(240f, tipCorner(Offset(328f, 344f), 48f, size, 17f, area).x, 0f)
+        assertEquals(8f, tipCorner(Offset(56f, 344f), 48f, size, 17f, area).x, 0f)
+        // Only at the very top there is no room above the picture.
+        assertEquals(155f, tipCorner(Offset(192f, 90f), 48f, size, 17f, area).y, 0f)
+    }
+    @Test fun landingPlaces() {
+        assertEquals(4, landing(1, 1, 3, 9))
+        assertEquals(6, landing(2, 2, 3, 7))
+        assertEquals(3, landing(1, -4, 3, 9))
+        assertEquals(0, landing(0, 0, 3, 0))
+    }
+    @Test fun recentCallsFold() {
+        val t = 1_800_000_000_000L
+        fun call(n: String, kind: Kind, minutes: Int) = Recent(n, null, kind, t - minutes * 60_000L)
+        val rows = fold(listOf(call("+972545550101", Kind.Missed, 0), call("0545550101", Kind.Out, 2), call("0545550102", Kind.In, 3),
+            call("0545550101", Kind.In, 4), call("", Kind.In, 5), call("", Kind.In, 6)))
+        assertEquals(listOf(2, 1, 1, 1, 1), rows.map { it.count })
+        assertEquals(Kind.Missed, rows[0].kind)
+        val book = directoryOf(listOf(Person("a", "אמא", null, listOf(Line("054-555-0101", "")))))
+        assertEquals("a", book[tail("+972545550101")]?.first?.key)
+        assertNull(book[tail("100")])
     }
     @Test fun letterRail() {
         val letters = railLetters(true)

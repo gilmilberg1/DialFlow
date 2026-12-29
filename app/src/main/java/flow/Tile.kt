@@ -6,36 +6,43 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.*
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.*
+import kotlin.math.*
+import kotlinx.coroutines.*
 
-/** One favorite. The photo is the gesture surface, the name below it stays free for scrolling. */
+private fun LayoutCoordinates.middle() = localToRoot(Offset(size.width / 2f, size.height / 2f))
+
+/**
+ * One favorite. The photo is the gesture surface, the name below it stays free for scrolling.
+ * A tap calls, a drag chooses, a rest opens the ring, and a longer rest hands the person to [shuffle].
+ */
 @Composable
-fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action) -> Unit) {
+fun Tile(person: Person, options: Options, modifier: Modifier, shuffle: Shuffle, perform: (Action) -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by lifecycle.currentStateAsState()
     val haptic = LocalHapticFeedback.current
     val stage = LocalStage.current
+    val scope = rememberCoroutineScope()
+    val look = LocalLook.current
+    val width = LocalWindowInfo.current.containerSize.width
     val current by rememberUpdatedState(perform)
     var pressed by remember { mutableStateOf(false) }
-    var held by remember { mutableStateOf(false) }
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val press by animateFloatAsState(if (pressed) 1f else 0f, spring(stiffness = 900f), label = "press")
-    val hold by animateFloatAsState(if (held) 1f else 0f, spring(stiffness = 900f), label = "hold")
+    val press by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = .6f, stiffness = 800f), label = "press")
     val actions = Action.entries.filter { it != Action.None }.map { a ->
         CustomAccessibilityAction(stringResource(a.label)) { current(a); true }
-    }
+    } + shuffle.steps(person.key, stringResource(R.string.earlier), stringResource(R.string.later))
     Box(modifier.onPlaced { place[0] = it }.semantics {
         contentDescription = person.name
         customActions = actions
@@ -44,7 +51,16 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
         if (state != Lifecycle.State.RESUMED) return@pointerInput
         awaitEachGesture {
             val down = awaitFirstDown()
-            val reducer = GestureReducer(viewConfiguration.touchSlop / density, options.vertical)
+            val at = place[0]?.takeIf { it.isAttached } ?: return@awaitEachGesture
+            val start = at.localToRoot(down.position)
+            val reducer = GestureReducer(viewConfiguration.touchSlop / density, options.vertical) { way ->
+                // A person in an outer column has little room to the outside, so the way there is shorter.
+                when (way) {
+                    Motion.Left -> reach(start.x / density)
+                    Motion.Right -> reach((width - start.x) / density)
+                    else -> ARM_DP
+                }
+            }
             reducer.start()
             pressed = true
             var armed: Motion? = null
@@ -52,10 +68,24 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
             var moved = false
             var opened = false
             var done = false
+            fun session() = Session(person, at.middle(), at.size.width.toFloat(), options.mapping)
             fun preview(displacement: Offset) {
+                if (reducer.phase == Phase.Lifted) {
+                    if (stage.lifted) return
+                    // Two pulses, clearly unlike the single one that arms an action.
+                    if (options.vibrate) scope.launch { repeat(2) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); delay(110) } }
+                    shuffle.take(person.key)
+                    stage.raise(session())
+                    opened = true
+                    return
+                }
+                if (!opened && (moved || reducer.phase == Phase.Held)) {
+                    stage.open(session())
+                    if (moved) stage.follow()
+                    opened = true
+                }
                 val frame = reducer.reveal?.takeUnless { options.mapping[it.direction] == Action.None }
-                held = frame?.direction == Motion.Hold
-                if (opened) stage.drag(displacement, frame)
+                if (opened) stage.drag(if (moved) displacement else Offset.Zero, frame)
                 val now = frame?.takeIf { it.armed }?.direction
                 // One pulse per crossing into an armed state, driven by the reducer and never by an animation.
                 if (now != null && now != armed && options.vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -63,10 +93,10 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
             }
             try {
                 while (true) {
-                    val event = if (!moved && elapsed < HOLD_MS) withTimeoutOrNull(HOLD_MS - elapsed) { awaitPointerEvent() }
-                        else awaitPointerEvent()
+                    val next = when { moved || reducer.phase == Phase.Lifted -> null; elapsed < HOLD_MS -> HOLD_MS; elapsed < LIFT_MS -> LIFT_MS; else -> null }
+                    val event = if (next != null) withTimeoutOrNull(next - elapsed) { awaitPointerEvent() } else awaitPointerEvent()
                     if (event == null) {
-                        elapsed = HOLD_MS
+                        elapsed = next!!
                         reducer.move(0f, 0f, elapsed)
                         preview(Offset.Zero)
                         continue
@@ -74,20 +104,22 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
                     val change = event.changes.singleOrNull() ?: break
                     if (change.id != down.id || change.isConsumed || lifecycle.currentState != Lifecycle.State.RESUMED) break
                     elapsed = change.uptimeMillis - down.uptimeMillis
-                    val d = change.position - down.position
+                    // The slot itself moves while people are rearranged, so distances are taken in the window.
+                    val finger = place[0]?.takeIf { it.isAttached }?.localToRoot(change.position) ?: break
+                    val d = finger - start
+                    if (reducer.phase == Phase.Lifted) {
+                        change.consume()
+                        if (!change.pressed) break
+                        stage.carry(d)
+                        shuffle.over(finger)
+                        continue
+                    }
                     if (d.getDistance() > viewConfiguration.touchSlop) moved = true
-                    if (moved && !opened && !options.vertical && kotlin.math.abs(d.y) > kotlin.math.abs(d.x)) break
+                    if (moved && !opened && !options.vertical && abs(d.y) > abs(d.x)) break
+                    if (moved && opened && armed == null && reducer.phase == Phase.Held) stage.follow()
                     reducer.move(d.x / density, d.y / density, elapsed)
                     if (reducer.phase == Phase.Cancelled) break
-                    if (moved) {
-                        change.consume()
-                        val at = place[0]?.takeIf { it.isAttached }
-                        if (!opened && at != null) {
-                            val origin = at.localToRoot(Offset(at.size.width / 2f, at.size.height / 2f))
-                            stage.open(Session(person, origin, at.size.width.toFloat(), options.mapping))
-                            opened = true
-                        }
-                    }
+                    if (moved || opened) change.consume()
                     if (!change.pressed) {
                         change.consume()
                         reducer.release(elapsed)?.let {
@@ -101,22 +133,30 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
                 }
             } finally {
                 pressed = false
-                held = false
-                reducer.cancel()
-                if (opened) stage.close(done)
+                if (reducer.phase == Phase.Lifted) {
+                    shuffle.drop()
+                    // The slot may still be on its way to its new place, one frame settles it.
+                    shuffle.scope.launch { withFrameNanos {}; withFrameNanos {}; stage.land(place[0]?.takeIf { it.isAttached }?.middle() ?: start) }
+                } else {
+                    reducer.cancel()
+                    if (opened) stage.close(done)
+                }
             }
         }
     }, contentAlignment = Alignment.Center) {
         // The slot keeps its size while the picture is under the finger.
-        Portrait(person, Modifier.fillMaxWidth().yields(stage, person.key, slot = true).graphicsLayer {
-            scaleX = 1f - .03f * press
+        Avatar(person, Modifier.fillMaxWidth().yields(stage, person.key, slot = true).graphicsLayer {
+            scaleX = 1f - .06f * press
             scaleY = scaleX
-        }, live = hold)
+        })
     }
-    Text(person.name, Modifier.padding(top = 7.dp).yields(stage, person.key, slot = false), fontSize = listOf(15, 18, 21)[options.font].sp,
-        lineHeight = listOf(20, 24, 28)[options.font].sp, fontWeight = FontWeight.SemiBold,
-        maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Name(person, options, Modifier.yields(stage, person.key, slot = false), look.ink)
 }
+
+@Composable
+fun Name(person: Person, options: Options, modifier: Modifier = Modifier, color: Color = LocalLook.current.ink) =
+    Text(person.name, modifier.padding(top = 7.dp), color = color, fontSize = listOf(13, 15, 18)[options.font].sp,
+        lineHeight = listOf(18, 20, 24)[options.font].sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 // Sibling tiles may receive disjoint pointer streams. Cancel the entire sequence at their common ancestor.
 fun Modifier.singleTouch() = pointerInput(Unit) {

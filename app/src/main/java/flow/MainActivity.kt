@@ -8,13 +8,21 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.*
 import androidx.core.view.WindowCompat
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.*
 
 class MainActivity : ComponentActivity() {
@@ -31,14 +39,15 @@ class MainActivity : ComponentActivity() {
             options?.let { prefs -> Shell(dark = when (prefs.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) { page ->
                 val go = LocalGo.current
                 if (page == Page.Settings) PreferencesPanel(prefs, model.db) { model.arranging.value = true; go(Page.Favorites) }
-                else ActionHost(model, prefs) { send -> People(model, page, prefs, send) }
+                else ActionHost(model, prefs) { send -> if (page == Page.Calls) Recents(model, send) else People(model, page, prefs, send) }
             } }
         }
     }
 }
 
+/** In the order of the bottom bar, from the start of the reading direction. Favorites is the raised middle and the first page. */
 enum class Page(val label: Int) {
-    Favorites(R.string.favorites), Contacts(R.string.contacts), Keypad(R.string.keypad), Settings(R.string.settings)
+    Contacts(R.string.contacts), Calls(R.string.calls), Favorites(R.string.favorites), Keypad(R.string.keypad), Settings(R.string.settings)
 }
 
 val tabs = Page.entries.toList()
@@ -46,37 +55,53 @@ val tabs = Page.entries.toList()
 /** Lets a page move to another tab without knowing the navigation host. */
 val LocalGo = staticCompositionLocalOf<(Page) -> Unit> { {} }
 
+private val glide = CubicBezierEasing(.2f, 0f, 0f, 1f)
+
 @Preview
 @Composable
 fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Unit = {}) {
     FlowTheme(dark) {
         val nav = rememberNavController()
         val entry by nav.currentBackStackEntryAsState()
-        val page = Page.valueOf(entry?.destination?.route ?: tabs.first().name)
+        val page = Page.valueOf(entry?.destination?.route ?: Page.Favorites.name)
         val go = remember(nav) { { target: Page ->
             nav.navigate(target.name) {
-                popUpTo(tabs.first().name) { saveState = true }
+                popUpTo(Page.Favorites.name) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }
         } }
         val stage = rememberStage()
+        val density = LocalDensity.current
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val behind = rememberGraphicsLayer()
         SystemIcons(light = dark)
         CompositionLocalProvider(LocalStage provides stage, LocalGo provides go) {
-            Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize()) {
-                    Backdrop()
-                    val density = LocalDensity.current
-                    val typing = WindowInsets.ime.getBottom(density) > 0
-                    val below = if (typing) WindowInsets.ime.asPaddingValues().calculateBottomPadding()
-                        else BarHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                    NavHost(nav, tabs.first().name, Modifier.fillMaxSize().padding(bottom = below)
-                        .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)
-                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-                        Page.entries.forEach { p -> composable(p.name) { body(p) } }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val arc = rememberArc(maxWidth)
+                val typing = WindowInsets.ime.getBottom(density) > 0
+                val keyboard = if (typing) WindowInsets.ime.asPaddingValues().calculateBottomPadding() else 0.dp
+                // The page is recorded once, so the bar can show a blurred copy of what scrolls under it.
+                Box(Modifier.fillMaxSize().drawWithContent {
+                    behind.record { this@drawWithContent.drawContent() }
+                    drawLayer(behind)
+                }.background(LocalLook.current.canvas)) {
+                    CompositionLocalProvider(LocalBottom provides if (typing) 12.dp else (arc.height - 26f).dp) {
+                        // A page enters from the side its item has in the bar and pushes the old one a little further.
+                        fun side(from: NavBackStackEntry, to: NavBackStackEntry): Int {
+                            val forward = Page.valueOf(to.destination.route!!) > Page.valueOf(from.destination.route!!)
+                            return if (forward != rtl) 1 else -1
+                        }
+                        NavHost(nav, Page.Favorites.name, Modifier.fillMaxSize().padding(bottom = keyboard)
+                            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                            enterTransition = { slideInHorizontally(tween(320, easing = glide)) { it / 5 * side(initialState, targetState) } + fadeIn(tween(200, 50)) },
+                            exitTransition = { slideOutHorizontally(tween(260, easing = glide)) { -it / 7 * side(initialState, targetState) } + fadeOut(tween(110)) }) {
+                            Page.entries.forEach { p -> composable(p.name) { body(p) } }
+                        }
                     }
-                    if (!typing) BottomBar(page, Modifier.align(Alignment.BottomCenter), go)
                 }
+                if (!typing) BottomBar(page, arc, behind, Modifier.align(Alignment.BottomCenter), go)
                 StageLayer(stage)
             }
         }
