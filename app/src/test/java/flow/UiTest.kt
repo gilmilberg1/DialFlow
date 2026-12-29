@@ -161,6 +161,8 @@ class UiTest {
         // Third place of the first row: two columns to the left in a right to left page.
         val step = ui.onNodeWithContentDescription("Test 1").fetchSemanticsNode().boundsInRoot.center.x -
             ui.onNodeWithContentDescription("Test 3").fetchSemanticsNode().boundsInRoot.center.x
+        // Waiting for idle would run through the two seconds in which the line fills.
+        ui.mainClock.autoAdvance = false
         tile.performTouchInput { down(center) }
         ui.mainClock.advanceTimeBy(800)
         ui.onNodeWithContentDescription("Keep holding to rearrange").assertDoesNotExist()
@@ -169,6 +171,7 @@ class UiTest {
         ui.mainClock.advanceTimeBy(1900)
         ui.onNodeWithContentDescription("Keep holding to rearrange").assertDoesNotExist()
         ui.onNodeWithContentDescription("Arrange favorites").assertExists()
+        ui.mainClock.autoAdvance = true
         val shift = Offset(-step, 0f)
         repeat(4) { tile.performTouchInput { moveBy(shift / 4f, 60) }; ui.mainClock.advanceTimeBy(80) }
         tile.performTouchInput { up() }
@@ -180,6 +183,7 @@ class UiTest {
         visible("Test 1")
         val tile = ui.onNodeWithContentDescription("Test 1")
         val distance = with(ui.density) { 78.dp.toPx() }
+        ui.mainClock.autoAdvance = false
         tile.performTouchInput { down(center) }
         ui.mainClock.advanceTimeBy(2000)
         ui.onNodeWithContentDescription("Keep holding to rearrange").assertExists()
@@ -187,6 +191,7 @@ class UiTest {
         ui.mainClock.advanceTimeBy(400)
         ui.onNodeWithContentDescription("Keep holding to rearrange").assertDoesNotExist()
         ui.onNodeWithContentDescription("Release for more actions").assertExists()
+        ui.mainClock.autoAdvance = true
         // Long past the three seconds, a finger that moved never lifts the person.
         ui.mainClock.advanceTimeBy(3000)
         ui.onNodeWithContentDescription("Arrange favorites").assertDoesNotExist()
