@@ -119,30 +119,32 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         val ready = !state.denied && !state.error
         val arranging = editing && page == Page.Favorites
         val low = LocalConfiguration.current.screenHeightDp < 480
-        Spacer(Modifier.height(if (low) 4.dp else 12.dp))
-        if (arranging) Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill(group == 0L, stringResource(R.string.all)) { model.group.value = 0 }
-            groups.forEach { g -> Pill(group == g.id, g.titleText()) { model.group.value = g.id } }
-        } else if (ready) SearchBar(query, Modifier.padding(horizontal = 20.dp), adding) { query = it }
-        if (!low || arranging || adding) {
-            Spacer(Modifier.height(if (low) 0.dp else 14.dp))
-            TitleRow(stringResource(when { adding -> R.string.add; arranging -> R.string.arrange; page == Page.Contacts || !grid -> R.string.contacts; else -> R.string.favorites })
-                .let { base -> if (grid && !arranging) groups.find { it.id == group }?.titleText() ?: base else base }) {
-                when {
-                    adding -> TextAction(stringResource(R.string.done) + " (${picked.size})", strong = true) {
-                        val keys = picked
-                        scope.launch { db.add(keys) }
-                        finish()
+        Column(Modifier.clears(LocalStage.current)) {
+            Spacer(Modifier.height(if (low) 4.dp else 12.dp))
+            if (arranging) Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill(group == 0L, stringResource(R.string.all)) { model.group.value = 0 }
+                groups.forEach { g -> Pill(group == g.id, g.titleText()) { model.group.value = g.id } }
+            } else if (ready) SearchBar(query, Modifier.padding(horizontal = 20.dp), adding) { query = it }
+            if (!low || arranging || adding) {
+                Spacer(Modifier.height(if (low) 0.dp else 14.dp))
+                TitleRow(stringResource(when { adding -> R.string.add; arranging -> R.string.arrange; page == Page.Contacts || !grid -> R.string.contacts; else -> R.string.favorites })
+                    .let { base -> if (grid && !arranging) groups.find { it.id == group }?.titleText() ?: base else base }) {
+                    when {
+                        adding -> TextAction(stringResource(R.string.done) + " (${picked.size})", strong = true) {
+                            val keys = picked
+                            scope.launch { db.add(keys) }
+                            finish()
+                        }
+                        arranging -> {
+                            TextAction(stringResource(R.string.add_short), Glyphs.plus) { model.arranging.value = false; adding = true; query = "" }
+                            TextAction(stringResource(R.string.done), strong = true) { model.arranging.value = false }
+                        }
+                        grid && ready && stars.isNotEmpty() -> TextAction(stringResource(R.string.edit), Glyphs.edit) { model.arranging.value = true }
                     }
-                    arranging -> {
-                        TextAction(stringResource(R.string.add_short), Glyphs.plus) { model.arranging.value = false; adding = true; query = "" }
-                        TextAction(stringResource(R.string.done), strong = true) { model.arranging.value = false }
-                    }
-                    grid && ready && stars.isNotEmpty() -> TextAction(stringResource(R.string.edit), Glyphs.edit) { model.arranging.value = true }
                 }
+                Spacer(Modifier.height(if (low) 0.dp else 8.dp))
             }
-            Spacer(Modifier.height(if (low) 0.dp else 8.dp))
         }
         if (state.busy || loaded == null || (state.partial && !grid && !state.error)) {
             CircularProgressIndicator(Modifier.padding(top = 48.dp), strokeWidth = 3.dp); return@Column

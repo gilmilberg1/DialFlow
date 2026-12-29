@@ -287,9 +287,9 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
                     .84f to look.mint.copy(alpha = strength * .45f), 1f to look.mint.copy(alpha = 0f), center = c, radius = r), r, c)
             }
             // In the middle the light fills only the notch, it does not shine onto the page above.
-            clipPath(back) { glow(.75f * near) }
+            clipPath(back) { glow(.55f * near) }
             drawPath(front, look.bar.copy(alpha = solid))
-            clipPath(front) { glow(.12f * near + .70f * (1f - near)) }
+            clipPath(front) { glow(.06f * near + .48f * (1f - near)) }
             drawPath(front, look.edge, style = rim)
         }
     }) {

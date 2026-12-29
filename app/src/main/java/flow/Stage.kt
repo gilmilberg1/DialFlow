@@ -265,6 +265,20 @@ class Stage(private val scope: CoroutineScope) {
 
 private const val GIVE = .3f
 
+/** The search field and title step back while the ring or a target of the upper rows lies on them. */
+@Composable
+fun Modifier.clears(stage: Stage): Modifier {
+    val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return onPlaced { at[0] = it }.graphicsLayer {
+        val session = stage.session
+        val low = at[0]?.takeIf { it.isAttached }?.let { it.localToRoot(Offset(0f, it.size.height.toFloat())).y }
+        if (session == null || low == null || stage.lifted) return@graphicsLayer
+        var covered = if (session.origin.y - 132 * density < low) stage.calm else 0f
+        ways.forEach { way -> stage.aims[way]?.let { if (it.target.y - 44 * density < low) covered = max(covered, stage.morph(way) * stage.presence.value) } }
+        alpha = 1f - .82f * covered
+    }
+}
+
 fun ease(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
 
@@ -376,7 +390,7 @@ fun StageLayer(stage: Stage) {
                     button(way, look.tone(actions.getValue(way)), look, aim, icons.getValue(way), names.getValue(way), stage, open, dp)
                 }
                 val named = if (stage.lifted) 0f else 1f - stage.snap.value.coerceIn(0f, 1f)
-                if (named > .01f) drawText(name, look.ink, session.origin + Offset(-name.size.width / 2f, radius + 7f * dp), named)
+                if (named > .01f) drawText(name, look.ink, at + Offset(-name.size.width / 2f, radius + 7f * dp), named)
                 val tip = stage.tip.value
                 if (tip > .01f) stage.reveal?.takeIf { it.armed }?.let { waves(look.tone(actions[it.direction] ?: return@let), look, at, rim, tip * stage.presence.value, dp) }
             })
