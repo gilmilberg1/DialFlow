@@ -5,6 +5,9 @@ plugins {
 }
 android {
     namespace = "flow"
+    providers.environmentVariable("DIALFLOW_DEBUG_KEYSTORE").orNull?.let { path ->
+        signingConfigs.getByName("debug").storeFile = file(path)
+    }
     compileSdk = 37
     defaultConfig {
         applicationId = "app.dialflow.android"

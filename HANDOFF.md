@@ -34,3 +34,6 @@ M0–M3 each used `./gradlew assembleDebug testDebugUnitTest`. Tests are cumulat
 - Follow TEST_PLAN.md on Galaxy S25 FE. Verify actual ContactsContract behavior, real permission prompts, work profiles, stale and merged contact handling, TalkBack, large fonts, Hebrew layout, fast scrolling, and lifecycle interruption. Drag targets must be visible. Repeat moves for distant positions.
 - Confirm Samsung calling and dual SIM behavior only with consent. Check SMS and WhatsApp handlers without sending. Battery, UI latency, frame pacing and gesture comfort are unmeasured on hardware.
 - No default dialer role, call history, cloud sync, incoming call UI or system favorites edits. Local records for unresolved contacts are hidden and retained. Clearing app storage deletes local state.
+
+## Signing checkpoint after 1bfd3d3
+Verified all three delivered APK certificates match. The original temporary debug keystore has a permission-restricted copy outside Git at /workspace/.dialflow-signing/debug.keystore on this machine only. The remote advertised zero refs. The repository now supports DIALFLOW_DEBUG_KEYSTORE and scripts/build-update.sh. Test from a clean commit next. Read SIGNING.md before providing updates.

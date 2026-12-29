@@ -4,3 +4,11 @@ local.properties
 build/
 .idea/
 *.iml
+
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+key.properties
+keystore.properties

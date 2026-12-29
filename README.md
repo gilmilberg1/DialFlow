@@ -1,4 +1,5 @@
 # DialFlow
+For an in-place update of an existing test installation read [SIGNING.md](SIGNING.md) first and run `./scripts/build-update.sh`. The default local build below is for development only.
 Native Android favorites companion. Your existing phone app stays in charge of calls.
 
 Open in Android Studio with JDK 21, SDK platform 37 and build tools 36.0.0. Set ANDROID_HOME or sdk.dir in local.properties. From the repository root run
