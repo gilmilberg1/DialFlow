@@ -272,21 +272,24 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
                 frost.record(density, layoutDirection, area) { translate(0f, size.height - content.size.height) { drawLayer(content) } }
                 clipPath(back) { drawLayer(frost) }
             }
-            val solid = if (content != null && canBlur) .80f else .97f
-            drawPath(back, look.behind.copy(alpha = if (canBlur) .62f else .97f))
+            val solid = if (content != null && canBlur) .68f else .97f
+            // Only the dip gets the darker slice. Two layers over the page would make the surface opaque.
+            clipPath(front, ClipOp.Difference) { drawPath(back, look.behind.copy(alpha = if (canBlur) .62f else .97f)) }
             drawPath(back, look.edge.copy(alpha = .75f), style = rim)
             // The selection is light in the notch, or under one of the side nodes. It travels along the curve.
             val at = arc.along(spot)
             val near = 1f - (abs(spot - 2f)).coerceAtMost(1f)
             fun glow(strength: Float) {
-                val r = (34f + 22f * near) * dp
-                drawCircle(Brush.radialGradient(0f to look.mint.copy(alpha = strength), .62f to look.mint.copy(alpha = strength),
-                    .8f to look.mint.copy(alpha = strength * .4f), 1f to look.mint.copy(alpha = 0f), center = at * dp, radius = r), r, at * dp)
+                val r = (34f + 8f * near) * dp
+                // Sits a little lower than the raised node, so the light gathers at the bottom of the dip.
+                val c = at * dp + Offset(0f, 10f * near * dp)
+                drawCircle(Brush.radialGradient(0f to look.mint.copy(alpha = strength), .66f to look.mint.copy(alpha = strength),
+                    .84f to look.mint.copy(alpha = strength * .45f), 1f to look.mint.copy(alpha = 0f), center = c, radius = r), r, c)
             }
             // In the middle the light fills only the notch, it does not shine onto the page above.
-            clipPath(back) { glow(.85f * near) }
+            clipPath(back) { glow(.75f * near) }
             drawPath(front, look.bar.copy(alpha = solid))
-            clipPath(front) { glow(.16f * near + .70f * (1f - near)) }
+            clipPath(front) { glow(.12f * near + .70f * (1f - near)) }
             drawPath(front, look.edge, style = rim)
         }
     }) {

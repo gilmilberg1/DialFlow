@@ -30,7 +30,7 @@ sh cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.
 
 step "Synthetic contacts"
 adb install -r "$apks/app-debug.apk"; adb install -r "$apks/app-debug-androidTest.apk"
-LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
+LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true -e cast $([[ $part == screens ]] && echo false || echo true) $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
 grep -q "^OK (1 test)" "$out/seed.txt"
 sh pm clear $pkg
 
@@ -114,7 +114,7 @@ fi
 if [[ $part != screens ]]; then
 step "Drag"
 # The middle of the grid, as in the concept images.
-read -r x y <<< "$(find גיא)"
+read -r x y <<< "$(find אמא)"
 hold() { sh input motionevent DOWN "$2" "$3"; sleep "${4:-2}"; shot "$1"; }
 hold 02-ring "$x" "$y"; cancel_at "$x" "$y"
 drag 03-up "$x" "$y" 0 -1 16 30 48 64 76 100
@@ -124,7 +124,7 @@ drag 05-right "$x" "$y" 1 0 40 80; cancel_at "$x" "$y"
 drag 05-left "$x" "$y" -1 0 40 80; cancel_at "$x" "$y"
 drag 05-down "$x" "$y" 0 1 40 80; cancel_at "$x" "$y"
 # Outer columns, top and bottom rows, where buttons and labels meet the screen edge.
-for who in אבא איתי עומר; do
+for who in אבא נועה מיכל; do
   read -r x2 y2 <<< "$(find $who)"
   hold "06-ring-$who" "$x2" "$y2"; cancel_at "$x2" "$y2"
   drag "06-$who-up" "$x2" "$y2" 0 -1 80; cancel_at "$x2" "$y2"
@@ -142,8 +142,17 @@ step "Release"
 # WhatsApp is absent on the emulator, so an armed release must end in exactly the browser question.
 sh input swipe "$x" "$y" "$x" $((y - 90 * dp / 1000)) 380; sleep 1.5; shot 08-released-up
 sh input keyevent BACK; sleep 1
-sh input swipe "$x" "$y" "$x" $((y + 90 * dp / 1000)) 380; sleep 1.5; shot 09-menu
+sh input swipe "$x" "$y" "$x" $((y + 90 * dp / 1000)) 380; sleep 3; shot 09-menu
 sh input keyevent BACK; sleep 1
+
+step "Concept moments"
+# Same window shape as the concept images, 384 x 683 dp, for scripts/compare.py.
+sh wm size 1080x1920; sleep 4
+read -r x2 y2 <<< "$(find אמא)"
+shot 20-concept-idle
+hold 20-concept-ring "$x2" "$y2"; cancel_at "$x2" "$y2"
+drag 20-concept-up "$x2" "$y2" 0 -1 30 46 90; cancel_at "$x2" "$y2"
+sh wm size 1080x2340; sleep 4
 
 step "Reorder"
 read -r x2 y2 <<< "$(find אבא)"

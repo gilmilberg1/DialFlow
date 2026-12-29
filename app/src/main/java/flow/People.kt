@@ -126,7 +126,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
             groups.forEach { g -> Pill(group == g.id, g.titleText()) { model.group.value = g.id } }
         } else if (ready) SearchBar(query, Modifier.padding(horizontal = 20.dp), adding) { query = it }
         if (!low || arranging || adding) {
-            Spacer(Modifier.height(if (low) 0.dp else 8.dp))
+            Spacer(Modifier.height(if (low) 0.dp else 14.dp))
             TitleRow(stringResource(when { adding -> R.string.add; arranging -> R.string.arrange; page == Page.Contacts || !grid -> R.string.contacts; else -> R.string.favorites })
                 .let { base -> if (grid && !arranging) groups.find { it.id == group }?.titleText() ?: base else base }) {
                 when {

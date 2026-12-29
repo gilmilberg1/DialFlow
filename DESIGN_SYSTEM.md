@@ -21,7 +21,7 @@ The images are 756 px wide, so 1.97 px are one dp at 384 dp.
 | Element | Image | Token |
 | --- | --- | --- |
 | Search field | 672 x 77 px, microphone right, magnifier left | 344 x 42 dp, full pill, `#EBEAE5` |
-| Title / edit | 26 sp, medium weight / icon then text | headlineMedium / 15 sp |
+| Title / edit | 26 sp, regular weight / icon then text | headlineMedium / 15 sp |
 | Picture | 155 px | 61 % of the column, 78 dp |
 | Columns / row pitch | centers at 1/6, 3/6, 5/6 / 265 px | plain thirds / 136 dp |
 | Name | 28 px letters | 15 sp regular |

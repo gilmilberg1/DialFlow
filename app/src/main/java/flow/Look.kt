@@ -81,7 +81,7 @@ private val type = Typography().run {
     fun TextStyle.ours(weight: FontWeight? = null) = copy(fontFamily = family, fontWeight = weight ?: fontWeight,
         letterSpacing = 0.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     copy(
-        headlineMedium = headlineMedium.ours(FontWeight.Medium).copy(fontSize = 26.sp, lineHeight = 34.sp),
+        headlineMedium = headlineMedium.ours(FontWeight.Normal).copy(fontSize = 26.sp, lineHeight = 34.sp),
         headlineSmall = headlineSmall.ours(FontWeight.Medium),
         titleLarge = titleLarge.ours(FontWeight.SemiBold), titleMedium = titleMedium.ours(FontWeight.Medium),
         titleSmall = titleSmall.ours(FontWeight.SemiBold),
