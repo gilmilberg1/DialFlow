@@ -21,4 +21,25 @@
   <string name="ask">לשאול בכל פעם</string>
   <string name="done">סיום</string>
   <string name="groups">קבוצות</string>
+  <string name="call">שיחה</string>
+  <string name="sms">מסרון</string>
+  <string name="chat">וואטסאפ</string>
+  <string name="menu">פעולות</string>
+  <string name="details">פרטי איש קשר</string>
+  <string name="none">ללא</string>
+  <string name="tap">הקשה</string>
+  <string name="right">החלקה ימינה</string>
+  <string name="left">החלקה שמאלה</string>
+  <string name="up">החלקה למעלה</string>
+  <string name="down">החלקה למטה</string>
+  <string name="hold">לחיצה ארוכה</string>
+  <string name="vertical">מחוות אנכיות</string>
+  <string name="vibrate">משוב רטט</string>
+  <string name="confirm">אישור לפני חיוג</string>
+  <string name="defaults">איפוס מחוות</string>
+  <string name="cancel">ביטול</string>
+  <string name="fallback">יש לאשר את השיחה ביישום הטלפון</string>
+  <string name="browser">וואטסאפ אינו זמין. לפתוח את הקישור בדפדפן?</string>
+  <string name="unavailable">הפעולה אינה זמינה. יש לבדוק את המספר וההרשאות.</string>
+  <string name="choose">בחירת מספר</string>
 </resources>

@@ -55,6 +55,12 @@ class Model(app: Application, val directory: Directory, val db: Library) : Andro
         @Volatile private var instance: Book? = null
         @Synchronized fun book(app: Application) = instance ?: Book.open(app).also { instance = it }
     }
+    private var lastAction = -1000L
+    fun reserve(now: Long): Boolean {
+        if (now - lastAction < 900) return false
+        lastAction = now
+        return true
+    }
     val address = MutableStateFlow(AddressState(busy = true))
     private val resolver = app.contentResolver
     private var job: Job? = null

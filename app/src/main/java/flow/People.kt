@@ -47,7 +47,7 @@ fun Avatar(p: Person, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun People(model: Model, page: Page) {
+fun People(model: Model, page: Page, options: Options, send: (Action, Person?, String?) -> Unit) {
     if (page == Page.Settings || page == Page.Keypad) return
     val state by model.address.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -118,7 +118,13 @@ fun People(model: Model, page: Page) {
                 verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 items(filtered, key = { it.key }) { p ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Avatar(p, Modifier.widthIn(max = 92.dp).fillMaxWidth().clickable { detail = p.key })
+                        Tile(p, options, Modifier.widthIn(max = 92.dp).fillMaxWidth()) { action ->
+                            when (action) {
+                                Action.None -> Unit
+                                Action.Menu, Action.Details -> detail = p.key
+                                else -> send(action, p, null)
+                            }
+                        }
                         Text(p.name, Modifier.padding(top = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

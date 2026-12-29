@@ -4,3 +4,5 @@ Use Gradle 9.3.1 with AGP 9.1.1 and built-in Kotlin 2.2.10. Compile and target A
 Room starts at schema 1 with exported JSON. Require explicit migrations for future schema versions. Keep preferred numbers verbatim so a change forces the chooser. Use the Android legacy Hebrew resource qualifier values-iw. A read-only phone-row query intentionally omits contacts with no phone number.
 
 Use libphonenumber validity for international links. The illustrative Israeli 054-1 prefix failed metadata validation and is retained as a negative fixture. Service codes go to the system UI.
+
+Use touch slop, 24 dp axis lock, 1.25 dominance ratio, 56 dp release and 500 ms hold. Retreat disarms, re-crossing can arm again, crossing back inside the lock cancels. Haptics fire at most once. Thresholds need device tuning. Short and service numbers use the dialer even with direct-call permission. Keep WhatsApp visibility scoped to consumer and Business packages.

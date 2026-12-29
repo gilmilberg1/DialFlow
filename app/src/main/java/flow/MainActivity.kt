@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -29,7 +30,11 @@ class MainActivity : ComponentActivity() {
                 model.refresh()
                 onPauseOrDispose { model.stop() }
             }
-            Shell { People(model, it) }
+            val options by remember { this@MainActivity.options }.collectAsStateWithLifecycle(null)
+            options?.let { prefs -> Shell { page ->
+                if (page == Page.Settings) PreferencesPanel(prefs)
+                else ActionHost(model, prefs) { send -> People(model, page, prefs, send) }
+            } }
         }
     }
 }

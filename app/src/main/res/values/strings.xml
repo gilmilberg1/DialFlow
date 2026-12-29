@@ -21,4 +21,25 @@
   <string name="ask">Ask each time</string>
   <string name="done">Done</string>
   <string name="groups">Groups</string>
+  <string name="call">Call</string>
+  <string name="sms">SMS</string>
+  <string name="chat">WhatsApp</string>
+  <string name="menu">Actions</string>
+  <string name="details">Contact details</string>
+  <string name="none">None</string>
+  <string name="tap">Tap</string>
+  <string name="right">Swipe right</string>
+  <string name="left">Swipe left</string>
+  <string name="up">Swipe up</string>
+  <string name="down">Swipe down</string>
+  <string name="hold">Long press</string>
+  <string name="vertical">Vertical gestures</string>
+  <string name="vibrate">Haptic feedback</string>
+  <string name="confirm">Confirm before calling</string>
+  <string name="defaults">Reset gestures</string>
+  <string name="cancel">Cancel</string>
+  <string name="fallback">Open the phone app to confirm this call</string>
+  <string name="browser">WhatsApp unavailable. Open the link in a browser?</string>
+  <string name="unavailable">Action unavailable. Check the number and permissions.</string>
+  <string name="choose">Choose a number</string>
 </resources>
