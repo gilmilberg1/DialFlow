@@ -104,6 +104,15 @@ tap "אנשי קשר"; shot 17-contacts-dark
 tap "שיחות"; shot 17-calls-dark
 sh cmd uimode night no; sleep 1; tap "מועדפים"
 
+spots=()
+step "Bar in slow motion"
+for n in מועדפים שיחות "אנשי קשר" חייגן הגדרות; do spots+=("$(find "$n")"); done
+sh settings put global animator_duration_scale 10; sleep 1
+timeout 60 adb shell screenrecord --size 720x1560 --bit-rate 8000000 --time-limit 38 /sdcard/bar.mp4 < /dev/null & rec=$!
+sleep 2; for i in 1 2 4 3 0; do sh input tap ${spots[$i]}; sleep 6; done
+wait $rec || true; adb pull /sdcard/bar.mp4 "$out/bar.mp4" > /dev/null || true
+sh settings put global animator_duration_scale 1; sleep 1
+
 step "Provider changes"
 tap "מועדפים"
 sh content update --uri content://com.android.contacts/contacts --bind starred:i:1 --where "\"display_name='בועז'\""; sleep 2.5; shot 18-newly-starred
@@ -121,6 +130,18 @@ sh cmd locale set-app-locales $pkg --locales he-IL; start 3
 fi
 
 if [[ $part == concept || $part == all ]]; then
+step "Bar"
+sh pm grant $pkg android.permission.READ_CALL_LOG; start 3
+shot 30-bar-favorites
+tap "אנשי קשר" 3; shot 30-bar-contacts
+tap "שיחות" 3; shot 30-bar-calls
+tap "חייגן" 3; shot 30-bar-keypad
+tap "הגדרות" 3; shot 30-bar-settings
+# Compose follows the system's animation scale, so a slow one shows the way itself.
+sh settings put global animator_duration_scale 10; sleep 1
+tap "חייגן" 1.6; shot 31-bar-between
+sleep 4; sh settings put global animator_duration_scale 1; sleep 1; tap "מועדפים" 2
+
 step "Concept moments"
 # Same window shape as the concept images, 384 x 683 dp, for scripts/compare.py.
 sh wm size 1080x1920; sleep 4
@@ -194,7 +215,7 @@ fi
 
 sh logcat -d -s AndroidRuntime:E > "$out/crashes.txt"
 if grep -q "$pkg" "$out/crashes.txt"; then cat "$out/crashes.txt"; exit 1; fi
-if [[ -f "$apks/app-debug-androidTest.apk" ]]; then
+if [[ $part != concept && -f "$apks/app-debug-androidTest.apk" ]]; then
   step "Instrumentation"
   adb install -r "$apks/app-debug.apk"
   LIMIT=120 sh am instrument -w $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"

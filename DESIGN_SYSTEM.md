@@ -58,6 +58,6 @@ In outer columns only what would leave the screen moves: the outward button beco
 Every color of an action comes from its `Tone`. WhatsApp green, call blue, message purple, more actions gray.
 
 ## Motion
-Presses respond with a spring to 94 %. Pages enter from the side of their item in the bar (320 ms, a fifth of the width) and push the old one out. The mint selection light travels along the arc in 240 ms. Sheets arrive from 88 % with a spring over a blurred page. The bar shows a real blurred copy of the page under it on Android 12 and later, and a nearly solid surface before that.
+Presses respond with a spring to 94 %. Pages enter from the side of their item in the bar (320 ms, a fifth of the width) and push the old one out. **The bar is alive:** one spring (damping .82, stiffness 260) carries the dip along the arc to the chosen item, the surface reshapes around it on every frame, and the light travels inside it. The chosen circle rises into the dip and grows from 43 to 60 dp while the one before sinks back. The dip is a third shallower halfway. No item owns the dip. Sheets arrive from 88 % with a spring over a blurred page. The bar shows a real blurred copy of the page under it on Android 12 and later, and a nearly solid surface before that.
 
 The owner rejected exaggerated effects once. Add no glow, blur or dimming beyond the images. Never draw a cross in any illustration.

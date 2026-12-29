@@ -27,6 +27,32 @@ class T9Test {
 @Config(sdk = [35], qualifiers = "en-rUS-w411dp-h890dp")
 @LooperMode(LooperMode.Mode.PAUSED)
 class UiTest {
+    /** The owner: "the dip moves with the choice, and the chosen one becomes the place with the dip". */
+    @Test @Config(sdk = [35], qualifiers = "iw-rIL-w360dp-h780dp") fun chosenTabRisesIntoTheDip() {
+        val arc = Arc(360f, 12f, true)
+        val page = mutableStateOf(Page.Favorites)
+        ui.setContent { FlowTheme(false) { BottomBar(page.value, arc, null) { page.value = it } } }
+        val rtl = RuntimeEnvironment.getApplication().resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
+        for (chosen in listOf(Page.Favorites, Page.Contacts, Page.Settings, Page.Calls, Page.Keypad, Page.Favorites)) {
+            page.value = chosen
+            ui.waitForIdle()
+            for (p in tabs) {
+                val node = ui.onNodeWithTag("node-${p.name}", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val dp = ui.density.density
+                assertEquals("$p while $chosen is chosen", if (p == chosen) 60f else 43f, node.width / dp, 1.5f)
+                val dip = arc.dip((if (rtl) tabs.lastIndex - p.ordinal else p.ordinal).toFloat())
+                assertEquals(dip.x, node.center.x / dp, 1f)
+                if (p == chosen) assertEquals(dip.y, node.center.y / dp, 1f) else assertTrue(node.center.y / dp > dip.y + 15f)
+            }
+        }
+    }
+    @Test fun dipStaysOnTheScreen() {
+        for (width in listOf(320f, 360f, 384f, 411f, 780f)) Arc(width, 12f, true).run {
+            for (step in 0..40) dip(step / 10f).let { assertTrue("$width at $step", it.x - Arc.NOTCH > 3f && it.x + Arc.NOTCH < width - 3f) }
+            assertEquals(1f, dip(3f).depth, 0f)
+            assertTrue(dip(2.5f).depth in .6f..<.7f)
+        }
+    }
     @Test fun remappedDragAndDisabledDirection() {
         show(true, Options(mapping = Options().mapping + mapOf(
             Motion.Up to Action.Sms, Motion.Right to Action.None

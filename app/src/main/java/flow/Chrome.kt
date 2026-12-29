@@ -24,7 +24,7 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.layer.*
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.*
@@ -39,8 +39,6 @@ import kotlin.math.*
 
 /** Free space a page keeps at its end so that its last row can be scrolled out from under the bottom bar. */
 val LocalBottom = staticCompositionLocalOf { 0.dp }
-
-private val quick = CubicBezierEasing(.2f, 0f, 0f, 1f)
 
 /** Every touchable thing answers with the same small, soft step back. */
 @Composable
@@ -177,47 +175,57 @@ fun Sheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Di
     }
 }
 
-/** Curve of the bar in dp, measured on the concept: a wide arc that is highest in the middle, with a round notch. */
+/**
+ * Curve of the bar in dp, measured on the concept: a wide arc that is highest in the middle, with a round dip.
+ * The dip belongs to the selection, not to the middle. It can stand anywhere along the curve.
+ */
 class Arc(val width: Float, val bottom: Float, val labels: Boolean) {
     val height = (if (labels) 114f else 94f) + bottom
     private val reach = minOf(width, 520f)
-    /** Centers of the five nodes from the left edge. The middle one is raised into the notch. */
-    val nodes = listOf(-.4f, -.226f, 0f, .226f, .4f).mapIndexed { i, part ->
-        val x = width / 2 + part * reach
-        Offset(x, if (i == 2) CREST else CREST + 23f + .62f * (edge(x) - TOP))
-    }
-    /** Top edge of the surface at [x], without the notch. */
+    /** Centers of the five nodes from the left edge. The outer ones leave the dip room for its shoulder at the screen edge. */
+    val nodes = listOf(-.365f, -.1825f, 0f, .1825f, .365f).map { width / 2 + it * reach }
+    /** Top edge of the surface at [x], without the dip. */
     fun edge(x: Float) = TOP + 21f * ((x - width / 2) / (width / 2)).pow(2)
-    /** Where the selection glow is while it travels: [at] counts nodes and may lie between two of them. */
-    fun along(at: Float): Offset {
-        val i = at.toInt().coerceIn(0, nodes.lastIndex - 1)
-        return lerp(nodes[i], nodes[i + 1], at - i)
+    /** Height of a node's center above or below the surface: a small one rests inside the bar, the selected one rides in the dip. */
+    fun rest(x: Float) = 37f - .38f * (edge(x) - TOP)
+    /** The dip at [at], which counts nodes and may lie between two of them. It is a little shallower on its way. */
+    fun dip(at: Float): Dip {
+        val i = floor(at).toInt().coerceIn(0, nodes.lastIndex - 1)
+        val x = nodes[i] + (nodes[i + 1] - nodes[i]) * (at - i)
+        val between = (abs(at - at.roundToInt()) * 2).coerceIn(0f, 1f)
+        val depth = 1f - .34f * between * between * (3 - 2 * between)
+        return Dip(x, edge(x) + RIDE - (1f - depth) * NOTCH, depth)
     }
+    class Dip(val x: Float, val y: Float, val depth: Float)
+
     companion object {
         const val TOP = 30f
-        const val CREST = 44f
+        const val RIDE = 14f
         const val NOTCH = 38f
         const val BIG = 30f
         const val SMALL = 21.5f
     }
 
-    fun surface(notch: Boolean, dp: Float) = Path().apply {
-        val c = width / 2
+    fun surface(dip: Dip?, dp: Float) = Path().apply {
+        val left = if (dip == null) width else dip.x - NOTCH
+        val right = if (dip == null) 0f else dip.x + NOTCH
+        // Shoulders ease into the circle around the raised node. Beside the screen edge they take what is left there.
+        val wl = (left - 1f).coerceIn(3f, 25f); val wr = (width - right - 1f).coerceIn(3f, 25f)
+        val gateL = left - wl; val gateR = right + wr
+        val cl = if (dip == null) 11f else gateL.coerceIn(0f, 11f); val cr = if (dip == null) 11f else (width - gateR).coerceIn(0f, 11f)
         moveTo(0f, (edge(0f) + 13f) * dp)
-        quadraticTo(0f, (edge(0f) + 1.5f) * dp, 11f * dp, (edge(11f)) * dp)
-        val steps = 24
-        val gate = c - NOTCH - 25f
-        fun run(from: Float, to: Float) { for (i in 1..steps) (from + (to - from) * i / steps).let { lineTo(it * dp, edge(it) * dp) } }
-        if (notch) {
-            run(11f, gate)
-            val lip = edge(gate)
-            // Shoulders ease into a circle around the raised node.
-            val turn = Math.toRadians(20.0)
-            val sx = NOTCH * cos(turn).toFloat(); val sy = NOTCH * sin(turn).toFloat()
-            cubicTo((gate + 17f) * dp, (lip - 1.2f) * dp, (c - sx - 5f) * dp, (CREST - 6f) * dp, (c - sx) * dp, (CREST + sy) * dp)
-            arcTo(Rect(Offset(c * dp, CREST * dp), NOTCH * dp), 160f, -140f, false)
-            cubicTo((c + sx + 5f) * dp, (CREST - 6f) * dp, (width - gate - 17f) * dp, (lip - 1.2f) * dp, (width - gate) * dp, lip * dp)
-            run(width - gate, width - 11f)
+        quadraticTo(0f, (edge(0f) + 1.5f) * dp, cl * dp, edge(cl) * dp)
+        fun run(from: Float, to: Float) { val steps = 24; if (to > from) for (i in 1..steps) (from + (to - from) * i / steps).let { lineTo(it * dp, edge(it) * dp) } }
+        if (dip != null) {
+            run(cl, gateL)
+            val turn = 20f + 22f * (1f - dip.depth) / .34f
+            val co = cos(Math.toRadians(turn.toDouble())).toFloat(); val si = sin(Math.toRadians(turn.toDouble())).toFloat()
+            val pull = 20f - 9f * (1f - dip.depth) / .34f
+            val y = dip.y + NOTCH * si
+            cubicTo((gateL + wl * .68f) * dp, (edge(gateL) - 1.2f) * dp, (dip.x - NOTCH * co - pull * si * .72f) * dp, (y - pull * co) * dp, (dip.x - NOTCH * co) * dp, y * dp)
+            arcTo(Rect(Offset(dip.x * dp, dip.y * dp), NOTCH * dp), 180f - turn, 2 * turn - 180f, false)
+            cubicTo((dip.x + NOTCH * co + pull * si * .72f) * dp, (y - pull * co) * dp, (gateR - wr * .68f) * dp, (edge(gateR) - 1.2f) * dp, gateR * dp, edge(gateR) * dp)
+            run(gateR, width - cr)
         } else run(11f, width - 11f)
         quadraticTo(width * dp, (edge(0f) + 1.5f) * dp, width * dp, (edge(0f) + 13f) * dp)
         lineTo(width * dp, height * dp); lineTo(0f, height * dp); close()
@@ -247,26 +255,32 @@ fun rememberArc(width: Dp): Arc {
     return remember(width, inset, labels) { Arc(width.value, inset, labels) }
 }
 
+/** Soft liquid: it settles once, barely, and a new choice on the way continues from where everything is. */
+private val liquid = spring<Float>(dampingRatio = .82f, stiffness = 260f, visibilityThreshold = .001f)
+
 /**
- * Curved bar of the concept with five items, right to left in Hebrew: contacts, calls, favorites in the raised middle,
- * keypad, settings. [page] behind it is blurred through [content], the recorded layer of the screen above.
+ * Curved bar of the concept with five items, right to left in Hebrew: contacts, calls, favorites, keypad, settings.
+ * The dip travels to the chosen item, which rises into it and grows while the one before sinks back.
+ * [page] behind it is blurred through [content], the recorded layer of the screen above.
  */
 @Composable
 fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier = Modifier, go: (Page) -> Unit) {
     val look = LocalLook.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     fun place(p: Page) = if (rtl) tabs.lastIndex - p.ordinal else p.ordinal
-    val spot by animateFloatAsState(place(page).toFloat(), tween(240, easing = quick), label = "indicator")
+    val spot by animateFloatAsState(place(page).toFloat(), liquid, label = "dip")
+    val raised = tabs.map { animateFloatAsState(if (it == page) 1f else 0f, liquid, label = "raise") }
     val frost = rememberGraphicsLayer()
     val density = LocalDensity.current
     Box(modifier.fillMaxWidth().height(arc.height.dp).drawWithCache {
         val dp = density.density
-        val front = arc.surface(true, dp)
-        val back = arc.surface(false, dp)
+        val back = arc.surface(null, dp)
         if (canBlur) frost.renderEffect = BlurEffect(18f * dp, 18f * dp, TileMode.Clamp)
         val area = IntSize(size.width.roundToInt(), size.height.roundToInt())
         val rim = Stroke(1.2.dp.toPx())
         onDrawBehind {
+            val dip = arc.dip(spot.coerceIn(-.04f, tabs.lastIndex + .04f))
+            val front = arc.surface(dip, dp)
             halo(back, look.bar, look.shadow.copy(alpha = if (look.dark) .5f else .13f), 16.dp, (-3).dp)
             if (content != null && canBlur) {
                 frost.record(density, layoutDirection, area) { translate(0f, size.height - content.size.height) { drawLayer(content) } }
@@ -276,20 +290,14 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
             // Only the dip gets the darker slice. Two layers over the page would make the surface opaque.
             clipPath(front, ClipOp.Difference) { drawPath(back, look.behind.copy(alpha = if (canBlur) .62f else .97f)) }
             drawPath(back, look.edge.copy(alpha = .75f), style = rim)
-            // The selection is light in the notch, or under one of the side nodes. It travels along the curve.
-            val at = arc.along(spot)
-            val near = 1f - (abs(spot - 2f)).coerceAtMost(1f)
-            fun glow(strength: Float) {
-                val r = (34f + 8f * near) * dp
-                // Sits a little lower than the raised node, so the light gathers at the bottom of the dip.
-                val c = at * dp + Offset(0f, 10f * near * dp)
-                drawCircle(Brush.radialGradient(0f to look.mint.copy(alpha = strength), .66f to look.mint.copy(alpha = strength),
-                    .84f to look.mint.copy(alpha = strength * .45f), 1f to look.mint.copy(alpha = 0f), center = c, radius = r), r, c)
-            }
-            // In the middle the light fills only the notch, it does not shine onto the page above.
-            clipPath(back) { glow(.55f * near) }
+            // The light travels with the dip. It sits a little lower than the node, so it gathers at the bottom.
+            val c = Offset(dip.x, dip.y + 10f) * dp
+            fun glow(strength: Float) = drawCircle(Brush.radialGradient(0f to look.mint.copy(alpha = strength), .66f to look.mint.copy(alpha = strength),
+                .84f to look.mint.copy(alpha = strength * .45f), 1f to look.mint.copy(alpha = 0f), center = c, radius = 42f * dp), 42f * dp, c)
+            // The light fills only the dip, it does not shine onto the page above.
+            clipPath(back) { glow(.55f * dip.depth) }
             drawPath(front, look.bar.copy(alpha = solid))
-            clipPath(front) { glow(.06f * near + .48f * (1f - near)) }
+            clipPath(front) { glow(.06f) }
             drawPath(front, look.edge, style = rim)
         }
     }) {
@@ -297,45 +305,56 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
         Box(Modifier.matchParentSize().padding(top = (Arc.TOP + 14f).dp).pointerInput(Unit) {})
         val scale = minOf(density.fontScale, 1.15f)
         CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
-            Layout({ tabs.forEach { p -> BarItem(p, p == page, arc.labels, go) } }, Modifier.fillMaxSize().selectableGroup()) { items, limits ->
+            Layout({ tabs.forEachIndexed { i, p -> BarItem(p, p == page, { raised[i].value }, arc.rest(arc.nodes[place(p)]), arc.labels, go) } },
+                Modifier.fillMaxSize().selectableGroup()) { items, limits ->
                 val dp = density.density
-                val slot = ((arc.nodes[1].x - arc.nodes[0].x) * dp).roundToInt()
-                val placed = items.map { it.measure(Constraints(minWidth = slot, maxWidth = slot, maxHeight = limits.maxHeight)) }
+                val slot = ((arc.nodes[1] - arc.nodes[0]) * dp).roundToInt()
+                val tops = tabs.map { (arc.edge(arc.nodes[place(it)]) * dp).roundToInt() }
+                val placed = items.mapIndexed { i, item -> item.measure(Constraints.fixed(slot, (limits.maxHeight - tops[i]).coerceAtLeast(0))) }
                 layout(limits.maxWidth, limits.maxHeight) {
-                    placed.forEachIndexed { i, item ->
-                        val p = tabs[i]
-                        val node = arc.nodes[place(p)]
-                        val r = if (p == Page.Favorites) Arc.BIG else Arc.SMALL
-                        item.place((node.x * dp - slot / 2f).roundToInt(), ((node.y - r) * dp).roundToInt())
-                    }
+                    placed.forEachIndexed { i, item -> item.place((arc.nodes[place(tabs[i])] * dp - slot / 2f).roundToInt(), tops[i]) }
                 }
             }
         }
     }
 }
 
+/** One item. [raise] goes from 0, a small grey circle resting [rest] dp under the surface, to 1, the large one in the dip. */
 @Composable
-private fun BarItem(page: Page, on: Boolean, label: Boolean, go: (Page) -> Unit) {
+private fun BarItem(page: Page, on: Boolean, raise: () -> Float, rest: Float, label: Boolean, go: (Page) -> Unit) {
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
-    val big = page == Page.Favorites
-    val tint by animateColorAsState(if (on) look.star else look.faint, tween(220), label = "tab")
     val text by animateColorAsState(if (on) look.ink else look.soft, tween(220), label = "label")
     val name = stringResource(page.label)
-    Column(Modifier.selectable(on, source, null, role = Role.Tab) { go(page) }
-        .then(if (label) Modifier else Modifier.semantics { contentDescription = name }), horizontalAlignment = Alignment.CenterHorizontally) {
-        val size = if (big) 2 * Arc.BIG else 2 * Arc.SMALL
-        Box(Modifier.gives(source).size(size.dp).soft(if (big) 6.dp else 4.dp, CircleShape, look)
-            .background(look.node, CircleShape).border(1.2.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(when (page) {
-                Page.Contacts -> Glyphs.account
-                Page.Calls -> Glyphs.clock
-                Page.Favorites -> Glyphs.star
-                Page.Keypad -> Glyphs.keys
-                Page.Settings -> Glyphs.gear
-            }, null, Modifier.size(when { big -> 35.dp; page == Page.Keypad -> 21.dp; else -> 24.dp }), tint = tint)
-        }
-        if (label) Text(name, Modifier.padding(top = if (big) 11.dp else 5.dp), color = text, fontSize = 12.sp, lineHeight = 15.sp,
+    val icon = rememberVectorPainter(when (page) {
+        Page.Contacts -> Glyphs.account
+        Page.Calls -> Glyphs.clock
+        Page.Favorites -> Glyphs.star
+        Page.Keypad -> Glyphs.keys
+        Page.Settings -> Glyphs.gear
+    })
+    val glyph = when (page) { Page.Favorites -> 35f; Page.Keypad -> 29f; else -> 33f }
+    Layout({
+        Box(Modifier.graphicsLayer {
+            scaleX = 1f - (1f - Arc.SMALL / Arc.BIG) * (1f - raise())
+            scaleY = scaleX
+        }.testTag("node-${page.name}").gives(source).size((2 * Arc.BIG).dp).soft(6.dp, CircleShape, look).background(look.node, CircleShape).border(1.3.dp, look.edge, CircleShape)
+            .drawBehind {
+                val side = glyph * density
+                translate((size.width - side) / 2, (size.height - side) / 2) {
+                    with(icon) { draw(Size(side, side), colorFilter = ColorFilter.tint(lerp(look.faint, look.star, raise().coerceIn(0f, 1f)))) }
+                }
+            })
+        if (label) Text(name, color = text, fontSize = 12.sp, lineHeight = 15.sp,
             fontWeight = FontWeight.Normal, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+    }, Modifier.selectable(on, source, null, role = Role.Tab) { go(page) }
+        .then(if (label) Modifier else Modifier.semantics { contentDescription = name })) { parts, limits ->
+        val placed = parts.map { it.measure(Constraints()) }
+        layout(limits.maxWidth, limits.maxHeight) {
+            val up = raise()
+            fun mix(a: Float, b: Float) = (a + (b - a) * up).dp.roundToPx()
+            placed[0].place((limits.maxWidth - placed[0].width) / 2, mix(rest, Arc.RIDE) - placed[0].height / 2)
+            placed.getOrNull(1)?.let { it.place((limits.maxWidth - it.width) / 2, mix(rest + Arc.SMALL + 5f, Arc.RIDE + Arc.BIG + 11f)) }
+        }
     }
 }

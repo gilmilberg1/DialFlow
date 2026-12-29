@@ -134,7 +134,7 @@ jobs:
               image.save(os.environ["OUT"] + "/" + os.path.basename(path)[:-4] + ".webp", quality=82)
           PY
           cp shots/*.txt "$OUT/" 2>/dev/null || true
-          [ -f shots/drag.mp4 ] && cp shots/drag.mp4 "$OUT/" || true
+          cp shots/*.mp4 "$OUT/" 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/screenshots/device

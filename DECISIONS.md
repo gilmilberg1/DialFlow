@@ -54,7 +54,8 @@ Settled while building:
 - Until the snap the picture gives way by only 10 % of the finger's travel. Images 2 and 3 are read as two moments of one drag: held at its origin with the bridge stretched, then pulled into the target. A first build let the picture follow the finger exactly, and it covered the target and the bridge.
 - The target is 135 dp above or below, as in image 2, and 118 dp beside the picture, always in the direction of the finger.
 - The label of image 3 stands above the picture instead of below it. Below, the thumb hides it.
-- Five bar items, right to left in Hebrew: contacts, calls, favorites raised in the middle, keypad, settings. The concept draws three. The arc, the notch and the raised star are kept.
+- Five bar items, right to left in Hebrew: contacts, calls, favorites, keypad, settings. The concept draws three.
+- The dip travels with the selection. 0.3.0 kept it in the middle, and the owner said it was a drawing and not something with motion: "the dip moves with the choice, and the chosen one becomes the place with the dip". Read every concept image as one moment of something that moves.
 - Groups left the main page. The arrange screen offers the filter, and the title shows the chosen group. Data is unchanged.
 - The microphone uses the phone's own speech screen and needs no permission. It is hidden where no app offers one.
 - Reordering writes the existing `position` column through `Library.reorder`, which the favorites import never rewrites. With a group shown, only that group's people trade places. Screen readers get "move earlier" and "move later" on every person, the arrange screen has arrows.
