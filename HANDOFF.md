@@ -13,7 +13,7 @@ Read this first. Updated 2026-12-29.
 1. Go over the side by sides with the owner (scripts/compare.py, docs/design/VISUAL_REVIEW.md). They compare the same moment with the same people, because a comparison of different states confused them.
 2. Deliver, then the owner checks on a Galaxy S25 FE: gesture comfort, haptics, frame rate, Samsung favorites, call log, dual SIM call handoff, TalkBack. TEST_PLAN.md has the list.
 3. Ask for approval to merge to main.
-4. Later: baseline profile, R8.
+4. Later: baseline profile, R8. Measure the first opening of the settings page on a phone: on the slow emulator one capture 1.5 s after the tap still showed the page before it.
 
 ## Known limits
 - Never run on a physical phone. The emulator has no Samsung apps, WhatsApp or vibration motor, and renders about 5 frames per second, so its video shows states, not smoothness.

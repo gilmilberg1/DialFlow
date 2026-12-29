@@ -21,5 +21,7 @@ Same moment, same people, same window shape (384 x 683 dp): the owner's concept 
 - "The white tube is thicker, more curved and has a glowing white highlight": the bridge has a new geometry (`bridge`, `neck`) and edges made of light.
 - "Look at the transparency, it is like a white tube, ours looks flat" (0.3.0): the strokes and the fill are gone. The bridge is clear glass with light that starts at the wall and fades inward, see [bridge-zoom.jpg](comparison/bridge-zoom.jpg).
 
+- "The settings screen is the lowest level": rebuilt after four images of its own, see [settings-page.jpg](comparison/settings-page.jpg) and [settings-sheets.jpg](comparison/settings-sheets.jpg), captured from 0.4.2. Left on purpose: three stops instead of five, one marked theme, our own travelling dip, the page keeps its help and reset icons while scrolling.
+
 ## Not judged here
 Motion. The emulator renders about 5 frames per second, so smoothness, haptics and thumb comfort need a phone.
