@@ -6,7 +6,7 @@
         <package android:name="com.whatsapp"/>
         <package android:name="com.whatsapp.w4b"/>
     </queries>
-    <application android:icon="@mipmap/launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="DialFlow" android:supportsRtl="true" android:fullBackupContent="false" android:dataExtractionRules="@xml/privacy" android:allowBackup="false">
+    <application android:icon="@mipmap/launcher" android:theme="@style/Launch" android:label="DialFlow" android:supportsRtl="true" android:fullBackupContent="false" android:dataExtractionRules="@xml/privacy" android:allowBackup="false">
         <activity android:name="flow.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

@@ -58,12 +58,54 @@ class GestureTest {
         assertNull(GestureReducer(8f,false).apply { start(); move(0f,70f,50) }.release(60))
     }
     @Test fun lockAndRetreat() {
-        assertNull(track(25).apply { move(0f,70f,90) }.release(100))
         assertNull(track(70).apply { move(40f,0f,90) }.release(100))
         val g = track().apply { move(0f,0f,500) }
         assertEquals(Motion.Hold, g.release(550))
         assertNull(g.release(560))
         assertNull(track().apply { move(0f,0f,500); move(80f,0f,600) }.release(700))
+    }
+    @Test fun directionChangesBeforeRelease() {
+        val g = track(70)
+        assertEquals(Phase.Armed, g.phase)
+        // Swinging through the diagonal keeps the old preview but disarms it.
+        g.move(52f,-50f,120)
+        assertEquals(Motion.Right, g.reveal?.direction)
+        assertFalse(g.reveal!!.armed)
+        // Still inside the hysteresis wedge around the diagonal.
+        g.move(50f,-58f,140)
+        assertEquals(Motion.Right, g.reveal?.direction)
+        assertFalse(g.reveal!!.armed)
+        g.move(20f,-70f,180)
+        assertEquals(Reveal(Motion.Up, 1f, true), g.reveal)
+        assertEquals(Motion.Up, g.release(200))
+        assertNull(track(70).apply { move(56f,-56f,120) }.release(140))
+        // Crossing to the opposite side never keeps a stale preview.
+        assertEquals(Motion.Left, track(70).apply { move(-60f,0f,120) }.release(140))
+    }
+    @Test fun returnToOriginCancelsAndTremblingStaysArmed() {
+        val g = track(0,-60)
+        g.move(0f,-52f,100)
+        assertTrue(g.reveal!!.armed)
+        g.move(0f,-49f,120)
+        assertFalse(g.reveal!!.armed)
+        g.move(0f,-53f,140)
+        assertFalse(g.reveal!!.armed)
+        g.move(0f,0f,900)
+        assertNull(g.reveal)
+        assertNull(g.release(950))
+        // The same finger may go out again after a return.
+        assertEquals(Motion.Down, track(0,-60).apply { move(0f,0f,100); move(0f,60f,200) }.release(220))
+    }
+    @Test fun disabledVerticalNeverPreviews() {
+        val g = GestureReducer(8f,false).apply { start(); move(60f,0f,40); move(0f,-70f,80) }
+        assertNull(g.reveal)
+        assertNull(g.release(100))
+    }
+    @Test fun letterRail() {
+        val letters = railLetters(true)
+        assertEquals(22, letters.size)
+        assertEquals(mapOf('א' to 0, 'ב' to 2, '#' to 3), railTargets(listOf("אבא","אמא","בני","Zoe","7"), letters))
+        assertEquals(mapOf('A' to 0, '#' to 1), railTargets(listOf("alex","נועם"), railLetters(false)))
     }
     @Test fun once() {
         val sent = mutableListOf<Request>()

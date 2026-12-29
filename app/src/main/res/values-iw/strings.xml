@@ -9,10 +9,10 @@
   <string name="retry">ניסיון נוסף</string>
   <string name="error">אנשי הקשר אינם זמינים</string>
   <string name="search">שם או מספר</string>
-  <string name="all">הכול</string>
+  <string name="all">הכל</string>
   <string name="family">משפחה</string>
   <string name="work">עבודה</string>
-  <string name="friends">חברים</string>
+  <string name="friends">קרובים</string>
   <string name="add">הוספת מועדפים</string>
   <string name="remove">הסרה מהמועדפים</string>
   <string name="empty">לא נמצאו אנשי קשר</string>
@@ -21,9 +21,9 @@
   <string name="ask">לשאול בכל פעם</string>
   <string name="done">סיום</string>
   <string name="groups">קבוצות</string>
-  <string name="call">שיחה</string>
-  <string name="sms">מסרון</string>
-  <string name="chat">וואטסאפ</string>
+  <string name="call">חיוג</string>
+  <string name="sms">SMS</string>
+  <string name="chat">WhatsApp</string>
   <string name="menu">פעולות</string>
   <string name="details">פרטי איש קשר</string>
   <string name="none">ללא</string>
@@ -64,4 +64,10 @@
   <string name="save">שמירה</string>
   <string name="earlier">העברה אחורה</string>
   <string name="later">העברה קדימה</string>
+  <string name="arrange">סידור המועדפים</string>
+  <string name="release">לשחרר לפתיחה</string>
+  <string name="release_call">לשחרר לחיוג</string>
+  <string name="close_search">סגירת החיפוש</string>
+  <string name="display">תצוגה</string>
+  <string name="gestures">מחוות</string>
 </resources>

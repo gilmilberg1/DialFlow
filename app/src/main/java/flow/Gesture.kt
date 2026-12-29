@@ -14,10 +14,18 @@ enum class Phase { Idle, Tracking, DirectionLocked, Armed, Cancelled, Executed }
 
 const val LOCK_DP = 24f
 const val ARM_DP = 56f
+/** Armed targets stay armed until the finger retreats this far, so a trembling finger cannot flicker. */
+const val DISARM_DP = 50f
 const val HOLD_MS = 500L
+private const val DOMINANCE = 1.25f
 
+/** What the overlay draws for the current finger position. Drawing it never dispatches anything. */
 data class Reveal(val direction: Motion, val progress: Float, val armed: Boolean)
 
+/**
+ * One pointer sequence. Feedback follows displacement in both directions: the finger may retreat, return or
+ * change direction, and only the state at release decides. Ambiguous diagonals are never armed.
+ */
 class GestureReducer(private val slop: Float, private val vertical: Boolean = true) {
     var phase = Phase.Idle
         private set
@@ -46,24 +54,33 @@ class GestureReducer(private val slop: Float, private val vertical: Boolean = tr
             phase = Phase.Armed
             return
         }
-        val distance = max(ax, ay)
-        val direction = when {
-            ax >= 1.25f * ay -> if (x > 0) Motion.Right else Motion.Left
-            vertical && ay >= 1.25f * ax -> if (y > 0) Motion.Down else Motion.Up
+        val dominant = when {
+            ax >= DOMINANCE * ay -> if (x > 0) Motion.Right else Motion.Left
+            vertical && ay >= DOMINANCE * ax -> if (y > 0) Motion.Down else Motion.Up
             else -> null
         }
+        // A locked direction keeps its preview across the ambiguous wedge and yields only to a clearly dominant one.
+        val shown = dominant ?: motion?.takeIf { along(it, x, y) > 0f }
+        val distance = shown?.let { along(it, x, y) } ?: 0f
         val progress = ((distance - slop) / (ARM_DP - slop)).coerceIn(0f, 1f)
-        if (distance < LOCK_DP) {
-            if (motion != null) return cancel()
-            // A tentative preview cannot arm or turn into a tap once slop is crossed.
-            reveal = direction?.takeIf { progress > 0f }?.let { Reveal(it, progress, false) }
+        if (shown == null || progress == 0f || distance < LOCK_DP) {
+            // Back near the origin. The preview is tentative again and a release here cancels.
+            motion = null
+            phase = Phase.Tracking
+            reveal = shown?.takeIf { progress > 0f }?.let { Reveal(it, progress, false) }
             return
         }
-        if (direction == null || (motion != null && motion != direction)) return cancel()
-        moved = true
-        motion = direction
-        phase = if (distance >= ARM_DP) Phase.Armed else Phase.DirectionLocked
-        reveal = Reveal(direction, progress, phase == Phase.Armed)
+        val threshold = if (phase == Phase.Armed && motion == shown) DISARM_DP else ARM_DP
+        phase = if (dominant != null && distance >= threshold) Phase.Armed else Phase.DirectionLocked
+        motion = shown
+        reveal = Reveal(shown, progress, phase == Phase.Armed)
+    }
+    private fun along(direction: Motion, x: Float, y: Float) = when (direction) {
+        Motion.Right -> x
+        Motion.Left -> -x
+        Motion.Down -> y
+        Motion.Up -> -y
+        else -> 0f
     }
     fun release(ms: Long): Motion? {
         if (phase == Phase.Tracking && !moved) motion = if (ms >= HOLD_MS) Motion.Hold else Motion.Tap

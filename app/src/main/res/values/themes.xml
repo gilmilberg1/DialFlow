@@ -1,0 +1,6 @@
+<resources>
+  <!-- Only the first frame uses this window. Compose draws everything after it. -->
+  <style name="Launch" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/canvas</item>
+  </style>
+</resources>

@@ -37,10 +37,11 @@ class ScreenTest {
     private fun render(name: String, dark: Boolean, empty: Boolean = false, drag: Boolean = false) {
         val sent = mutableListOf<Action>()
         val app = RuntimeEnvironment.getApplication()
-        val portrait = File("src/test/resources/portraits/astronaut.png").absoluteFile.toURI().toString()
-        val names = listOf("Eileen Collins", "דנה לוי", "Ari", "מאיה", "Alex", "יונתן כהן")
+        fun mock(i: Int) = File("src/test/resources/portraits/mock$i.jpg").absoluteFile.toURI().toString()
+        val portrait = mock(0)
+        val names = listOf("נועה", "אמא", "אבא", "מאיה", "איתי", "עומר", "Alex", "יונתן כהן", "Ari")
         val people = if (empty) emptyList() else names.mapIndexed { i, label ->
-            Person("fixture$i", label, if (i == 0) portrait else null, listOf(Line("123", "")), true)
+            Person("fixture$i", label, if (i == 7) null else mock(i), listOf(Line("123", "")), true)
         }
         val book = Book.open(app, "screen.db")
         val model = Model(app, object : Directory {
@@ -60,7 +61,8 @@ class ScreenTest {
             ui.waitUntil(10000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
             ui.onNodeWithText(label).assertIsDisplayed()
             if (!empty) ui.waitUntil(10000) {
-                coil.Coil.imageLoader(app).memoryCache?.keys?.any { it.key == "$portrait-0" } == true
+                coil.Coil.imageLoader(app).memoryCache?.keys?.any { it.key == "$portrait-0" } == true && names.indices.all { i ->
+                    i == 7 || coil.Coil.imageLoader(app).memoryCache?.keys?.any { it.key == "${mock(i)}-0" } == true
             }
             ui.mainClock.advanceTimeBy(400)
             ui.waitForIdle()

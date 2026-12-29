@@ -108,7 +108,7 @@ class UiTest {
         ui.onNodeWithText("Family").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Test 2").fetchSemanticsNodes().isEmpty() }
         visible("Test 1")
-        ui.onNodeWithContentDescription("Settings").performClick()
+        ui.onNodeWithText("Settings").performClick()
         visible("Columns")
         ui.onNodeWithText("5").performClick()
         assertTrue(sent.isEmpty())
