@@ -77,6 +77,7 @@ jobs:
           - { part: screens, gpu: lavapipe, folder: screens }
           # swiftshader_indirect crashes while it draws the blurred overlay, lavapipe does not.
           - { part: drag, gpu: lavapipe, folder: drag }
+          - { part: concept, gpu: lavapipe, folder: concept }
     name: device ${{ matrix.folder }}
     runs-on: ubuntu-latest
     timeout-minutes: 30

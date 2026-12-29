@@ -16,18 +16,18 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class SeedContacts {
-    private class Fake(val name: String, val face: Int?, val star: Boolean = false, val place: Int? = null)
+    private class Fake(val name: String, val face: Int?, val star: Boolean = false)
 
     @Test fun seed() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("seed") == "true")
         assumeTrue(Build.HARDWARE in listOf("ranchu", "goldfish"))
         val test = InstrumentationRegistry.getInstrumentation()
         val names = listOf("נועה", "אמא", "אבא", "מאיה", "איתי", "עומר", "דניאל", "אורי", "גיא")
-        // The people of the concept images in their places, so that the same moment can be compared like for like.
+        // The people of the concept images in one emulator, so that the same moment can be compared like for like.
         val cast = listOf("אבא" to "cast0", "יעל" to "cast6", "נועה" to "cast1", "שירה" to "mock2", "אמא" to "cast2", "עומר" to "mock6", "דניאל" to "cast3",
             "רועי" to "cast4", "מיכל" to "cast5", "גיא" to "cast3", "דנה" to "mock0", "אורי" to "cast4")
         val concept = InstrumentationRegistry.getArguments().getString("cast") == "true"
-        val people = if (concept) cast.mapIndexed { i, (name, _) -> Fake(name, i, true, i) } else names.mapIndexed { i, name -> Fake(name, i, true) } + listOf(
+        val people = if (concept) cast.mapIndexed { i, (name, _) -> Fake(name, i, true) } else names.mapIndexed { i, name -> Fake(name, i, true) } + listOf(
             Fake("אביגיל", null), Fake("אבנר", 7), Fake("אחיה", 5), Fake("אלון", 8), Fake("אמיר", 4), Fake("אריאל", 6),
             Fake("בועז", 8), Fake("גלית לוי", 1), Fake("דנה", 0), Fake("Alex", 4), Fake("Dana Cohen", null))
         test.uiAutomation.adoptShellPermissionIdentity()
@@ -41,9 +41,7 @@ class SeedContacts {
                         .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
                         .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
                         .withValue(ContactsContract.RawContacts.STARRED, if (person.star) 1 else 0).build(),
-                    data(StructuredName.CONTENT_ITEM_TYPE).withValue(StructuredName.DISPLAY_NAME, person.name)
-                        // A phonetic name decides the provider's sort order, and with it the order of the import.
-                        .apply { person.place?.let { withValue(StructuredName.PHONETIC_GIVEN_NAME, "A" + ('A' + it)) } }.build(),
+                    data(StructuredName.CONTENT_ITEM_TYPE).withValue(StructuredName.DISPLAY_NAME, person.name).build(),
                     // 555-01xx style numbers that reach nobody.
                     data(Phone.CONTENT_ITEM_TYPE).withValue(Phone.NUMBER, "05455501" + i.toString().padStart(2, '0'))
                         .withValue(Phone.TYPE, Phone.TYPE_MOBILE).build())

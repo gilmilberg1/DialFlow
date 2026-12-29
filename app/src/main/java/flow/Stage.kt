@@ -348,7 +348,7 @@ fun StageLayer(stage: Stage) {
             val actions = aims.keys.associateWith { session.mapping.getValue(it) }
             val base = MaterialTheme.typography.bodyMedium
             val names = actions.mapValues { (way, action) -> measurer.measure(stringResource(action.label), base.copy(fontSize = 15.sp / density.fontScale * small,
-                lineHeight = 19.sp / density.fontScale * small, fontWeight = if (way.unit.y == 0f) FontWeight.Medium else FontWeight.Normal), maxLines = 1, softWrap = false) }
+                lineHeight = 19.sp / density.fontScale * small, fontWeight = FontWeight.Normal), maxLines = 1, softWrap = false) }
             val tips = actions.mapValues { (_, action) -> measurer.measure(stringResource(action.tip), base.copy(fontSize = 16.sp / density.fontScale * small,
                 lineHeight = 21.sp / density.fontScale * small, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)) }
             val name = measurer.measure(session.person.name, MaterialTheme.typography.bodyLarge.copy(fontSize = session.text.sp, lineHeight = (session.text + 5).sp),
@@ -496,7 +496,7 @@ private fun DrawScope.button(way: Motion, tone: Tone, look: Look, aim: Aim, icon
     val top = lerp(lerp(tone.pale, look.card, .35f), tone.top, m)
     drawRoundRect(Brush.verticalGradient(listOf(top, lerp(tone.pale, tone.low, m)), box.top, box.bottom), box.topLeft, box.size, round, alpha)
     drawRoundRect(look.edge, box.topLeft, box.size, round, Stroke(1.2f * dp), alpha * (1f - m) * .95f)
-    val size = mix(if (flat) glyph else 24f * dp, aim.size * 1.02f, m)
+    val size = mix(if (flat) glyph else 23f * dp, aim.size * 1.02f, m)
     val words = !aim.compact && flat
     // Both side icons face the picture, as drawn in the concept.
     val aside = if (words) -way.unit.x * (name.size.width + gap) / 2 * (1f - m) else 0f

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Drives the real app on an EMULATOR with synthetic starred contacts and records what it shows.
 # Refuses physical devices. Never releases a call gesture, never sends a message.
-# Usage: scripts/device-check.sh <directory with the built APKs> <output directory> [screens|drag]
+# Usage: scripts/device-check.sh <directory with the built APKs> <output directory> [screens|drag|concept]
 set -euo pipefail
 apks=$1; out=$2; part=${3:-all}
 faces="$(cd "$(dirname "$0")/.." && pwd)/app/src/test/resources/portraits"
@@ -49,6 +49,14 @@ start() { sh am start -n $pkg/flow.MainActivity > /dev/null; sleep "${1:-4}"; }
 sh logcat -c
 start 8
 shot 00-first-start
+if [[ $part != screens ]]; then
+  # The import sorts by name. Put the cast where the concept images have it, the way a user would by reordering.
+  db=/data/data/$pkg/databases/book.db
+  sh am force-stop $pkg
+  sh "su \$(stat -c %u $db) sqlite3 $db 'UPDATE Star SET position=CASE position WHEN 1 THEN 11 WHEN 2 THEN 4 WHEN 3 THEN 9 WHEN 4 THEN 10 WHEN 5 THEN 6 WHEN 6 THEN 1 WHEN 7 THEN 8 WHEN 8 THEN 2 WHEN 9 THEN 5 WHEN 10 THEN 7 WHEN 11 THEN 3 ELSE position END; SELECT count(*) FROM Star;'"
+  sh restorecon -R /data/data/$pkg/databases
+  start 5
+fi
 sleep 5; shot 01-favorites
 
 # Screen fractions keep the script independent of the resolution.
@@ -82,7 +90,7 @@ drag() { # name prefix, x y, unit vector, list of dp distances
 }
 cancel_at() { sh "input motionevent MOVE $1 $2; input motionevent UP $1 $2"; sleep 1.2; }
 
-if [[ $part != drag ]]; then
+if [[ $part == screens || $part == all ]]; then
 step "Other screens"
 tap "אנשי קשר" 4; shot 11-contacts
 tap "שיחות"; shot 12-calls-explained
@@ -111,7 +119,18 @@ sh settings put system user_rotation 0; sleep 2
 sh cmd locale set-app-locales $pkg --locales he-IL; start 3
 fi
 
-if [[ $part != screens ]]; then
+if [[ $part == concept || $part == all ]]; then
+step "Concept moments"
+# Same window shape as the concept images, 384 x 683 dp, for scripts/compare.py.
+sh wm size 1080x1920; sleep 4
+read -r x2 y2 <<< "$(find אמא)"
+shot 20-concept-idle
+hold 20-concept-ring "$x2" "$y2" 2.4; cancel_at "$x2" "$y2"
+drag 20-concept-up "$x2" "$y2" 0 -1 30 46 90; cancel_at "$x2" "$y2"
+sh wm size 1080x2340; sleep 4
+fi
+
+if [[ $part == drag || $part == all ]]; then
 step "Drag"
 # The middle of the grid, as in the concept images.
 read -r x y <<< "$(find אמא)"
@@ -145,15 +164,6 @@ sh input keyevent BACK; sleep 1
 sh input swipe "$x" "$y" "$x" $((y + 90 * dp / 1000)) 380; sleep 3; shot 09-menu
 sh input keyevent BACK; sleep 1
 
-step "Concept moments"
-# Same window shape as the concept images, 384 x 683 dp, for scripts/compare.py.
-sh wm size 1080x1920; sleep 4
-read -r x2 y2 <<< "$(find אמא)"
-shot 20-concept-idle
-hold 20-concept-ring "$x2" "$y2"; cancel_at "$x2" "$y2"
-drag 20-concept-up "$x2" "$y2" 0 -1 30 46 90; cancel_at "$x2" "$y2"
-sh wm size 1080x2340; sleep 4
-
 step "Reorder"
 read -r x2 y2 <<< "$(find אבא)"
 sh input motionevent DOWN "$x2" "$y2"; sleep 4.2; shot 10-lifted
@@ -177,8 +187,10 @@ adb push /tmp/moves.sh /data/local/tmp/moves.sh > /dev/null; sh "sh /data/local/
 wait $rec || true; adb pull /sdcard/drag.mp4 "$out/drag.mp4" > /dev/null
 fi
 
+if [[ $part != concept ]]; then
 step "Revoked permission"
 sh pm revoke $pkg android.permission.READ_CONTACTS; start 3; shot 24-denied
+fi
 
 sh logcat -d -s AndroidRuntime:E > "$out/crashes.txt"
 if grep -q "$pkg" "$out/crashes.txt"; then cat "$out/crashes.txt"; exit 1; fi
