@@ -52,6 +52,8 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     env:
       IMAGE: system-images;android-35;google_apis;x86_64
     steps:
@@ -79,3 +81,24 @@ jobs:
             shots
             emulator.log
           retention-days: 7
+      # Put [captures] in a commit message to refresh docs/screenshots/device on that branch.
+      - name: Save captures in the branch
+        if: ${{ always() && startsWith(github.ref_name, 'claude/') && contains(github.event.head_commit.message, '[captures]') }}
+        run: |
+          python3 -m pip install -q pillow
+          rm -rf docs/screenshots/device && mkdir -p docs/screenshots/device
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image
+          for path in glob.glob("shots/*.png"):
+              image = Image.open(path).convert("RGB")
+              image = image.resize((round(image.width * .6), round(image.height * .6)), Image.LANCZOS)
+              image.save("docs/screenshots/device/" + os.path.basename(path)[:-4] + ".webp", quality=82)
+          PY
+          cp shots/*.txt docs/screenshots/device/ 2>/dev/null || true
+          [ -f shots/drag.mp4 ] && cp shots/drag.mp4 docs/screenshots/device/ || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/device
+          git commit -m "Record emulator captures of ${GITHUB_SHA::7}" || exit 0
+          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"

@@ -100,8 +100,10 @@ class ScreenTest {
                     } finally { ui.mainClock.autoAdvance = true }
                 }
                 frame()
-                tile.performTouchInput { down(center) }
-                for (d in 2..60 step 2) {
+                // Leave the touch slop in one block. The idling test clock would otherwise run into the long press.
+                fun grab(axis: Offset) = tile.performTouchInput { down(center); moveTo(center + axis * 10f, delayMillis = 96) }
+                grab(Offset(0f, -1f))
+                for (d in 12..60 step 2) {
                     move(d, false)
                     frame()
                     if (d in listOf(22,38,56)) {
@@ -117,8 +119,8 @@ class ScreenTest {
                 release()
                 check(sent.isEmpty())
                 ui.onNodeWithText(names.first()).assertIsDisplayed()
-                tile.performTouchInput { down(center) }
-                for (d in 2..60 step 2) {
+                grab(Offset(1f, 0f))
+                for (d in 12..60 step 2) {
                     move(d, true)
                     frame()
                     check(sent.isEmpty())

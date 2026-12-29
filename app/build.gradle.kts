@@ -51,6 +51,15 @@ dependencies {
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 tasks.withType<Test>().configureEach {
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) = Unit
+        override fun beforeTest(test: TestDescriptor) = Unit
+        override fun afterTest(test: TestDescriptor, result: TestResult) = Unit
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) {
+            if (suite.parent == null) println("Tests ${result.testCount}, passed ${result.successfulTestCount}, failed ${result.failedTestCount}, skipped ${result.skippedTestCount}")
+        }
+    })
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     listOf("https.proxyHost", "https.proxyPort", "javax.net.ssl.trustStore", "user.home").forEach { key ->
         System.getProperty(key)?.let { systemProperty(key, it) }

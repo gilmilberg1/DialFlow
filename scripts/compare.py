@@ -26,7 +26,7 @@ def scaled(image):
 shots, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 for name, (source, box, shot) in PANELS.items():
-    path = shots / f"{shot}.png"
+    path = shots / f"{shot}.webp"
     if not path.exists():
         print("missing", path)
         continue
