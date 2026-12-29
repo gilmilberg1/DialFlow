@@ -22,6 +22,7 @@ Captures come from scripts/device-check.sh on an API 35 emulator, 1080x2340 at 4
 | Lifted avatar showed initials for a moment | Fixed decode size, so the copy hits the memory cache on its first frame |
 | Page content sat higher than in the reference | Header and first row moved down, rows breathe on tall phones |
 | "No contacts" flashed while a list was being computed | Nothing is shown until the first result |
+| Name, arrow and dots piled up in the downward fan | The name moves above the picture while the finger goes down |
 | Navigation labels collided at 130 % text | Labels follow text size up to 112 % |
 | Landscape showed half a row | More columns, lower header, picture bounded by height |
 

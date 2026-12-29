@@ -66,7 +66,7 @@ drag() { # name prefix, x y, unit vector, list of dp distances
   for d in "$@"; do
     px=$((x + ux * d * dp / 1000)); py=$((y + uy * d * dp / 1000))
     # Down and the first move share one shell so the long press timer cannot win.
-    if [[ $first == 1 ]]; then sh "input motionevent DOWN $x $y; input motionevent MOVE $((x + ux * 12 * dp / 1000)) $((y + uy * 12 * dp / 1000)); input motionevent MOVE $px $py"; first=0
+    if [[ $first == 1 ]]; then sh "input motionevent DOWN $x $y; input motionevent MOVE $((x + ux * 12 * dp / 1000)) $((y + uy * 12 * dp / 1000)); input motionevent MOVE $px $py"; first=0; sleep 1.5
     else sh input motionevent MOVE $px $py; fi
     sleep 0.9
     shot "$name-$d"

@@ -75,9 +75,8 @@ jobs:
       matrix:
         include:
           - { part: screens, gpu: swiftshader_indirect, folder: screens }
-          - { part: drag, gpu: swangle_indirect, folder: drag-swangle }
-          - { part: drag, gpu: lavapipe, folder: drag-lavapipe }
-          - { part: drag, gpu: guest, folder: drag-guest }
+          # swiftshader_indirect crashes while it draws the blurred overlay, lavapipe does not.
+          - { part: drag, gpu: lavapipe, folder: drag }
     name: device ${{ matrix.folder }}
     runs-on: ubuntu-latest
     timeout-minutes: 30

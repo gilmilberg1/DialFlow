@@ -20,7 +20,7 @@ See the bottom of this file for the verified commit, counts and file checksum.
 - Never run on a physical phone. The emulator has no Samsung apps, WhatsApp or vibration motor.
 - Favorites that Samsung keeps outside the public contacts provider cannot be read.
 - A phone with the Codex debug build must remove it once before installing, because its signing key is not available here.
-- The hosted emulator's software renderer can crash while drawing the blurred overlay. Drag checks therefore run in their own job.
+- The hosted emulator crashes with `-gpu swiftshader_indirect` while it draws the blurred overlay. The drag job uses lavapipe. The emulator renders about 5 frames per second, so its video shows states, not smoothness.
 
 ## Environment notes
 The Claude container cannot reach dl.google.com or the Actions artifact storage. Builds run on GitHub Actions, captures come back through `[captures]` commits and builds through `[deliver]`. Job logs are readable with `gh api`.

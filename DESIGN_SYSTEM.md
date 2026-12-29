@@ -40,8 +40,8 @@ Type is Noto Sans Hebrew (SIL OFL, license packaged in assets/licenses). Of five
 ## Drag interaction
 1. **Touch.** Ring brightens, halo appears, avatar grows 5 %.
 2. **Lift.** Past touch slop the avatar leaves its slot, the slot stays reserved, the page blurs (Android 12+) and dims, four targets appear. The overlay is centered on the avatar and moved only as far as needed to keep every target on screen. Finger coordinates are never warped.
-3. **Drag.** The avatar follows with bounded travel (30 dp asymptote). The leading target turns into a fan, its reach, label and arrow grow with displacement from slop to 56 dp. The others turn gray.
-4. **Armed.** At 56 dp the fan becomes a glowing circle tied to the avatar by a beam, one haptic pulse fires, and the label says what a release does. Retreating past 50 dp disarms.
+3. **Drag.** The avatar follows with bounded travel (20 dp vertical and 14 dp horizontal asymptote). The leading target turns into a fan, its reach, label and arrow grow with displacement from slop to 56 dp. The others turn gray.
+4. **Armed.** At 56 dp the fan becomes a glowing circle tied to the avatar by a beam, one haptic pulse fires, and a line under the name says what a release does. Retreating past 50 dp disarms.
 5. **Release.** Armed dispatches exactly once. Anything else springs back.
 
 Springs smooth what the finger asks for, they never advance progress by themselves. With system animations off, the same states appear without motion.

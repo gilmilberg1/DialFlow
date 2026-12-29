@@ -32,6 +32,9 @@ class Stage(private val scope: CoroutineScope) {
         private set
     var reveal by mutableStateOf<Reveal?>(null)
         private set
+    /** True from the first movement until the overlay starts to leave. */
+    var covering by mutableStateOf(false)
+        private set
     val lift = Animatable(0f)
     val follow = Animatable(Offset.Zero, Offset.VectorConverter)
     private var opening: Job? = null
@@ -41,6 +44,7 @@ class Stage(private val scope: CoroutineScope) {
     fun open(next: Session) {
         closing?.cancel()
         session = next
+        covering = true
         reveal = null
         following?.cancel()
         opening = scope.launch {
@@ -62,6 +66,7 @@ class Stage(private val scope: CoroutineScope) {
     /** [done] keeps the armed target lit while the overlay leaves. Otherwise the avatar springs back to its place. */
     fun close(done: Boolean) {
         if (session == null) return
+        covering = false
         opening?.cancel()
         following?.cancel()
         if (!done) reveal = null
@@ -110,7 +115,7 @@ private fun Motion.axis() = when (this) {
 }
 
 /** Resolved pixel geometry of one direction. */
-private class Slot(val way: Motion, val action: Action, val rest: Float, val far: Float, val armedAt: Float, val armedRadius: Float, val inner: Float)
+private class Slot(val way: Motion, val action: Action, val rest: Float, val far: Float, val armedAt: Float, val armedRadius: Float)
 
 private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
 private fun ramp(from: Float, to: Float, x: Float) = ((x - from) / (to - from)).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
@@ -149,10 +154,10 @@ fun StageLayer(stage: Stage) {
                         else -> hub.y - top
                     } - (if (way.axis().x == 0f) 6 else 14) * density.density
                     val far = min(Plan.reach * u, room)
-                    val inner = (if (way == Motion.Down) 88f else 54f) * u
+                    val inner = 54 * u
                     val radius = min(Plan.armed * u, (far - inner) / 2)
                     val rest = when (way) { Motion.Up -> Plan.up; Motion.Down -> Plan.down; else -> Plan.side } * u
-                    Slot(way, action, rest, far, far - radius, radius, inner)
+                    Slot(way, action, rest, far, far - radius, radius)
                 }
             }
             val reveal = stage.reveal
@@ -168,7 +173,7 @@ fun StageLayer(stage: Stage) {
             fun Slot.elsewhere() = ways.maxOf { if (it == way) 0f else armed.getValue(it).value.coerceIn(0f, 1f) }
             fun Slot.label(): Float {
                 val fan = mix(rest, far - 52 * u, focus.getValue(way).value)
-                return mix(fan, armedAt + (if (way == Motion.Up) 9 * u else if (way == Motion.Down) 2 * u else 9 * u), armed.getValue(way).value.coerceIn(0f, 1f))
+                return mix(fan, armedAt + (if (way == Motion.Up) 9 * u else 9 * u), armed.getValue(way).value.coerceIn(0f, 1f))
             }
             fun face() = lerp(session.origin, hub, stage.lift.value) + stage.follow.value
 
@@ -223,8 +228,12 @@ fun StageLayer(stage: Stage) {
                     scaleX = mix(session.diameter / faceSize.toPx(), 1f, stage.lift.value)
                     scaleY = scaleX
                 }, ring = 4.dp, live = glow)
-                Text(session.person.name, Modifier.padding(top = 5.dp).graphicsLayer { alpha = ramp(.4f, 1f, stage.lift.value) },
-                    color = Color.White, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(session.person.name, Modifier.padding(top = 5.dp).graphicsLayer {
+                    // The name makes room for the lower fan by moving above the picture.
+                    val away = ramp(0f, .4f, focus.getValue(Motion.Down).value)
+                    alpha = ramp(.4f, 1f, stage.lift.value) * (if (away < .5f) 1 - 2 * away else 2 * away - 1)
+                    if (away >= .5f) translationY = -(faceSize.toPx() + size.height + 14.dp.toPx())
+                }, color = Color.White, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val ready = slots.find { it.way == reveal?.direction && reveal.armed && it.way != Motion.Down }
             if (ready != null) Text(stringResource(if (ready.action == Action.Call) R.string.release_call else R.string.release),
@@ -298,7 +307,7 @@ private fun DrawScope.target(slot: Slot, center: Offset, face: Offset, u: Float,
         drawContext.canvas.drawPath(path, fill)
         drawContext.canvas.drawPath(path, rim)
         // Arrow from the picture into the fan. Its length is the finger's progress.
-        val start = (if (slot.way == Motion.Down) 94f else Plan.face + 4f) * u
+        val start = (Plan.face + 4) * u
         val limit = if (slot.way == Motion.Up) 34 * u else 20 * u
         val tip = start + limit * f
         val ink = lerp(Color(0xfffff6cf), Color.White, .4f)
@@ -312,7 +321,7 @@ private fun DrawScope.target(slot: Slot, center: Offset, face: Offset, u: Float,
         val at = center + axis * slot.armedAt
         disc(at, r, hue.top, hue.low, hue.glow, hue.glow, lit * show, .75f, 2.8f * u)
         // Beam that ties the picture to the armed target.
-        val from = (if (slot.way == Motion.Down) Plan.face + 30 else Plan.face - 2) * u
+        val from = (Plan.face - 2) * u
         val side = Offset(-axis.y, axis.x)
         val apex = center + along + axis * (from + (if (slot.way == Motion.Up) 38 else 24) * u)
         val foot = center + along + axis * from
@@ -322,7 +331,7 @@ private fun DrawScope.target(slot: Slot, center: Offset, face: Offset, u: Float,
             (foot - side * (30 * u)).let { lineTo(it.x, it.y) }
             close()
         }, Brush.linearGradient(listOf(lerp(hue.glow, Color.White, .35f).copy(alpha = .75f), hue.glow.copy(alpha = .28f)), apex, foot), alpha = lit * show)
-        if (slot.way != Motion.Down) chevron(apex - axis * (3 * u), axis, 10 * u, lerp(hue.glow, Color.White, .55f), 3.4f * u, lit * show)
+        chevron(apex - axis * (3 * u), axis, 10 * u, lerp(hue.glow, Color.White, .55f), 3.4f * u, lit * show)
     }
 }
 
