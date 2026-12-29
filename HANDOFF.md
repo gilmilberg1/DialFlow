@@ -1,5 +1,8 @@
 # DialFlow handoff
 
+## Active gesture checkpoint
+Branch work at 2c421af. The user requested progressive feedback during slow drags. Start with Gesture.kt, Tile.kt and People.kt. Expose the mapped action before release, track actual distance, avoid pre-release dispatch and preserve all overrides. Add slow-drag tests and captures to ScreenTest. Existing app retains unapproved legacy styling. The original image is still missing, requested previously. No unrelated changes at start.
+
 ## Current correction checkpoint
 Branch work. P0 continuity contract 2fb8379, P1 public favorites 7f5e599, baseline renders e46dbba. Latest product commit e4392b2 fixes clipped hints in values and values-iw and captures the regression in docs/screenshots/sync/. No unrelated or outstanding local edits expected after commit. Confirm with git status -sb and git log -1.
 
