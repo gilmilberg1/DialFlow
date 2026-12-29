@@ -28,9 +28,11 @@ private val Hump = 21.dp
 @Composable
 fun Backdrop(modifier: Modifier = Modifier) {
     val look = LocalLook.current
+    val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(modifier.fillMaxSize().drawWithCache {
         val w = size.width
-        val base = size.height - 118.dp.toPx()
+        // The waves crest above the bar, wherever the system navigation puts it.
+        val base = size.height - (BarHeight + Hump + inset + 46.dp).toPx()
         val h = 78.dp.toPx()
         fun wave(vararg p: Float) = Path().apply {
             moveTo(0f, base + h * p[0])
@@ -73,8 +75,8 @@ fun Logo(modifier: Modifier = Modifier) {
             }
             drawPath(tail, Brush.horizontalGradient(listOf(Color(0x00d9ab66), Color(0x66d9ab66)), u * 1.2f, size.width), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
         }, verticalAlignment = Alignment.CenterVertically) {
-            Icon(Glyphs.phone, null, Modifier.size(24.dp), tint = look.ink)
-            Spacer(Modifier.width(5.dp))
+            Icon(Glyphs.phone, null, Modifier.size(27.dp), tint = look.ink)
+            Spacer(Modifier.width(4.dp))
             Text("DialFlow", fontWeight = FontWeight.Bold, fontSize = 25.sp, maxLines = 1, softWrap = false)
         }
     }
@@ -83,7 +85,7 @@ fun Logo(modifier: Modifier = Modifier) {
 /** Header row: optional leading and trailing icon around a centered title. */
 @Composable
 fun Header(leading: @Composable () -> Unit = {}, trailing: @Composable () -> Unit = {}, title: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 64.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.align(Alignment.CenterStart)) { leading() }
         title()
         Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
@@ -168,7 +170,7 @@ fun BottomBar(page: Page, modifier: Modifier = Modifier, go: (Page) -> Unit) {
             BarItem(page == Page.Settings, Page.Settings, Glyphs.gear, Glyphs.gear, Modifier.weight(1f), go)
         }
         val label = stringResource(R.string.keypad)
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 13.dp).size(64.dp).soft(8.dp, CircleShape, look)
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 11.dp).size(67.dp).soft(8.dp, CircleShape, look)
             .background(Gold.fill, CircleShape).border(1.dp, Color(0x77ffe6b8), CircleShape).clip(CircleShape)
             .selectable(page == Page.Keypad, role = Role.Tab) { go(Page.Keypad) }
             .semantics { contentDescription = label }
@@ -188,8 +190,8 @@ private fun BarItem(on: Boolean, page: Page, icon: ImageVector, full: ImageVecto
     val tint by animateColorAsState(when { !on -> look.ink; page == Page.Contacts -> look.ink; else -> look.accent }, label = "tab")
     Column(modifier.fillMaxHeight().selectable(on, remember { MutableInteractionSource() }, null, role = Role.Tab) { go(page) },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(if (on) full else icon, null, Modifier.size(25.dp), tint = tint)
-        Text(stringResource(page.label), Modifier.padding(top = 4.dp), color = if (on) tint else look.muted, fontSize = 12.5.sp,
+        Icon(if (on) full else icon, null, Modifier.size(27.dp), tint = tint)
+        Text(stringResource(page.label), Modifier.padding(top = 4.dp), color = if (on) tint else look.muted, fontSize = 13.sp,
             fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
     }
 }

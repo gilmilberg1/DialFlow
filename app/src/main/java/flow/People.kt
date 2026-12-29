@@ -61,6 +61,8 @@ private val Circle.icon get() = when (title) {
     else -> null
 }
 
+private const val FACE_PX = 400
+
 @Composable
 fun Avatar(p: Person, modifier: Modifier = Modifier) {
     val look = LocalLook.current
@@ -74,7 +76,10 @@ fun Avatar(p: Person, modifier: Modifier = Modifier) {
         p.photo?.let { uri ->
             val context = LocalContext.current
             val request = remember(uri, p.revision) {
-                coil.request.ImageRequest.Builder(context).data(uri).memoryCacheKey("$uri-${p.revision}").build()
+                // One fixed decode size, so the lifted copy finds the picture in memory on its very first frame.
+                val key = "$uri-${p.revision}"
+                coil.request.ImageRequest.Builder(context).data(uri).size(FACE_PX).precision(coil.size.Precision.INEXACT)
+                    .memoryCacheKey(key).placeholderMemoryCacheKey(key).build()
             }
             AsyncImage(request, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
@@ -86,8 +91,8 @@ fun Avatar(p: Person, modifier: Modifier = Modifier) {
 fun Portrait(p: Person, modifier: Modifier = Modifier, ring: Dp = 2.6.dp, live: Float = 0f, halo: Boolean = false) {
     val look = LocalLook.current
     Box(modifier.aspectRatio(1f).drawBehind {
-        if (halo && live > 0f) drawCircle(Brush.radialGradient(.74f to Color(0xfff3c877).copy(alpha = .75f * live), 1f to Color.Transparent,
-            radius = size.width * .62f), size.width * .62f)
+        if (halo && live > 0f) drawCircle(Brush.radialGradient(*falloff(Color(0xfff3c877), .85f * live, .76f),
+            radius = size.width * .65f), size.width * .65f)
     }.soft(7.dp, CircleShape, look).background(Gold.ring, CircleShape)
         .background(Gold.ringLive.copy(alpha = live.coerceIn(0f, 1f)), CircleShape)
         .padding(ring + 1.2.dp * live)) { Avatar(p, Modifier.fillMaxSize()) }
@@ -187,7 +192,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         }
         if (grid) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth).padding(horizontal = 14.dp).selectableGroup(),
+                Row(Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth).padding(start = 14.dp, end = 14.dp, top = 4.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     Pill(group == 0L, stringResource(R.string.all), modifier = Modifier.widthIn(min = 74.dp)) { group = 0 }
                     groups.forEach { g ->
@@ -208,6 +213,9 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 val cell = maxWidth / columns
                 val face = minOf(cell * listOf(.64f, .765f, .88f)[options.size], listOf(96, 124, 148)[options.size].dp)
                 val gridState = rememberLazyGridState()
+                // Three rows breathe on tall phones, as they fill the page in the reference.
+                val line = minOf(face, cell - 8.dp) + 7.dp + with(LocalDensity.current) { listOf(20, 24, 28)[options.font].sp.toDp() }
+                val gap = if (columns == 3) ((maxHeight - 74.dp) / 3 - line).coerceIn(20.dp, 34.dp) else 16.dp
                 var dragging by remember { mutableStateOf<String?>(null) }
                 var delta by remember { mutableStateOf(Offset.Zero) }
                 fun reorder(from: String, to: String?) {
@@ -219,8 +227,8 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 }
                 val earlier = stringResource(R.string.earlier)
                 val later = stringResource(R.string.later)
-                LazyVerticalGrid(GridCells.Fixed(columns), state = gridState, contentPadding = PaddingValues(top = 26.dp, bottom = 40.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (columns == 3) 20.dp else 16.dp)) {
+                LazyVerticalGrid(GridCells.Fixed(columns), state = gridState, contentPadding = PaddingValues(top = 32.dp, bottom = 40.dp),
+                    verticalArrangement = Arrangement.spacedBy(gap)) {
                     itemsIndexed(filtered, key = { _, p -> p.key }) { index, p ->
                         val drag = if (dragging == p.key) delta else Offset.Zero
                         Column(Modifier.zIndex(if (dragging == p.key) 1f else 0f)

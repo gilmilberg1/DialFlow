@@ -111,10 +111,10 @@ object Glyphs {
     } }
     val dots by lazy { glyph("dots") { solid { disc(4f, 12f, 2.3f); disc(12f, 12f, 2.3f); disc(20f, 12f, 2.3f) } } }
     val conversation by lazy { glyph("conversation") {
-        line(1.9f) { moveTo(2.4f, 21.6f); lineTo(3.8f, 16.7f); curveTo(2.7f, 14.9f, 2.2f, 13.2f, 2.3f, 11.4f)
+        line(1.7f) { moveTo(2.4f, 21.6f); lineTo(3.8f, 16.7f); curveTo(2.7f, 14.9f, 2.2f, 13.2f, 2.3f, 11.4f)
             curveTo(2.6f, 6.1f, 6.8f, 2.2f, 12.1f, 2.2f); curveTo(17.5f, 2.2f, 21.8f, 6.5f, 21.8f, 11.9f)
             curveTo(21.8f, 17.3f, 17.5f, 21.6f, 12.1f, 21.6f); curveTo(10.4f, 21.6f, 8.8f, 21.2f, 7.4f, 20.4f); close() }
-        group(scaleX = .54f, scaleY = .54f, translationX = 5.7f, translationY = 5.5f) { solid { handset() } }
+        group(scaleX = .6f, scaleY = .6f, translationX = 4.9f, translationY = 4.7f) { solid { handset() } }
     } }
     val person by lazy { glyph("person") { line {
         disc(12f, 7.8f, 4.4f); moveTo(4f, 21f); curveTo(4f, 16.6f, 7.2f, 14.6f, 12f, 14.6f); curveTo(16.8f, 14.6f, 20f, 16.6f, 20f, 21f); close()

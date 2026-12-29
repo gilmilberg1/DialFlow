@@ -71,9 +71,9 @@ fun Action.hue() = when (this) {
 
 object Dim {
     val scrim = Color(0xff2c2823)
-    const val scrimAlpha = .80f
+    const val scrimAlpha = .77f
     val receded = Color(0xff57534e)
-    val blur = 14.dp
+    val blur = 10.dp
 }
 
 private val family = FontFamily(

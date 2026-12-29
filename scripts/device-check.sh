@@ -74,6 +74,29 @@ drag() { # name prefix, x y, unit vector, list of dp distances
 }
 cancel_at() { sh "input motionevent MOVE $1 $2; input motionevent UP $1 $2"; sleep 1.2; }
 
+step "Other screens"
+tap "אנשי קשר"; shot 11-contacts
+tap "חייגן"; shot 12-keypad
+tap "הגדרות"; shot 13-settings
+sh cmd uimode night yes; sleep 2; shot 14-settings-dark
+tap "מועדפים"; shot 15-favorites-dark
+tap "אנשי קשר"; shot 17-contacts-dark
+sh cmd uimode night no; sleep 1; tap "מועדפים"
+
+step "Provider changes"
+tap "מועדפים"
+sh content update --uri content://com.android.contacts/contacts --bind starred:i:1 --where "\"display_name='בועז'\""; sleep 2.5; shot 18-newly-starred
+sh content update --uri content://com.android.contacts/contacts --bind starred:i:0 --where "\"display_name='בועז'\""; sleep 2.5; shot 19-unstarred
+
+step "English, large text, landscape"
+sh cmd locale set-app-locales $pkg --locales en-US; start 3; shot 20-english
+tap "Contacts"; shot 21-english-contacts; tap "Favorites"
+sh settings put system font_scale 1.3; sleep 2.5; shot 22-large-text; sh settings put system font_scale 1.0; sleep 2
+sh settings put system accelerometer_rotation 0; sh settings put system user_rotation 1; sleep 3; shot 23-landscape
+sh settings put system user_rotation 0; sleep 2
+
+sh cmd locale set-app-locales $pkg --locales he-IL; start 3
+
 step "Drag"
 read -r x y <<< "$(find נועה)"
 drag 02-up "$x" "$y" 0 -1 16 34 48 62
@@ -82,10 +105,26 @@ cancel_at "$x" "$y"; shot 03-cancelled
 drag 04-right "$x" "$y" 1 0 34 62; cancel_at "$x" "$y"
 drag 05-left "$x" "$y" -1 0 34 62; cancel_at "$x" "$y"
 drag 06-down "$x" "$y" 0 1 34 62; cancel_at "$x" "$y"
-read -r x2 y2 <<< "$(find גיא)"
-drag 07-corner-up "$x2" "$y2" 0 -1 62; cancel_at "$x2" "$y2"
+# Pictures in the outer columns and the top row, where the overlay has to move to fit.
+read -r x2 y2 <<< "$(find אבא)"
+drag 07-right-column-up "$x2" "$y2" 0 -1 62; cancel_at "$x2" "$y2"
+drag 07-right-column-right "$x2" "$y2" 1 0 62; cancel_at "$x2" "$y2"
+read -r x2 y2 <<< "$(find עומר)"
+drag 07-left-column-left "$x2" "$y2" -1 0 62; cancel_at "$x2" "$y2"
 sh dumpsys activity activities | grep -m1 -i resumedactivity | tee "$out/after-cancelled-drags.txt"
 grep -q "$pkg" "$out/after-cancelled-drags.txt" || { echo "A cancelled drag left the app" >&2; exit 1; }
+sh cmd uimode night yes; sleep 2
+drag 16-dark-up "$x" "$y" 0 -1 62; cancel_at "$x" "$y"
+sh cmd uimode night no; sleep 2
+
+step "Release"
+# WhatsApp is absent on the emulator, so an armed release must end in exactly the browser question.
+sh input swipe "$x" "$y" "$x" $((y - 70 * dp / 1000)) 450; sleep 1.5; shot 08-released-up
+sh input keyevent BACK; sleep 1
+sh input swipe "$x" "$y" "$x" $((y + 70 * dp / 1000)) 450; sleep 1.5; shot 09-menu
+sh input keyevent BACK; sleep 1
+sh input swipe "$x" "$y" "$x" "$y" 700; sleep 1.5; shot 10-details
+sh input keyevent BACK; sleep 1
 
 step "Video"
 timeout 30 adb shell screenrecord --size 720x1560 --bit-rate 8000000 --time-limit 14 /sdcard/drag.mp4 < /dev/null & rec=$!
@@ -98,37 +137,7 @@ sleep 1.5
 adb push /tmp/moves.sh /data/local/tmp/moves.sh > /dev/null; sh "sh /data/local/tmp/moves.sh"
 wait $rec || true; adb pull /sdcard/drag.mp4 "$out/drag.mp4" > /dev/null
 
-step "Release"
-# WhatsApp is absent on the emulator, so an armed release must end in exactly the browser question.
-sh input swipe "$x" "$y" "$x" $((y - 70 * dp / 1000)) 450; sleep 1.5; shot 08-released-up
-sh input keyevent BACK; sleep 1
-sh input swipe "$x" "$y" "$x" $((y + 70 * dp / 1000)) 450; sleep 1.5; shot 09-menu
-sh input keyevent BACK; sleep 1
-sh input swipe "$x" "$y" "$x" "$y" 700; sleep 1.5; shot 10-details
-sh input keyevent BACK; sleep 1
-
-step "Other screens"
-tap "אנשי קשר"; shot 11-contacts
-tap "חייגן"; shot 12-keypad
-tap "הגדרות"; shot 13-settings
-sh cmd uimode night yes; sleep 2; shot 14-settings-dark
-tap "מועדפים"; shot 15-favorites-dark
-read -r x y <<< "$(find נועה)"
-drag 16-dark-up "$x" "$y" 0 -1 62; cancel_at "$x" "$y"
-tap "אנשי קשר"; shot 17-contacts-dark
-sh cmd uimode night no; sleep 1
-
-step "Provider changes"
-tap "מועדפים"
-sh content update --uri content://com.android.contacts/contacts --bind starred:i:1 --where "\"display_name='בועז'\""; sleep 2.5; shot 18-newly-starred
-sh content update --uri content://com.android.contacts/contacts --bind starred:i:0 --where "\"display_name='בועז'\""; sleep 2.5; shot 19-unstarred
-
-step "English, large text, landscape, denied"
-sh cmd locale set-app-locales $pkg --locales en-US; start 3; shot 20-english
-tap "Contacts"; shot 21-english-contacts; tap "Favorites"
-sh settings put system font_scale 1.3; sleep 2.5; shot 22-large-text; sh settings put system font_scale 1.0; sleep 2
-sh settings put system accelerometer_rotation 0; sh settings put system user_rotation 1; sleep 3; shot 23-landscape
-sh settings put system user_rotation 0; sleep 2
+step "Revoked permission"
 sh pm revoke $pkg android.permission.READ_CONTACTS; start 3; shot 24-denied
 
 sh logcat -d -s AndroidRuntime:E > "$out/crashes.txt"

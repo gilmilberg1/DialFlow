@@ -119,7 +119,7 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
         maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-private const val DRAG_LIMIT_DP = 30f
+private const val DRAG_LIMIT_DP = 20f
 
 // Sibling tiles may receive disjoint pointer streams. Cancel the entire sequence at their common ancestor.
 fun Modifier.singleTouch() = pointerInput(Unit) {

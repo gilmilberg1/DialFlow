@@ -54,7 +54,7 @@ class Stage(private val scope: CoroutineScope) {
         reveal = frame
         val length = displacement.getDistance()
         // Bounded travel: the picture follows closely at first and resists towards the limit.
-        val target = if (length == 0f) Offset.Zero else displacement * (limit * (1f - exp(-length / limit)) / length)
+        val target = if (length == 0f) Offset.Zero else (displacement * (limit * (1f - exp(-length / limit)) / length)).let { Offset(it.x * .7f, it.y) }
         following?.cancel()
         following = scope.launch { follow.animateTo(target, spring(dampingRatio = .86f, stiffness = 1800f)) }
     }
@@ -147,7 +147,7 @@ fun StageLayer(stage: Stage) {
                         Motion.Left -> hub.x - left
                         Motion.Down -> bottom - hub.y
                         else -> hub.y - top
-                    } - 6 * density.density
+                    } - (if (way.axis().x == 0f) 6 else 14) * density.density
                     val far = min(Plan.reach * u, room)
                     val inner = (if (way == Motion.Down) 88f else 54f) * u
                     val radius = min(Plan.armed * u, (far - inner) / 2)
@@ -165,9 +165,10 @@ fun StageLayer(stage: Stage) {
                     spring(dampingRatio = .68f, stiffness = 620f), label = "armed")
             }
             fun Slot.others() = ways.maxOf { if (it == way) 0f else focus.getValue(it).value }
+            fun Slot.elsewhere() = ways.maxOf { if (it == way) 0f else armed.getValue(it).value.coerceIn(0f, 1f) }
             fun Slot.label(): Float {
                 val fan = mix(rest, far - 52 * u, focus.getValue(way).value)
-                return mix(fan, armedAt + (if (way == Motion.Up) 5 * u else 0f), armed.getValue(way).value.coerceIn(0f, 1f))
+                return mix(fan, armedAt + (if (way == Motion.Up) 9 * u else if (way == Motion.Down) 2 * u else 9 * u), armed.getValue(way).value.coerceIn(0f, 1f))
             }
             fun face() = lerp(session.origin, hub, stage.lift.value) + stage.follow.value
 
@@ -176,13 +177,12 @@ fun StageLayer(stage: Stage) {
                 drawRect(Dim.scrim, alpha = Dim.scrimAlpha * lift)
                 val at = face()
                 slots.sortedBy { focus.getValue(it.way).value }.forEach { slot ->
-                    target(slot, hub, at, u, lift, focus.getValue(slot.way).value, armed.getValue(slot.way).value, slot.others())
+                    target(slot, hub, at, u, lift, focus.getValue(slot.way).value, armed.getValue(slot.way).value, slot.others(), slot.elsewhere())
                 }
                 val strength = ways.maxOf { focus.getValue(it).value }
                 val r = mix(session.diameter / 2, Plan.face * u, stage.lift.value)
-                val halo = lerp(Color(0xffe9b765), Color(0xfffff3b8), strength)
-                drawCircle(Brush.radialGradient(0f to Color.Transparent, .70f to Color.Transparent, .74f to halo.copy(alpha = mix(.42f, .80f, strength) * lift),
-                    1f to Color.Transparent, center = at, radius = r * 1.34f), r * 1.34f, at)
+                val halo = lerp(Color(0xffe9b765), Color(0xfffff0a8), strength)
+                drawCircle(Brush.radialGradient(*falloff(halo, mix(.45f, .95f, strength) * lift, .74f), center = at, radius = r * 1.34f), r * 1.34f, at)
             }
 
             val box = 128.dp
@@ -197,16 +197,17 @@ fun StageLayer(stage: Stage) {
                     val spot = hub + slot.way.axis() * slot.label()
                     translationX = spot.x - half
                     translationY = spot.y - half
-                    val k = u / density.density * mix(mix(.8f, 1f, stage.lift.value), mix(1.16f, 1.2f, a), f)
+                    val k = u / density.density * mix(mix(.8f, 1f, stage.lift.value), 1.2f, f)
                     scaleX = k; scaleY = k
-                    alpha = ramp(.35f, 1f, stage.lift.value) * mix(1f, .55f, slot.others())
+                    alpha = ramp(.35f, 1f, stage.lift.value) * mix(1f, mix(.55f, .85f, slot.elsewhere()), slot.others())
                 }.then(if (live) Modifier else Modifier.clearAndSetSemantics {}),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     val tint = if (slot.action == Action.Call) Color(0xffeaf8d8) else Color.White
-                    Icon(slot.action.glyph(), null, Modifier.size(if (slot.action == Action.Chat) 33.dp else 29.dp), tint = tint)
+                    Icon(slot.action.glyph(), null, Modifier.size(if (slot.action == Action.Chat) 37.dp else 31.dp), tint = tint)
                     Text(text, Modifier.padding(top = 3.dp), color = Color.White, fontSize = 15.sp, lineHeight = 18.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
-                    if (live && reveal.armed) Text(hint, Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    // Below the picture the name is in the way, so this one direction says it inside the circle.
+                    if (live && reveal.armed && slot.way == Motion.Down) Text(hint, Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                         color = Color.White.copy(alpha = .92f), fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
             }
@@ -225,29 +226,42 @@ fun StageLayer(stage: Stage) {
                 Text(session.person.name, Modifier.padding(top = 5.dp).graphicsLayer { alpha = ramp(.4f, 1f, stage.lift.value) },
                     color = Color.White, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            val ready = slots.find { it.way == reveal?.direction && reveal.armed && it.way != Motion.Down }
+            if (ready != null) Text(stringResource(if (ready.action == Action.Call) R.string.release_call else R.string.release),
+                Modifier.width(faceSize * 1.8f).graphicsLayer {
+                    val at = face()
+                    translationX = at.x - size.width / 2
+                    translationY = at.y + (Plan.face + 34) * u
+                    alpha = armed.getValue(ready.way).value.coerceIn(0f, 1f) * stage.lift.value.coerceIn(0f, 1f)
+                }.semantics { liveRegion = LiveRegionMode.Assertive },
+                color = lerp(ready.action.hue().glow, Color.White, .45f), fontSize = 14.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Visible)
         }
     }
 }
 
 /** Draws one direction: resting circle, growing fan, connecting arrow and armed circle, blended by the finger. */
-private fun DrawScope.target(slot: Slot, center: Offset, face: Offset, u: Float, lift: Float, f: Float, a: Float, others: Float) {
+private fun DrawScope.target(slot: Slot, center: Offset, face: Offset, u: Float, lift: Float, f: Float, a: Float, others: Float, elsewhere: Float) {
     val axis = slot.way.axis()
     val hue = slot.action.hue()
     val show = ramp(.25f, 1f, lift)
     if (show == 0f) return
     val lit = a.coerceIn(0f, 1f)
+    // The arrow and the beam start at the edge of the moving picture.
+    val along = (face - center).let { if (axis.x == 0f) Offset(0f, it.y) else Offset(it.x, 0f) } * lift
     val fan = ramp(.04f, .42f, f) * (1f - lit)
     val rest = (1f - ramp(.10f, .45f, f)) * show
 
     if (rest > 0f) {
         val r = Plan.target * u * mix(.7f, 1f, lift)
         val at = center + axis * mix(slot.rest * .7f, slot.rest, lift)
-        val grey = others * .82f
-        val fade = mix(1f, .62f, others) * rest
+        // Rivals turn gray during the drag and regain muted color once another target is armed.
+        val grey = others * mix(.82f, .38f, elsewhere)
+        val fade = mix(1f, .72f, others) * rest
         disc(at, r, lerp(hue.top, Dim.receded, grey), lerp(hue.low, Dim.receded, grey), lerp(hue.rim, Color(0xff8b857d), grey), hue.glow, fade, .22f * (1 - others), 1.6f * u)
         // Small gold pointer between the avatar and the target.
         val gap = if (slot.way == Motion.Down) slot.rest - (Plan.target + 9) * u else (Plan.face + (slot.rest / u - Plan.face - Plan.target) / 2) * u
-        pointer(center + axis * gap, axis, (if (slot.way == Motion.Down) 4.5f else 6f) * u, Color(0xffe8bf79), fade * (1 - others))
+        pointer(center + axis * gap, axis, (if (slot.way == Motion.Down) 5.5f else 7.5f) * u, Color(0xffe8bf79), fade * (1 - others))
     }
     if (fan > 0f) {
         val outer = mix(slot.rest + Plan.target * u, slot.far, f)
@@ -255,18 +269,25 @@ private fun DrawScope.target(slot: Slot, center: Offset, face: Offset, u: Float,
         val heading = Math.toDegrees(atan2(axis.y, axis.x).toDouble()).toFloat()
         val inner = 44 * u
         val path = Path().apply {
-            arcTo(Rect(center, outer), heading - angle, 2 * angle, true)
-            arcTo(Rect(center, inner), heading + angle, -2 * angle, false)
+            // Rounded outer corners: each one bends from the straight side into the arc.
+            val bend = 13 * u
+            val turn = Math.toDegrees((bend / outer).toDouble()).toFloat()
+            fun at(degrees: Float, r: Float) = Math.toRadians(degrees.toDouble()).let { center + Offset(cos(it).toFloat(), sin(it).toFloat()) * r }
+            at(heading - angle, inner).let { moveTo(it.x, it.y) }
+            at(heading - angle, outer - bend).let { lineTo(it.x, it.y) }
+            val first = at(heading - angle, outer); val afterFirst = at(heading - angle + turn, outer)
+            quadraticTo(first.x, first.y, afterFirst.x, afterFirst.y)
+            arcTo(Rect(center, outer), heading - angle + turn, 2 * (angle - turn), false)
+            val second = at(heading + angle, outer); val afterSecond = at(heading + angle, outer - bend)
+            quadraticTo(second.x, second.y, afterSecond.x, afterSecond.y)
+            at(heading + angle, inner).let { lineTo(it.x, it.y) }
             close()
         }
-        val soft = PathEffect.cornerPathEffect(11 * u)
         val fill = Paint().apply {
-            pathEffect = soft
             shader = RadialGradientShader(center, outer, listOf(hue.top, hue.low, lerp(hue.low, hue.top, .45f), hue.rim), listOf(.18f, .52f, .80f, 1f))
             alpha = .93f * fan * show
         }
         val rim = Paint().apply {
-            pathEffect = soft
             style = PaintingStyle.Stroke
             strokeWidth = 1.8f * u
             shader = RadialGradientShader(center, outer, listOf(hue.rim.copy(alpha = .25f), hue.rim, lerp(hue.glow, Color.White, .3f)), listOf(.25f, .7f, 1f))
@@ -281,8 +302,7 @@ private fun DrawScope.target(slot: Slot, center: Offset, face: Offset, u: Float,
         val limit = if (slot.way == Motion.Up) 34 * u else 20 * u
         val tip = start + limit * f
         val ink = lerp(Color(0xfffff6cf), Color.White, .4f)
-        val shift = (face - center).let { if (axis.x == 0f) Offset(0f, it.y) else Offset(it.x, 0f) } * .4f
-        val base = center + shift
+        val base = center + along
         drawLine(ink, base + axis * (start - 6 * u), base + axis * tip, 3.4f * u, StrokeCap.Round, alpha = fan * show)
         chevron(base + axis * tip, axis, 9 * u * ramp(.05f, .5f, f), ink, 3.6f * u, fan * show)
         if (slot.way == Motion.Up) chevron(base + axis * (tip - 13 * u), axis, 7 * u * ramp(.35f, .8f, f), ink, 3.2f * u, fan * show * ramp(.35f, .8f, f))
@@ -292,23 +312,27 @@ private fun DrawScope.target(slot: Slot, center: Offset, face: Offset, u: Float,
         val at = center + axis * slot.armedAt
         disc(at, r, hue.top, hue.low, hue.glow, hue.glow, lit * show, .75f, 2.8f * u)
         // Beam that ties the picture to the armed target.
-        val from = slot.inner - (if (slot.way == Motion.Down) 0f else 2 * u)
+        val from = (if (slot.way == Motion.Down) Plan.face + 30 else Plan.face - 2) * u
         val side = Offset(-axis.y, axis.x)
-        val apex = center + axis * (from + 40 * u)
-        val foot = center + axis * from
+        val apex = center + along + axis * (from + (if (slot.way == Motion.Up) 38 else 24) * u)
+        val foot = center + along + axis * from
         drawPath(Path().apply {
             moveTo(apex.x, apex.y)
-            (foot + side * (32 * u)).let { lineTo(it.x, it.y) }
-            (foot - side * (32 * u)).let { lineTo(it.x, it.y) }
+            (foot + side * (30 * u)).let { lineTo(it.x, it.y) }
+            (foot - side * (30 * u)).let { lineTo(it.x, it.y) }
             close()
         }, Brush.linearGradient(listOf(lerp(hue.glow, Color.White, .35f).copy(alpha = .75f), hue.glow.copy(alpha = .28f)), apex, foot), alpha = lit * show)
         if (slot.way != Motion.Down) chevron(apex - axis * (3 * u), axis, 10 * u, lerp(hue.glow, Color.White, .55f), 3.4f * u, lit * show)
     }
 }
 
+/** Gradient stops of a soft glow that starts at [edge] of the radius and fades quadratically. */
+fun falloff(color: Color, alpha: Float, edge: Float): Array<Pair<Float, Color>> = arrayOf(0f to Color.Transparent, edge - .01f to Color.Transparent) +
+    Array(6) { i -> (edge + (1 - edge) * i / 5f) to color.copy(alpha = alpha * (1 - i / 5f) * (1 - i / 5f)) }
+
 private fun DrawScope.disc(at: Offset, r: Float, top: Color, low: Color, rim: Color, glow: Color, alpha: Float, shine: Float, stroke: Float) {
     if (r <= 0f || alpha <= 0f) return
-    if (shine > 0f) drawCircle(Brush.radialGradient(.72f to glow.copy(alpha = shine), 1f to Color.Transparent, center = at, radius = r * 1.32f), r * 1.32f, at, alpha)
+    if (shine > 0f) drawCircle(Brush.radialGradient(*falloff(glow, shine, .73f), center = at, radius = r * 1.34f), r * 1.34f, at, alpha)
     drawCircle(Brush.verticalGradient(listOf(top, lerp(top, low, .62f), low), at.y - r, at.y + r * .8f), r, at, alpha)
     drawCircle(Brush.verticalGradient(listOf(lerp(rim, Color(0xfffff0cf), .5f), rim, rim.copy(alpha = .8f)), at.y - r, at.y + r), r - stroke / 2, at, alpha, Stroke(stroke))
 }
