@@ -18,6 +18,7 @@
   <string name="welcome">כאן יופיעו האנשים הקרובים אליך</string>
   <string name="preferred">מספר מועדף</string>
   <string name="ask">לשאול בכל פעם</string>
+  <string name="remembered">הבחירה נשמרת לפעמים הבאות. אפשר לשנות אותה בפרטי איש הקשר.</string>
   <string name="done">סיום</string>
   <string name="groups">קבוצות</string>
   <string name="call">שיחה</string>

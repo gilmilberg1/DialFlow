@@ -18,6 +18,7 @@
   <string name="welcome">Keep your closest people here</string>
   <string name="preferred">Preferred number</string>
   <string name="ask">Ask each time</string>
+  <string name="remembered">Your choice is remembered. You can change it in the contact details.</string>
   <string name="done">Done</string>
   <string name="groups">Groups</string>
   <string name="call">Call</string>

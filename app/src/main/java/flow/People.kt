@@ -82,6 +82,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     val group by model.group.collectAsStateWithLifecycle()
     val editing by model.arranging.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf<String?>(null) }
+    val answers by remember(db) { db.answers() }.collectAsStateWithLifecycle(emptyList())
     BackHandler(editing && page == Page.Favorites) { model.arranging.value = false }
     LaunchedEffect(groups, loaded, editing) {
         if (groups.isNotEmpty() && groups.none { it.id == group }) model.group.value = 0
@@ -194,7 +195,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
                 Actions(p.chats) { menu = null; send(it, p, null) }
                 Spacer(Modifier.height(12.dp))
-                listOf(R.string.details, R.string.preferred).forEach { label ->
+                listOfNotNull(R.string.details, R.string.preferred.takeIf { p.lines.size > 1 }).forEach { label ->
                     MenuRow(stringResource(label)) { menu = null; detail = p.key }
                 }
                 MenuRow(stringResource(R.string.arrange)) { menu = null; model.arranging.value = true }
@@ -209,18 +210,24 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
                 Actions(p.chats) { send(it, p, null) }
                 Spacer(Modifier.height(12.dp))
-                if (star != null) Section(stringResource(R.string.preferred))
+                val several = p.lines.size > 1
+                val answer = answers.find { it.key == p.key }?.preferred
+                val own = p.favored(answer)
+                if (several) Section(stringResource(R.string.preferred))
                 p.lines.forEach { line ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (star != null) RadioButton(star.preferred == line.raw, { scope.launch { db.prefer(p.key, line.raw) } })
+                        if (several) RadioButton(line == own, { scope.launch { db.remember(p.key, line.raw) } })
                         Column {
                             Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
                             Text(line.label, style = MaterialTheme.typography.bodySmall, color = LocalLook.current.muted)
                         }
                     }
                 }
+                if (several) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(answer == ASK, { scope.launch { db.remember(p.key, ASK) } })
+                    Text(stringResource(R.string.ask), style = MaterialTheme.typography.bodyLarge)
+                }
                 if (star != null) {
-                    MenuRow(stringResource(R.string.ask)) { scope.launch { db.prefer(p.key, null) } }
                     Section(stringResource(R.string.groups))
                     groups.forEach { g ->
                         val link = Member(p.key, g.id)

@@ -10,7 +10,7 @@ import android.telephony.PhoneNumberUtils
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
@@ -18,8 +18,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.*
 import kotlinx.coroutines.*
 
 enum class Route { Start, Confirm, Permission, Direct, Dial, Browser, OpenDial, OpenWeb }
@@ -65,6 +66,23 @@ class AndroidDispatcher(private val context: Context, private val route: Route, 
             else -> return false
         }
         return true
+    }
+}
+
+/** Which of a person's different numbers to use. */
+@Composable
+fun NumberSheet(person: Person, lines: List<Line>, always: Boolean, dismiss: () -> Unit, choose: (Line) -> Unit) = Sheet(dismiss) {
+    val look = LocalLook.current
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 16.dp)) {
+        Text(stringResource(R.string.choose), Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.titleLarge)
+        Text(person.name, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 8.dp), color = look.muted)
+        lines.forEach { line ->
+            Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).tappable(depth = .98f) { choose(line) }.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
+                Text(line.label, style = MaterialTheme.typography.bodySmall, color = look.muted)
+            }
+        }
+        if (!always) Text(stringResource(R.string.remembered), Modifier.padding(10.dp), style = MaterialTheme.typography.bodySmall, color = look.muted)
     }
 }
 
@@ -124,13 +142,14 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
         }
     }
     chooser?.let { (action, person) ->
-        AlertDialog({ chooser = null }, title = { Text(stringResource(R.string.choose)) }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                person.lines.filter { action != Action.Chat || it.chat }.forEach { l ->
-                    TextButton({ chooser = null; submit(Request(action, person.key, l.raw)) }) { Text(l.label + " " + l.raw) }
-                }
-            }
-        }, confirmButton = { TextButton({ chooser = null }) { Text(stringResource(R.string.cancel)) } })
+        // Asked once. The answer becomes the person's number and can be changed in their details.
+        val answers by remember { model.db.answers() }.collectAsStateWithLifecycle(emptyList())
+        val always = answers.any { it.key == person.key && it.preferred == ASK }
+        NumberSheet(person, person.able(action), always, { chooser = null }) { line ->
+            chooser = null
+            if (!always) scope.launch { model.db.remember(person.key, line.raw) }
+            submit(Request(action, person.key, line.raw))
+        }
     }
     pending?.let { req ->
         if (route == Route.Permission) LaunchedEffect(req) { permission.launch(Manifest.permission.CALL_PHONE) }

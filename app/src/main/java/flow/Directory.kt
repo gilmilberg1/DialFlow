@@ -68,7 +68,8 @@ class DeviceDirectory(private val context: Context) : Directory {
         val chats = chats()
         val projection = arrayOf(Phone.CONTACT_ID, Phone.LOOKUP_KEY, Phone.DISPLAY_NAME,
             Phone.PHOTO_THUMBNAIL_URI, Phone.NUMBER, Phone.TYPE, Phone.LABEL,
-            Contacts.STARRED, Contacts.CONTACT_LAST_UPDATED_TIMESTAMP, Phone.PHOTO_URI)
+            Contacts.STARRED, Contacts.CONTACT_LAST_UPDATED_TIMESTAMP, Phone.PHOTO_URI, Phone.IS_SUPER_PRIMARY)
+        val region = context.options.first().region
         val selection = when {
             starredOnly -> "${Contacts.STARRED}=1"
             id != null -> "${Phone.CONTACT_ID}=?"
@@ -83,10 +84,10 @@ class DeviceDirectory(private val context: Context) : Directory {
                 ids[key] = c.getLong(0)
                 rows.getOrPut(key) { Person(key, c.getString(2) ?: number, c.getString(9) ?: c.getString(3), emptyList(), c.getInt(7) != 0, c.getLong(8)) }
                 val label = Phone.getTypeLabel(context.resources, c.getInt(5), c.getString(6)).toString()
-                numbers.getOrPut(key) { linkedSetOf() }.add(Line(number, label))
+                numbers.getOrPut(key) { linkedSetOf() }.add(Line(number, label, main = c.getInt(10) != 0))
             }
         }
-        rows.map { (key, person) -> person.copy(lines = chats.mark(ids.getValue(key), numbers.getValue(key).distinctBy { it.raw })) }
+        rows.map { (key, person) -> person.copy(lines = merge(chats.mark(ids.getValue(key), numbers.getValue(key).toList()), region)) }
     }
 }
 
@@ -145,7 +146,7 @@ class Model(app: Application, val directory: Directory, val db: Library, val his
                 }
                 val people = directory.load()
                 val keys = people.mapTo(hashSetOf()) { it.key }
-                db.records().filter { it.active && it.key !in keys }.forEach { star ->
+                db.records().filter { (it.active || it.preferred != null) && it.key !in keys }.forEach { star ->
                     directory.resolve(star.key)?.takeIf { it.key != star.key }?.let { db.migrateKey(star, it.key) }
                 }
                 db.reconcile(people.filter { it.starred }.mapTo(linkedSetOf()) { it.key }, keys)

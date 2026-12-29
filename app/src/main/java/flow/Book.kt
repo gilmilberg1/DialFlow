@@ -4,8 +4,33 @@ import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 
-/** One number. [chat] is false when WhatsApp is known not to have it. */
-data class Line(val raw: String, val label: String, val chat: Boolean = true)
+/**
+ * One number. [chat] is false when WhatsApp is known not to have it, [main] marks the phone's own default number, and
+ * [also] holds other spellings of the same number that the contact carries.
+ */
+data class Line(val raw: String, val label: String, val chat: Boolean = true, val main: Boolean = false, val also: Set<String> = emptySet()) {
+    fun reads(number: String) = number == raw || number in also
+}
+
+/** Stored instead of a number when the user wants to be asked every time. */
+const val ASK = ""
+
+/** The same number written in several ways, with dashes, with spaces or with the country code, is one line. */
+fun merge(lines: List<Line>, region: String): List<Line> = if (lines.size < 2) lines else
+    lines.groupBy { same(it.raw, region) }.values.map { copies ->
+        copies.first().copy(chat = copies.any { it.chat }, main = copies.any { it.main },
+            also = copies.flatMapTo(linkedSetOf()) { it.also + it.raw } - copies.first().raw)
+    }
+
+/** One spelling for comparing. Numbers the library cannot place keep their own digits. */
+fun same(raw: String, region: String): String {
+    val util = PhoneNumberUtil.getInstance()
+    val placed = if (!raw.matches(Regex("[+0-9 ().-]+"))) null else runCatching {
+        val parsed = util.parse(raw, region)
+        if (util.isPossibleNumber(parsed)) util.format(parsed, PhoneNumberUtil.PhoneNumberFormat.E164) else null
+    }.getOrNull()
+    return placed ?: raw.lowercase().filter { it.isLetterOrDigit() || it in "+*#,;" }
+}
 data class Person(val key: String, val name: String, val photo: String?, val lines: List<Line>,
                   val starred: Boolean = false, val revision: Long = 0) {
     private val index = clean(name) + "|" + lines.joinToString("|") { clean(it.raw) }
@@ -13,13 +38,27 @@ data class Person(val key: String, val name: String, val photo: String?, val lin
     fun matchesClean(query: String) = query in index
     /** Whether a WhatsApp chat may be offered at all. */
     val chats get() = lines.any { it.chat }
-    /** The number for [action], or null when the user has to choose. A chat only goes to a number that WhatsApp has. */
+    /** The numbers [action] can go to. A chat only goes to a number that WhatsApp has. */
+    fun able(action: Action) = if (action == Action.Chat) lines.filter { it.chat } else lines
+    /**
+     * The number for [action], or null when the user has to choose. [preferred] is the remembered answer. Without one
+     * the phone's own default number counts. The same answer serves every action.
+     */
     fun line(action: Action, preferred: String?): Line? {
-        if (action != Action.Chat) return preferred(preferred)
-        val able = lines.filter { it.chat }
-        return able.find { it.raw == preferred } ?: able.singleOrNull()
+        val able = able(action)
+        if (able.size < 2) return able.singleOrNull()
+        val own = favored(preferred) ?: return null
+        return own.takeIf { it in able } ?: able.first()
     }
-    fun preferred(raw: String?) = if (raw == null) lines.singleOrNull() else lines.find { it.raw == raw }
+    /** The number that stands for this person, if there is one. */
+    fun favored(preferred: String?): Line? = when (preferred) {
+        ASK -> null
+        null -> lines.find { it.main }
+        // A number that was only written anew is still the same choice. One that is gone leads to a new question.
+        else -> lines.find { it.reads(preferred) } ?: lines.singleOrNull { tail(it.raw).length >= 7 && tail(it.raw) == tail(preferred) }
+            ?: lines.find { it.main }
+    }
+    fun preferred(raw: String?) = if (raw == null) lines.singleOrNull() else lines.find { it.reads(raw) }
 }
 
 fun clean(text: String) = text.lowercase().filter(Char::isLetterOrDigit)
@@ -45,6 +84,7 @@ data class Member(val key: String, val groupId: Long)
 @Dao
 abstract class Library {
     @Query("SELECT * FROM Star WHERE active AND NOT hidden ORDER BY position") abstract fun stars(): Flow<List<Star>>
+    @Query("SELECT * FROM Star WHERE preferred IS NOT NULL") abstract fun answers(): Flow<List<Star>>
     @Query("SELECT * FROM Star ORDER BY position") abstract suspend fun records(): List<Star>
     @Update abstract suspend fun update(row: Star)
 
@@ -55,7 +95,7 @@ abstract class Library {
         for (key in starred) {
             val row = stored[key]
             if (row == null) insert(Star(key, position++, automatic = true))
-            else if (!row.active) update(row.copy(active = true))
+            else if (!row.active) update(row.copy(active = true, position = if (row.position < 0) position++ else row.position))
         }
         if (present == null) return
         for (row in stored.values) {
@@ -93,11 +133,17 @@ abstract class Library {
         for (key in keys.distinct()) {
             val row = find(key)
             if (row == null) insert(Star(key, pos++))
-            else if (row.hidden || !row.active) update(row.copy(hidden = false, automatic = false, active = true))
+            else if (row.hidden || !row.active) update(row.copy(hidden = false, automatic = false, active = true,
+                position = if (row.position < 0) pos++ else row.position))
         }
     }
     @Query("UPDATE Star SET preferred=:number WHERE `key`=:key")
     abstract suspend fun prefer(key: String, number: String?)
+    /** Remembers the number of anyone. Someone who is no favorite gets a silent row outside the favorites and their order. */
+    @Transaction open suspend fun remember(key: String, number: String?) {
+        if (find(key) == null) insert(Star(key, -1, automatic = true, active = false))
+        prefer(key, number)
+    }
     @Query("UPDATE Star SET position=:position WHERE `key`=:key")
     abstract suspend fun move(key: String, position: Int)
     @Transaction open suspend fun reorder(keys: List<String>) {

@@ -18,6 +18,32 @@ class NumberTest {
         assertTrue(p.matches("אבי CO"))
         assertTrue(p.matches("054123"))
     }
+    @Test fun oneNumberInTwoSpellingsIsOneNumber() {
+        val lines = merge(listOf(Line("054-555-0101", "Mobile", chat = false), Line("0545550101", "Mobile"), Line("+972 54 555 0101", "Work", main = true)), "IL")
+        assertEquals("054-555-0101", lines.single().raw)
+        assertTrue(lines.single().chat && lines.single().main)
+        val person = Person("k", "", null, lines)
+        for (action in listOf(Action.Call, Action.Sms, Action.Chat)) assertEquals("054-555-0101", person.line(action, null)?.raw)
+        // An answer stored under a spelling that now belongs to the merged line still counts.
+        assertNotNull(person.preferred("0545550101"))
+        assertEquals(2, merge(listOf(Line("054-555-0101", ""), Line("03-555-0101", "")), "IL").size)
+        assertEquals("another country", 2, merge(listOf(Line("054-555-0101", ""), Line("+44 54 555 0101", "")), "IL").size)
+        assertEquals(2, merge(listOf(Line("*2700", ""), Line("2700", "")), "IL").size)
+    }
+    @Test fun askedOnceThenRemembered() {
+        val person = Person("k", "", null, listOf(Line("054-555-0101", "Mobile"), Line("03-555-0101", "Home", chat = false), Line("052-555-0102", "Work")))
+        assertNull(person.line(Action.Call, null))
+        for (action in listOf(Action.Call, Action.Sms, Action.Chat)) assertEquals("052-555-0102", person.line(action, "052-555-0102")?.raw)
+        assertEquals("the same number, written anew", "052-555-0102", person.line(Action.Call, "+972525550102")?.raw)
+        assertEquals("no WhatsApp there", "054-555-0101", person.line(Action.Chat, "03-555-0101")?.raw)
+        // The chosen number left the contact: ask again. Asking on purpose stays.
+        assertNull(person.line(Action.Call, "050-555-0109"))
+        assertNull(person.line(Action.Call, ASK))
+        val main = person.copy(lines = person.lines.map { it.copy(main = it.label == "Home") })
+        assertEquals("the phone's own default", "03-555-0101", main.line(Action.Call, null)?.raw)
+        assertNull(main.line(Action.Call, ASK))
+        assertEquals("052-555-0102", main.line(Action.Call, "052-555-0102")?.raw)
+    }
     @Test fun normalization() {
         assertNull(international("054-1234567","IL"))
         assertEquals("+972545556789", international("054-5556789","IL"))
