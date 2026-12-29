@@ -8,12 +8,14 @@ faces="$(cd "$(dirname "$0")/.." && pwd)/app/src/test/resources/portraits"
 pkg=app.dialflow.android
 [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || { echo "Emulator only. This script edits contacts." >&2; exit 1; }
 mkdir -p "$out"
-sh() { adb wait-for-device; adb shell "$@" < /dev/null; }
+# Every call is bounded, because a dropped adb link can otherwise block forever.
+step() { echo "== $(date +%T) $1"; }
+sh() { timeout 20 adb wait-for-device; timeout "${LIMIT:-40}" adb shell "$@" < /dev/null; }
 shot() { # The emulator's adb link drops now and then, so a capture may be repeated.
   local try
   for try in 1 2 3 4; do
-    if adb exec-out screencap -p > "$out/$1.png" && [[ $(stat -c %s "$out/$1.png") -gt 20000 ]]; then echo "captured $1"; return; fi
-    sleep 1; adb wait-for-device
+    if timeout 20 adb exec-out screencap -p > "$out/$1.png" && [[ $(stat -c %s "$out/$1.png") -gt 20000 ]]; then echo "captured $1"; return; fi
+    sleep 1; timeout 20 adb wait-for-device || true
   done
   echo "capture $1 failed" >&2; rm -f "$out/$1.png"
 }
@@ -26,17 +28,17 @@ sh settings put system screen_off_timeout 1800000
 sh svc power stayon true
 sh cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural || true
 
-echo "== Synthetic contacts"
+step "Synthetic contacts"
 adb install -r "$apks/app-debug.apk"; adb install -r "$apks/app-debug-androidTest.apk"
-sh am instrument -w -e class flow.SeedContacts -e seed true $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
+LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
 grep -q "^OK (1 test)" "$out/seed.txt"
 sh pm clear $pkg
 
-echo "== Install"
+step "Install"
 adb install -r -g "$apks/app-release.apk"
 sh pm revoke $pkg android.permission.CALL_PHONE || true
 sh cmd locale set-app-locales $pkg --locales he-IL
-start() { sh am start -W -n $pkg/flow.MainActivity > /dev/null; sleep "${1:-4}"; }
+start() { sh am start -n $pkg/flow.MainActivity > /dev/null; sleep "${1:-4}"; }
 sh logcat -c
 start 8
 shot 01-favorites
@@ -45,7 +47,7 @@ shot 01-favorites
 at() { echo "$((1080 * $1 / 1000)) $((2340 * $2 / 1000))"; }
 find() { # center of the node whose text or description equals $1
   sh uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-  adb exec-out cat /sdcard/ui.xml | python3 -I -c '
+  timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c '
 import re,sys
 want=sys.argv[1]
 for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
@@ -72,7 +74,7 @@ drag() { # name prefix, x y, unit vector, list of dp distances
 }
 cancel_at() { sh "input motionevent MOVE $1 $2; input motionevent UP $1 $2"; sleep 1.2; }
 
-echo "== Drag"
+step "Drag"
 read -r x y <<< "$(find נועה)"
 drag 02-up "$x" "$y" 0 -1 16 34 48 62
 sh input motionevent MOVE "$x" $((y - 30 * dp / 1000)); sleep 0.7; shot 03-retreat-30
@@ -85,8 +87,8 @@ drag 07-corner-up "$x2" "$y2" 0 -1 62; cancel_at "$x2" "$y2"
 sh dumpsys activity activities | grep -m1 -i resumedactivity | tee "$out/after-cancelled-drags.txt"
 grep -q "$pkg" "$out/after-cancelled-drags.txt" || { echo "A cancelled drag left the app" >&2; exit 1; }
 
-echo "== Video"
-adb shell screenrecord --size 720x1560 --bit-rate 8000000 --time-limit 14 /sdcard/drag.mp4 < /dev/null & rec=$!
+step "Video"
+timeout 30 adb shell screenrecord --size 720x1560 --bit-rate 8000000 --time-limit 14 /sdcard/drag.mp4 < /dev/null & rec=$!
 sleep 1.5
 # One shell process, many small moves: out, armed, back, sideways, armed, home.
 { echo "input motionevent DOWN $x $y"
@@ -96,7 +98,7 @@ sleep 1.5
 adb push /tmp/moves.sh /data/local/tmp/moves.sh > /dev/null; sh "sh /data/local/tmp/moves.sh"
 wait $rec || true; adb pull /sdcard/drag.mp4 "$out/drag.mp4" > /dev/null
 
-echo "== Release"
+step "Release"
 # WhatsApp is absent on the emulator, so an armed release must end in exactly the browser question.
 sh input swipe "$x" "$y" "$x" $((y - 70 * dp / 1000)) 450; sleep 1.5; shot 08-released-up
 sh input keyevent BACK; sleep 1
@@ -105,7 +107,7 @@ sh input keyevent BACK; sleep 1
 sh input swipe "$x" "$y" "$x" "$y" 700; sleep 1.5; shot 10-details
 sh input keyevent BACK; sleep 1
 
-echo "== Other screens"
+step "Other screens"
 tap "אנשי קשר"; shot 11-contacts
 tap "חייגן"; shot 12-keypad
 tap "הגדרות"; shot 13-settings
@@ -116,12 +118,12 @@ drag 16-dark-up "$x" "$y" 0 -1 62; cancel_at "$x" "$y"
 tap "אנשי קשר"; shot 17-contacts-dark
 sh cmd uimode night no; sleep 1
 
-echo "== Provider changes"
+step "Provider changes"
 tap "מועדפים"
 sh content update --uri content://com.android.contacts/contacts --bind starred:i:1 --where "\"display_name='בועז'\""; sleep 2.5; shot 18-newly-starred
 sh content update --uri content://com.android.contacts/contacts --bind starred:i:0 --where "\"display_name='בועז'\""; sleep 2.5; shot 19-unstarred
 
-echo "== English, large text, landscape, denied"
+step "English, large text, landscape, denied"
 sh cmd locale set-app-locales $pkg --locales en-US; start 3; shot 20-english
 tap "Contacts"; shot 21-english-contacts; tap "Favorites"
 sh settings put system font_scale 1.3; sleep 2.5; shot 22-large-text; sh settings put system font_scale 1.0; sleep 2
@@ -132,8 +134,8 @@ sh pm revoke $pkg android.permission.READ_CONTACTS; start 3; shot 24-denied
 sh logcat -d -s AndroidRuntime:E > "$out/crashes.txt"
 if grep -q "$pkg" "$out/crashes.txt"; then cat "$out/crashes.txt"; exit 1; fi
 if [[ -f "$apks/app-debug-androidTest.apk" ]]; then
-  echo "== Instrumentation"
+  step "Instrumentation"
   adb install -r "$apks/app-debug.apk"
-  sh am instrument -w $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
+  LIMIT=120 sh am instrument -w $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
   grep -q "^OK" "$out/instrumentation.txt"
 fi
