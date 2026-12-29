@@ -1,0 +1,39 @@
+# Checks the delivered file itself: official signature check, then install and start on an emulator.
+name: Verify download
+on:
+  push:
+    branches: [downloads]
+    paths: [DialFlow.apk, .github/workflows/verify.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED: f433722b9365cce55d06a2f4f4fd84f8e27b88e19af2f05dcb13cb812137e366
+      IMAGE: system-images;android-35;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signature
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs DialFlow.apk | tee certs.txt
+          grep -qi "certificate SHA-256 digest: $EXPECTED" certs.txt
+          "$tools/zipalign" -c -P 16 -v 4 DialFlow.apk | tail -1
+          "$tools/aapt" dump badging DialFlow.apk | head -3
+      - name: Install and start
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | avdmanager create avd -n check -k "$IMAGE" -d pixel_7
+          nohup emulator -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
+          adb install DialFlow.apk
+          adb shell am start -W -n app.dialflow.android/flow.MainActivity
+          sleep 6
+          adb shell pidof app.dialflow.android
+          ! adb logcat -d -s AndroidRuntime:E | grep app.dialflow.android
