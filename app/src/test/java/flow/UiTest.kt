@@ -177,6 +177,8 @@ class UiTest {
             }
         }
     }
+    /** Writing goes through the main thread, so waiting must not block it. */
+    private fun reaches(wanted: (Options) -> Boolean) = ui.waitUntil(10000) { wanted(runBlocking { app.options.first() }) }
     private fun visible(text: String) {
         ui.waitUntil(10000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(text).assertIsDisplayed()
@@ -219,7 +221,7 @@ class UiTest {
         ui.onNode(hasText("WhatsApp") and isSelectable()).assertIsSelected()
         ui.onNode(hasText("None") and isSelectable()).performScrollTo().performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Choose an action").fetchSemanticsNodes().isEmpty() }
-        runBlocking { withTimeout(10000) { app.options.first { it.mapping[Motion.Up] == Action.None } } }
+        reaches { it.mapping[Motion.Up] == Action.None }
         assertTrue(sent.isEmpty())
     }
     @Test fun groupsAreEditedInTheirSheet() {
@@ -252,13 +254,13 @@ class UiTest {
         ui.onNodeWithText("Settings").performClick()
         val size = ui.onNode(hasContentDescription("Photo size") and hasStateDescription("Medium"))
         size.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
-        runBlocking { withTimeout(10000) { app.options.first { it.size == 2 } } }
+        reaches { it.size == 2 }
         size.performTouchInput { swipe(center, centerLeft + Offset(12f, 0f), 200) }
-        runBlocking { withTimeout(10000) { app.options.first { it.size == 0 } } }
+        reaches { it.size == 0 }
         ui.onNodeWithContentDescription("Reset preferences").performClick()
         visible("Favorites will stay.")
         ui.onNodeWithText("Reset").performClick()
-        runBlocking { withTimeout(10000) { app.options.first { it == Options() } } }
+        reaches { it == Options() }
         assertEquals(30, runBlocking { model.db.stars().first().size })
     }
     @Test fun holdOpensTheRingAndLongerHoldRearranges() {
