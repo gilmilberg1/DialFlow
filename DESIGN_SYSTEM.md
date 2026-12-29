@@ -49,14 +49,16 @@ The owner's rule for the whole app (2026-12-29): the drawings are finer, lighter
 1. **Touch.** The picture steps back to 94 %.
 2. **Hold, 400 ms.** The ring opens around the picture: 0.6 to 1 and fade, buttons move out 16 dp, spring 0.72 / 380. The person's neighbors under the ring step back. Letting go closes it and does nothing.
 3. **Drag**, from the ring or straight away. The picture resists and gives way by 10 % of the travel. The rest of the ring fades within the first half of the way, the chosen button grows into the solid target and a liquid bridge ties it to the picture. A dashed circle marks the origin. All of it follows distance, not time, and runs backwards when the finger returns.
-4. **Snap** at 72 dp, less beside a screen edge (`reach`). The picture springs into the target, rings settle around it, one haptic pulse, and the label says what letting go will do. Retreating 8 dp undoes it.
+4. **Snap** at 72 dp, 30 dp towards a near screen edge. The picture springs into the target, rings settle around it, one haptic pulse, and the label says what letting go will do. Retreating 8 dp undoes it.
 5. **Release** dispatches exactly once if armed. WhatsApp opens the chat at once.
 6. **Hold on for 3 s without moving.** From 1 s on a thin green line fills around the picture and a small label above it says "keep holding to rearrange". Any movement fades both and is an ordinary drag. At 3 s the ring folds, two pulses, the picture lifts and the label becomes "drag to a new place" until the finger moves.
 7. **Trade places.** Carried close to someone else's picture (0.42 of a column), the two trade places: that person glides along a gentle arc into the freed place with a small tick. Nobody else moves. Between two pictures nothing happens, so crossing back and forth does not flicker. Letting go settles the picture, saves the order and runs no action.
 
 Someone without WhatsApp has no WhatsApp button. The arrows beside the empty place go too, and a drag that way only meets the picture's resistance.
 
-In outer columns only what would leave the screen moves: the outward button becomes a small round one beside the picture. The label stands above the picture, because a thumb covers the place below it; image 3 has it below. The picture never jumps to another column.
+**Outer columns.** On a hold or at the start of a drag the picture glides with its ring to the middle of the same row, so all four ways have the same room and the finger covers none of them. A dashed circle keeps its place, the person in the middle steps back while covered, and it glides home on release. The finger stays where it is: its movement counts from where it went down. Towards the near screen edge 30 dp arm the action instead of 72, less when the finger starts closer to the glass (`reach`), and the picture answers with the full way. Lock and disarm shrink with it. The tiles are excluded from the system's back gesture.
+
+The label stands above the picture, because a thumb covers the place below it; image 3 has it below. Letting go without a choice closes the ring at once, no ring stays open.
 
 Every color of an action comes from its `Tone`. WhatsApp green, call blue, message purple, more actions gray.
 

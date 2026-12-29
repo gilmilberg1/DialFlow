@@ -1,4 +1,9 @@
+<!-- The owner's icon, traced on docs/design/concept/5-app-icon.jpg in its own 1024 px coordinates. The circle fills the
+     safe zone, and the finest lines are a little stronger than in the image so that they survive at 48 dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFDF8" android:pathData="M32,33 Q32,30 35,30 L44,30 Q47,30 48,34 L50,43 Q51,46 48,48 L43,52 Q47,61 56,65 L60,60 Q62,57 65,58 L74,60 Q78,61 78,64 L78,73 Q78,76 75,76 C51,76 32,57 32,33Z"/>
-    <path android:fillColor="#FFE3B0" android:pathData="M68,30 a9,9 0,1 0,0.1,0Z"/>
+    <group android:scaleX="0.13793" android:scaleY="0.13793" android:translateX="-16.5517" android:translateY="-16.5517">
+        <path android:strokeColor="#FFD9D8DF" android:strokeWidth="7.5" android:pathData="M294,511.5 a217.5,217.5 0,1 1,435 0 a217.5,217.5 0,1 1,-435 0Z"/>
+        <path android:strokeColor="#FF52B788" android:strokeWidth="11" android:strokeLineJoin="round" android:pathData="M412,388 C420,382 427,379.5 433,379.5 C440,379.5 445,383 449,390 L474,433 C480,444 476,455 466,463 C455,471 450.5,476 451.5,487 C455,506 496,554 530,570 C541,575 548,574 556,566 C566,555 571,549 578,549.5 C581,549.5 585,551 589,553 L634,579.5 C643,585 645,596 639,605 C626,630 604,645 581,645 C522,643 447,584 410,521 C390,487 380.5,462 380.5,440 C380.5,418 393,403 412,388 Z"/>
+        <path android:strokeColor="#FF52B788" android:strokeWidth="7.5" android:pathData="M412.5,390 L460,469 M555,568 L633,614"/>
+    </group>
 </vector>

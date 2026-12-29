@@ -82,9 +82,19 @@ class GestureTest {
         assertNull(h.release(5100))
     }
     @Test fun shorterWayAtTheEdge() {
-        assertEquals(ARM_DP, reach(190f), 0f)
-        assertEquals(52f, reach(64f), 0f)
-        assertEquals(36f, reach(10f), 0f)
+        // The middle column has room for the full pull, wherever the finger is on the picture.
+        assertEquals(ARM_DP, reach(192f, 155f), 0f)
+        // An outer column asks for a short one, and for less where the finger starts nearer to the glass.
+        assertEquals(30f, reach(64f, 64f), 0f)
+        assertEquals(19f, reach(64f, 25f), 0f)
+        assertEquals(14f, reach(48f, 12f), 0f)
+        for (full in listOf(14f, 19f, 30f)) GestureReducer(8f) { full }.run {
+            start(); move(full - 1f, 0f, 60); assertFalse("before $full", reveal?.armed == true)
+            move(full, 0f, 70); assertTrue("at $full", reveal!!.armed)
+            move(full - 3f, 0f, 80); assertTrue("a trembling finger", reveal!!.armed)
+            move(full - 5f, 0f, 90); assertFalse("taken back", reveal?.armed == true)
+            assertNull(release(100))
+        }
         val g = GestureReducer(8f) { if (it == Motion.Right) 40f else ARM_DP }.apply { start(); move(41f,0f,50) }
         assertTrue(g.reveal!!.armed)
         assertEquals(1f, g.reveal!!.progress, 0f)

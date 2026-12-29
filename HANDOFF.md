@@ -4,7 +4,7 @@ Read this first. Updated 2026-12-29.
 ## State
 - Branch `claude/premium-design-drag-ydkes5`, from main 7476a0c. **main is untouched**, merging waits for the owner's approval.
 - **The owner brought a design of their own** (docs/design/concept) and it is built: curved bar with five items, action ring on hold, liquid bridge, snap with label, reordering after three seconds, recent calls, every other screen and the dark theme in the same language. DESIGN_SYSTEM.md has the measurements, DECISIONS.md, "The owner's concept", what was settled.
-- 0.3.1 is delivered: glass bridge and a dip that travels with the selection. 0.3.2 adds the hint for reordering, trading places, and WhatsApp only for people who have it.
+- 0.3.1 is delivered: glass bridge and a dip that travels with the selection. 0.3.2 adds side columns that glide to the middle, the hint for reordering, trading places, WhatsApp only for people who have it, and the owner's icon.
 - Codex's favorites import is preserved. Its only change is reading PHOTO_URI for sharper pictures.
 - Every push runs unit tests, lint, the release build and two emulator walks. See the latest run of "Android checks".
 

@@ -2,6 +2,7 @@ package flow
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,7 +47,8 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
     val actions = Action.entries.filter { it != Action.None && (it != Action.Chat || person.chats) }.map { a ->
         CustomAccessibilityAction(stringResource(a.label)) { current(a); true }
     } + shuffle.steps(person.key, stringResource(R.string.earlier), stringResource(R.string.later))
-    Box(Modifier.size(face).onPlaced { place[0] = it }.semantics {
+    // Beside the screen edge a pull must not become the system's back gesture.
+    Box(Modifier.size(face).systemGestureExclusion().onPlaced { place[0] = it }.semantics {
         contentDescription = person.name
         customActions = actions
         onClick { current(Action.Menu); true }
@@ -59,11 +61,13 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
             val reducer = GestureReducer(viewConfiguration.touchSlop / density, options.vertical) { way ->
                 // A person in an outer column has little room to the outside, so the way there is shorter.
                 when (way) {
-                    Motion.Left -> reach(start.x / density)
-                    Motion.Right -> reach((width - start.x) / density)
+                    Motion.Left -> reach(at.middle().x / density, start.x / density)
+                    Motion.Right -> reach((width - at.middle().x) / density, (width - start.x) / density)
                     else -> ARM_DP
                 }
             }
+            // The picture answers a short pull with the full way, so it looks the same in every column.
+            fun shown(d: Offset) = Offset(d.x * ARM_DP / reducer.way(if (d.x > 0) Motion.Right else Motion.Left), d.y)
             reducer.start()
             pressed = true
             var armed: Motion? = null
@@ -71,7 +75,7 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
             var moved = false
             var opened = false
             var done = false
-            fun session() = Session(person, at.middle(), at.size.width.toFloat(), mapping, nameSize(options))
+            fun session() = at.middle().let { home -> Session(person, stage.middle(home), at.size.width.toFloat(), mapping, nameSize(options), home) }
             fun preview(displacement: Offset) {
                 if (reducer.phase == Phase.Lifted) {
                     if (stage.lifted) return
@@ -88,7 +92,7 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
                     opened = true
                 }
                 val frame = reducer.reveal?.takeUnless { mapping[it.direction] == Action.None }
-                if (opened) stage.drag(if (moved) displacement else Offset.Zero, frame)
+                if (opened) stage.drag(if (moved) shown(displacement) else Offset.Zero, frame)
                 val now = frame?.takeIf { it.armed }?.direction
                 // One pulse per crossing into an armed state, driven by the reducer and never by an animation.
                 if (now != null && now != armed && options.vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)

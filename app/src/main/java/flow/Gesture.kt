@@ -18,6 +18,8 @@ const val LOCK_DP = 24f
 const val ARM_DP = 72f
 /** Armed targets stay armed until the finger retreats this much, so a trembling finger cannot flicker. */
 const val DISARM_DP = 8f
+/** The short pull towards a near screen edge. */
+const val NEAR_DP = 30f
 const val HOLD_MS = 400L
 const val LIFT_MS = 3000L
 /** A rest this long starts to show that reordering is on its way. */
@@ -27,8 +29,12 @@ private const val DOMINANCE = 1.25f
 /** What the overlay draws for the current finger position. Drawing it never dispatches anything. */
 data class Reveal(val direction: Motion, val progress: Float, val armed: Boolean)
 
-/** Travel that arms a direction when only [room] dp are left between the finger and the edge of the screen. */
-fun reach(room: Float) = (room - 12f).coerceIn(LOCK_DP + 12f, ARM_DP)
+/**
+ * Travel that arms a direction towards a screen edge. [face] is what lies between the middle of the picture and that
+ * edge, [finger] what lies between the finger and the edge, both in dp. With room for the full pull nothing changes.
+ * In an outer column a short pull is enough, and never more than the glass that is really left.
+ */
+fun reach(face: Float, finger: Float) = if (face >= ARM_DP + 12f) ARM_DP else (finger - 6f).coerceIn(14f, NEAR_DP)
 
 /**
  * One pointer sequence. Feedback follows displacement in both directions: the finger may retreat, return or
@@ -43,6 +49,8 @@ class GestureReducer(private val slop: Float, private val vertical: Boolean = tr
     var reveal: Reveal? = null
         private set
     private var moved = false
+    /** Travel in dp that arms [direction]. */
+    fun way(direction: Motion) = arm(direction)
     fun start(edit: Boolean = false) {
         if (phase == Phase.Idle) phase = if (edit) Phase.Cancelled else Phase.Tracking
     }
@@ -72,14 +80,15 @@ class GestureReducer(private val slop: Float, private val vertical: Boolean = tr
         val distance = shown?.let { along(it, x, y) } ?: 0f
         val full = shown?.let(arm) ?: ARM_DP
         val progress = ((distance - slop) / (full - slop)).coerceIn(0f, 1f)
-        if (shown == null || progress == 0f || distance < LOCK_DP) {
+        // Locking and letting go again keep their share of a shorter way.
+        if (shown == null || progress == 0f || distance < LOCK_DP * full / ARM_DP) {
             // Back near the origin. The preview is tentative again and a release here cancels.
             motion = null
             phase = Phase.Tracking
             reveal = shown?.takeIf { progress > 0f }?.let { Reveal(it, progress, false) }
             return
         }
-        val threshold = if (phase == Phase.Armed && motion == shown) full - DISARM_DP else full
+        val threshold = if (phase == Phase.Armed && motion == shown) full - max(4f, DISARM_DP * full / ARM_DP) else full
         phase = if (dominant != null && distance >= threshold) Phase.Armed else Phase.DirectionLocked
         motion = shown
         reveal = Reveal(shown, progress, phase == Phase.Armed)

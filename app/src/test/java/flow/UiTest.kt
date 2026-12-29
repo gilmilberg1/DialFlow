@@ -27,6 +27,63 @@ class T9Test {
 @Config(sdk = [35], qualifiers = "en-rUS-w411dp-h890dp")
 @LooperMode(LooperMode.Mode.PAUSED)
 class UiTest {
+    /**
+     * Replays a finger on the glass: every column, every direction, starting on the inner, middle and outer part of the
+     * picture, quickly and after a hold. The finger never leaves the screen. Exactly the right action comes out.
+     */
+    private fun everyWayInEveryColumn(width: Float) {
+        val got = mutableListOf<Pair<Action, String>>()
+        lateinit var stage: Stage
+        ui.setContent {
+            FlowTheme(false) {
+                stage = rememberStage()
+                CompositionLocalProvider(LocalStage provides stage) {
+                    androidx.compose.foundation.layout.Box {
+                        FavoritesGrid(people.take(9), Options(), false, androidx.compose.ui.Modifier, {}) { action, p -> got += action to p.key }
+                        StageLayer(stage)
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+        val dp = ui.density.density
+        for (key in 4..6) {
+            val tile = ui.onNodeWithContentDescription("Test $key")
+            val box = tile.fetchSemanticsNode().boundsInRoot
+            for (hold in listOf(false, true)) for (part in listOf(-.75f, 0f, .75f)) for ((way, action) in listOf(
+                Offset(1f, 0f) to Action.Call, Offset(-1f, 0f) to Action.Sms, Offset(0f, -1f) to Action.Chat, Offset(0f, 1f) to Action.Menu)) {
+                val from = box.center + Offset(part * box.width / 2, 0f)
+                val room = when { way.x > 0 -> width * dp - from.x; way.x < 0 -> from.x; else -> 200 * dp }
+                val far = minOf(80 * dp, room - 2 * dp)
+                val case = "id$key at $part towards $way" + if (hold) " after a hold" else ""
+                got.clear()
+                tile.performTouchInput { down(from - box.topLeft) }
+                if (hold) ui.mainClock.advanceTimeBy(700)
+                for (step in 1..8) tile.performTouchInput { moveTo(from - box.topLeft + way * (far * step / 8), 16) }
+                ui.mainClock.advanceTimeBy(400)
+                // The scene stands where all four ways have room, and what will happen can be seen.
+                assertEquals(case, width / 2, stage.session!!.origin.x / dp, 1f)
+                assertTrue(case, stage.reveal!!.armed)
+                assertTrue("$case: the target is on the screen", stage.face().x / dp in 40f..(width - 40f))
+                tile.performTouchInput { up() }
+                ui.waitForIdle()
+                assertEquals(case, listOf(action to "id$key"), got)
+                // The clock of the double tap guard and the way home.
+                ui.mainClock.advanceTimeBy(1000)
+                assertNull(case, stage.session)
+                // A short tremble in the same direction does nothing.
+                got.clear()
+                tile.performTouchInput { down(from - box.topLeft); moveBy(way * (9 * dp), 60); moveBy(way * -(9 * dp), 60) }
+                ui.mainClock.advanceTimeBy(500)
+                tile.performTouchInput { up() }
+                ui.waitForIdle()
+                assertEquals("$case, only a tremble", emptyList<Any>(), got)
+            }
+        }
+    }
+    @Test @Config(sdk = [35], qualifiers = "iw-rIL-w360dp-h780dp") fun everyWayWorksAt360() = everyWayInEveryColumn(360f)
+    @Test @Config(sdk = [35], qualifiers = "iw-rIL-w411dp-h890dp") fun everyWayWorksAt411() = everyWayInEveryColumn(411f)
+
     /** The owner: "the dip moves with the choice, and the chosen one becomes the place with the dip". */
     @Test @Config(sdk = [35], qualifiers = "iw-rIL-w360dp-h780dp") fun chosenTabRisesIntoTheDip() {
         val arc = Arc(360f, 12f, true)

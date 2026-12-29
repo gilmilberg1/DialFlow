@@ -21,7 +21,8 @@ shot() { # The emulator's adb link drops now and then, so a capture may be repea
   echo "capture $1 failed" >&2; rm -f "$out/$1.png"
 }
 
-adb root > /dev/null; adb wait-for-device
+# The link to a freshly booted emulator can close once.
+for try in 1 2 3 4 5; do timeout 20 adb root > /dev/null && break; sleep 4; done; timeout 60 adb wait-for-device
 # 384 dp wide like a Galaxy S25 FE at its default zoom.
 sh wm size 1080x2340; sh wm density 450
 sh settings put global window_animation_scale 1
@@ -151,6 +152,10 @@ sh settings put system accelerometer_rotation 0; sh settings put system user_rot
 sh settings put system user_rotation 0; sleep 2
 
 sh cmd locale set-app-locales $pkg --locales he-IL; start 3
+
+step "Icon"
+sh input keyevent HOME; sleep 2; sh input swipe 540 1900 540 500 250; sleep 3; shot 40-launcher
+sh am force-stop $pkg; start 5
 fi
 
 if [[ $part == concept || $part == all ]]; then
@@ -192,7 +197,7 @@ for who in אבא נועה מיכל; do
   read -r x2 y2 <<< "$(find $who)"
   hold "06-ring-$who" "$x2" "$y2"; cancel_at "$x2" "$y2"
   drag "06-$who-up" "$x2" "$y2" 0 -1 80; cancel_at "$x2" "$y2"
-  if [[ $x2 -gt 540 ]]; then drag "06-$who-out" "$x2" "$y2" 1 0 30 58; else drag "06-$who-out" "$x2" "$y2" -1 0 30 58; fi
+  if [[ $x2 -gt 540 ]]; then drag "06-$who-out" "$x2" "$y2" 1 0 16 34; else drag "06-$who-out" "$x2" "$y2" -1 0 16 34; fi
   cancel_at "$x2" "$y2"
 done
 sh dumpsys activity activities | grep -m1 -i resumedactivity | tee "$out/after-cancelled-drags.txt"

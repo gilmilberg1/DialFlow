@@ -77,9 +77,11 @@ fun aim(way: Motion, origin: Offset, face: Float, area: Rect): Aim {
     return Aim(pill, compact, target, size, spot)
 }
 
-/** The picture that was picked up. Coordinates are root pixels and never mirrored. */
+/** The picture that was picked up. [origin] is the middle of the ring. Coordinates are root pixels and never mirrored. */
 @Immutable
-class Session(val person: Person, val origin: Offset, val diameter: Float, val mapping: Map<Motion, Action>, val text: Int = 15)
+class Session(val person: Person, val origin: Offset, val diameter: Float, val mapping: Map<Motion, Action>, val text: Int = 15,
+              /** Where the person stands in the grid. From an outer column the picture glides from here to [origin]. */
+              val home: Offset = origin)
 
 /**
  * Appearance of one touch: the ring around a held picture, the bridge to the chosen action, the snap at the moment
@@ -126,6 +128,18 @@ class Stage(private val scope: CoroutineScope) {
     private var anchor by mutableStateOf(Offset.Zero)
     private var rest by mutableStateOf(Offset.Zero)
     private val residue = Animatable(0f)
+    /** 0 at the person's own place, 1 in the middle of the page. */
+    val glide = Animatable(1f)
+    /** What the whole scene still has to go to the middle. */
+    val shift: Offset get() = session?.let { (it.home - it.origin) * (1f - glide.value) } ?: Offset.Zero
+
+    /** Where the ring opens for someone standing at [home]: the middle of the same row, or as near as leaves room for all four ways. */
+    fun middle(home: Offset): Offset {
+        val need = 172f * dp
+        val low = area.left + need; val high = area.right - need
+        if (area.width <= 0f || abs(home.x - area.center.x) < 12f * dp) return home
+        return Offset(if (high - low < 48f * dp) area.center.x else home.x.coerceIn(low, high), home.y)
+    }
     private val jobs = mutableListOf<Job>()
     private var closing: Job? = null
 
@@ -140,7 +154,7 @@ class Stage(private val scope: CoroutineScope) {
     /** The held picture resists the finger, which is what stretches the bridge. A lifted one follows it exactly. */
     private val give get() = if (lifted) 1f else GIVE
 
-    /** Middle of the picture in root pixels. */
+    /** Middle of the picture in root pixels, without the [shift] of the whole scene. */
     fun face(): Offset {
         val start = session?.origin ?: return Offset.Zero
         return lerp(start + travel * (catchUp.value * give), anchor, snap.value) + rest * residue.value
@@ -162,6 +176,8 @@ class Stage(private val scope: CoroutineScope) {
         play {
             presence.snapTo(1f); idle.snapTo(1f); snap.snapTo(0f); tip.snapTo(0f); lift.snapTo(0f); residue.snapTo(0f); catchUp.snapTo(1f)
             weight.values.forEach { it.snapTo(0f) }
+            glide.snapTo(0f)
+            launch { glide.animateTo(1f, spring(dampingRatio = 1f, stiffness = 260f)) }
             ring.snapTo(0f)
             ring.animateTo(1f, spring(dampingRatio = .72f, stiffness = 380f))
         }
@@ -224,6 +240,8 @@ class Stage(private val scope: CoroutineScope) {
         rest = Offset.Zero
         play { snap.snapTo(0f); tip.snapTo(0f); residue.snapTo(0f); catchUp.snapTo(1f); presence.snapTo(1f) }
         play { ring.animateTo(0f, tween(220)) }
+        // Back under the finger, which never left the person's own place.
+        play { glide.animateTo(0f, spring(dampingRatio = .9f, stiffness = 380f)) }
         play { if (hint) { this@Stage.hint.snapTo(.0f); this@Stage.hint.animateTo(1f, tween(200)) } else this@Stage.hint.snapTo(0f) }
         play { lift.animateTo(1f, spring(dampingRatio = .6f, stiffness = 420f)) }
     }
@@ -236,11 +254,12 @@ class Stage(private val scope: CoroutineScope) {
 
     /** Puts a lifted picture down at [place]. */
     fun land(place: Offset) {
-        val start = session?.origin ?: return
+        val start = session?.home ?: return
         halt()
         val from = travel
         closing = scope.launch {
             launch { hint.animateTo(0f, tween(110)) }
+            launch { glide.animateTo(0f, tween(120)) }
             launch { lift.animateTo(0f, spring(dampingRatio = .8f, stiffness = 300f)) }
             animate(Offset.VectorConverter, from, place - start, animationSpec = spring(dampingRatio = .8f, stiffness = 420f)) { value, _ -> travel = value }
             finish()
@@ -260,6 +279,7 @@ class Stage(private val scope: CoroutineScope) {
             if (armed) weight.values.forEach { it.snapTo(0f) } else weight.values.forEach { launch { it.animateTo(0f, tween(130)) } }
             catchUp.snapTo(1f); snap.snapTo(0f); residue.snapTo(0f)
             travel = (from - start) / give
+            launch { glide.animateTo(0f, spring(dampingRatio = .86f, stiffness = 320f)) }
             launch { presence.animateTo(0f, tween(if (done) 160 else 200, if (done) 60 else 0)) }
             launch { ring.animateTo(0f, spring(dampingRatio = .75f, stiffness = 400f)) }
             launch { tip.animateTo(0f, tween(110)) }
@@ -278,9 +298,11 @@ class Stage(private val scope: CoroutineScope) {
     }
 
     /** Opacity of someone else whose picture is centered at [at]. Only people under the ring or the target step back. */
-    fun others(at: Offset, dp: Float, name: Boolean = false): Float {
-        val start = session?.origin ?: return 1f
+    fun others(spot: Offset, dp: Float, name: Boolean = false): Float {
+        val open = session ?: return 1f
         if (lifted) return 1f
+        val start = open.origin
+        val at = spot - shift
         val near = 1f - ease(((at - start).getDistance() / dp - 146f) / 34f)
         // Straight below, under the label of the last button, a hint of the person stays, as in the concept.
         val under = at.y > start.y + 60 * dp && abs(at.x - start.x) < 40 * dp
@@ -289,6 +311,8 @@ class Stage(private val scope: CoroutineScope) {
             val m = morph(way)
             if (m > 0f) aims[way]?.let { hidden = max(hidden, m * presence.value * (1f - ease(((at - it.target).getDistance() / dp - 62f) / 40f))) }
         }
+        // Away from home the picture lies on someone else, who steps back for as long as it does.
+        if (open.home != open.origin) hidden = max(hidden, (glide.value * 2f).coerceIn(0f, 1f) * (1f - ease(((at - face()).getDistance() / dp - 62f) / 26f)))
         return 1f - hidden
     }
 }
@@ -421,7 +445,9 @@ fun StageLayer(stage: Stage) {
             val session = stage.session ?: return@Box
             val aims = stage.aims
             val radius = session.diameter / 2
-            fun face() = if (stage.lifted) stage.face() else keepInside(stage.face(), radius, area)
+            // The ring and everything around it is laid out around the middle of the page and shifted while it glides there.
+            fun still() = if (stage.lifted) stage.face() else keepInside(stage.face(), radius, area)
+            fun face() = still() + stage.shift
 
             // Labels are measured once per session and only drawn while the finger moves.
             val small = minOf(density.fontScale, 1.2f)
@@ -438,10 +464,13 @@ fun StageLayer(stage: Stage) {
             val carryOn = measurer.measure(stringResource(R.string.carry_on), quiet, maxLines = 1, softWrap = false)
             val icons = actions.mapValues { (_, action) -> rememberVectorPainter(action.glyph()) }
 
-            Spacer(Modifier.fillMaxSize().drawBehind {
+            Spacer(Modifier.fillMaxSize().drawBehind { val moved = stage.shift; translate(moved.x, moved.y) {
                 val open = stage.ring.value
                 val calm = stage.calm
-                val at = face()
+                val at = still()
+                // The person's own place in an outer column stays marked, because the picture comes back to it.
+                if (session.home != session.origin && !stage.lifted) drawCircle(look.dash, radius, session.home - moved,
+                    .9f * stage.presence.value * stage.glide.value.coerceIn(0f, 1f), Stroke(.85f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.4f * dp, 3f * dp))))
                 if (calm > .005f) orbit(look, session.origin, .6f + .4f * open, calm, aims.keys, dp)
                 val chosen = aims.keys.maxOfOrNull { stage.morph(it) } ?: 0f
                 val snap = stage.snap.value
@@ -478,7 +507,7 @@ fun StageLayer(stage: Stage) {
                 if (named > .01f) drawText(name, look.ink, at + Offset(-name.size.width / 2f, radius + 7f * dp), named)
                 val tip = stage.tip.value
                 if (tip > .01f) stage.reveal?.takeIf { it.armed }?.let { waves(look.tone(actions[it.direction] ?: return@let), look, at, rim, tip * stage.presence.value, dp) }
-            })
+            } })
 
             Avatar(session.person, Modifier.size(with(density) { session.diameter.toDp() }).graphicsLayer {
                 val at = face()
