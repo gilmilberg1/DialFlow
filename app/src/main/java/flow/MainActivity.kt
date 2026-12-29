@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.*
 import androidx.core.view.WindowCompat
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.*
+import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,9 +69,14 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Uni
     var shown by remember { mutableStateOf(dark) }
     var last by remember { mutableStateOf<ImageBitmap?>(null) }
     val old = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(dark) {
         if (dark == shown) return@LaunchedEffect
-        last = try { whole.toImageBitmap() } catch (_: RuntimeException) { null }
+        // The picture is an extra. A phone that is slow to give one, or cannot, still changes its theme at once.
+        val picture = CompletableDeferred<ImageBitmap?>()
+        val taking = scope.launch { picture.complete(try { whole.toImageBitmap() } catch (_: RuntimeException) { null }) }
+        last = withTimeoutOrNull(200) { picture.await() }
+        taking.cancel()
         old.snapTo(1f)
         shown = dark
         old.animateTo(0f, tween(360))
