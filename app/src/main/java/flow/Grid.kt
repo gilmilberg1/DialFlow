@@ -67,7 +67,7 @@ class Shuffle(val grid: LazyGridState, val scope: CoroutineScope, private val sa
             if (y >= item.offset.y && y < item.offset.y + item.size.height) 0f
             else minOf(kotlin.math.abs(y - item.offset.y), kotlin.math.abs(y - item.offset.y - item.size.height))
         } ?: return
-        val step = box.size.width / columns
+        val step = box.size.width / columns.toFloat()
         val column = (at.x / step).toInt().coerceIn(0, columns - 1).let { if (mirrored) columns - 1 - it else it }
         val target = line.row * columns + column
         val from = now.indexOf(key)
