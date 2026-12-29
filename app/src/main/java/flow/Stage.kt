@@ -138,7 +138,7 @@ class Stage(private val scope: CoroutineScope) {
         val need = 172f * dp
         val low = area.left + need; val high = area.right - need
         if (area.width <= 0f || abs(home.x - area.center.x) < 12f * dp) return home
-        return Offset(if (high - low < 48f * dp) area.center.x else home.x.coerceIn(low, high), home.y)
+        return Offset(if (high - low < 160f * dp) area.center.x else home.x.coerceIn(low, high), home.y)
     }
     private val jobs = mutableListOf<Job>()
     private var closing: Job? = null
