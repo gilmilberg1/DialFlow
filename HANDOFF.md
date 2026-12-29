@@ -1,4 +1,7 @@
 # DialFlow handoff
+## Current correction checkpoint
+Branch work. Baseline 736f8ee, M4 local packaging. P0 added AGENTS, PRODUCT_SPEC, DESIGN_SYSTEM and ROADMAP and updated this handoff. P1 next. Directory.kt currently ignores STARRED and Book.kt only stores local favorites. Add provider reconciliation, test Room upgrade and refresh, then run README commands. No pre-existing edits. Only DialFlow_SPEC.md was attached. Requested original image for docs/design/. No validation captures yet under docs/screenshots/. P2–P4 blocked. Samsung validation needs hardware. Previous results below are historical.
+
 
 The debug app is intended for controlled testing. Tap and swipe right default to direct calling. Start by enabling confirmation in Settings. This companion keeps the existing default phone app. No production signing, upload, real call or outgoing message was performed.
 
