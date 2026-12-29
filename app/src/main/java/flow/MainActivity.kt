@@ -31,8 +31,8 @@ class MainActivity : ComponentActivity() {
                 onPauseOrDispose { model.stop() }
             }
             val options by remember { this@MainActivity.options }.collectAsStateWithLifecycle(null)
-            options?.let { prefs -> Shell { page ->
-                if (page == Page.Settings) PreferencesPanel(prefs)
+            options?.let { prefs -> Shell(dark = when (prefs.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) { page ->
+                if (page == Page.Settings) PreferencesPanel(prefs, model.db)
                 else ActionHost(model, prefs) { send -> People(model, page, prefs, send) }
             } }
         }

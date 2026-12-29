@@ -42,4 +42,27 @@
   <string name="browser">WhatsApp unavailable. Open the link in a browser?</string>
   <string name="unavailable">Action unavailable. Check the number and permissions.</string>
   <string name="choose">Choose a number</string>
+  <string name="edit">Edit</string>
+  <string name="editor">Edit in Contacts</string>
+  <string name="paste">Paste</string>
+  <string name="erase">Backspace</string>
+  <string name="columns">Columns</string>
+  <string name="size">Photo size</string>
+  <string name="font">Name size</string>
+  <string name="small">Small</string>
+  <string name="medium">Medium</string>
+  <string name="large">Large</string>
+  <string name="theme">Theme</string>
+  <string name="system">System</string>
+  <string name="light">Light</string>
+  <string name="dark">Dark</string>
+  <string name="region">Country code (IL, US…)</string>
+  <string name="reset">Reset preferences</string>
+  <string name="reset_question">Reset appearance, country and gestures? Favorites will stay.</string>
+  <string name="new_group">Group name</string>
+  <string name="delete">Delete group</string>
+  <string name="save">Save</string>
+  <string name="earlier">Move earlier</string>
+  <string name="later">Move later</string>
+  <string name="number">Phone number</string>
 </resources>

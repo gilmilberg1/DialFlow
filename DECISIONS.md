@@ -6,3 +6,5 @@ Room starts at schema 1 with exported JSON. Require explicit migrations for futu
 Use libphonenumber validity for international links. The illustrative Israeli 054-1 prefix failed metadata validation and is retained as a negative fixture. Service codes go to the system UI.
 
 Use touch slop, 24 dp axis lock, 1.25 dominance ratio, 56 dp release and 500 ms hold. Retreat disarms, re-crossing can arm again, crossing back inside the lock cancels. Haptics fire at most once. Thresholds need device tuning. Short and service numbers use the dialer even with direct-call permission. Keep WhatsApp visibility scoped to consumer and Business packages.
+
+T9 follows ABC/DEF/GHI/JKL/MNO/PQRS/TUV/WXYZ on 2–9. Hebrew uses אבג / דהו / זחט / יכל / מנס / עפצ / קרש / ת on 2–9. Final letters use their ordinary forms. The keypad preserves telephone digit order and physical gestures in RTL. Region uses uppercase two-letter ISO identifiers. Edit mode supports drops on visible tiles and accessibility moves.

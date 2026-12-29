@@ -42,4 +42,27 @@
   <string name="browser">וואטסאפ אינו זמין. לפתוח את הקישור בדפדפן?</string>
   <string name="unavailable">הפעולה אינה זמינה. יש לבדוק את המספר וההרשאות.</string>
   <string name="choose">בחירת מספר</string>
+  <string name="edit">עריכה</string>
+  <string name="editor">עריכה באנשי קשר</string>
+  <string name="paste">הדבקה</string>
+  <string name="erase">מחיקה</string>
+  <string name="columns">עמודות</string>
+  <string name="size">גודל התמונה</string>
+  <string name="font">גודל השם</string>
+  <string name="small">קטן</string>
+  <string name="medium">בינוני</string>
+  <string name="large">גדול</string>
+  <string name="theme">ערכת נושא</string>
+  <string name="system">מערכת</string>
+  <string name="light">בהיר</string>
+  <string name="dark">כהה</string>
+  <string name="region">קוד מדינה (IL, US…)</string>
+  <string name="reset">איפוס העדפות</string>
+  <string name="reset_question">לאפס תצוגה, מדינה ומחוות? המועדפים יישארו.</string>
+  <string name="new_group">שם הקבוצה</string>
+  <string name="delete">מחיקת קבוצה</string>
+  <string name="save">שמירה</string>
+  <string name="earlier">העברה אחורה</string>
+  <string name="later">העברה קדימה</string>
+  <string name="number">מספר טלפון</string>
 </resources>

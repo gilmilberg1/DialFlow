@@ -1,5 +1,11 @@
 package flow
 
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.*
+import kotlin.math.roundToInt
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -9,7 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -48,7 +54,7 @@ fun Avatar(p: Person, modifier: Modifier = Modifier) {
 
 @Composable
 fun People(model: Model, page: Page, options: Options, send: (Action, Person?, String?) -> Unit) {
-    if (page == Page.Settings || page == Page.Keypad) return
+    if (page == Page.Settings) return
     val state by model.address.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.refresh() }
@@ -61,12 +67,19 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
     var query by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableLongStateOf(0L) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf<String?>(null) }
+    BackHandler(editing) { editing = false }
+    LaunchedEffect(groups, stars) {
+        if (groups.isNotEmpty() && groups.none { it.id == group }) group = 0
+        if (stars.isEmpty()) editing = false
+    }
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
     val grid = page == Page.Favorites && !adding
     val people = state.people
     val byKey = remember(people) { people.associateBy { it.key } }
     val saved = remember(stars) { stars.associateBy { it.key } }
-    val filtered by produceState(emptyList<Person>(), people, stars, members, group, grid, query) {
+    val filtered by key(grid, people, stars, group, members) { produceState(emptyList<Person>(), people, stars, members, group, grid, query) {
         val q = query
         val selected = group
         val favorites = stars
@@ -78,9 +91,14 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
             base.filter { it.matches(q) }
         }
     }
+    }
     fun finish() { picked = emptyList(); adding = false; query = ""; group = 0 }
     BackHandler(adding) { finish() }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (page == Page.Keypad) {
+            Keypad(people, { detail = it.key }) { send(Action.Call, null, it) }
+            return@Column
+        }
         if (state.busy) { CircularProgressIndicator(); return@Column }
         if (state.denied || state.error) {
             Spacer(Modifier.height(24.dp))
@@ -96,7 +114,10 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
             OutlinedTextField(query, { query = it }, Modifier.weight(1f), singleLine = true,
                 shape = CircleShape, leadingIcon = { Icon(Icons.Default.Search, null) },
                 placeholder = { Text(stringResource(R.string.search), maxLines = 1) })
-            if (grid) IconButton({ adding = true; query = "" }) { Icon(Icons.Default.Add, stringResource(R.string.add)) }
+            if (grid && stars.isNotEmpty()) TextButton({ editing = !editing; query = ""; group = 0 }) {
+                Text(stringResource(if (editing) R.string.done else R.string.edit))
+            }
+            if (grid && !editing) IconButton({ adding = true; query = "" }) { Icon(Icons.Default.Add, stringResource(R.string.add)) }
             if (adding) TextButton({
                 val keys = picked
                 scope.launch { db.add(keys) }
@@ -114,23 +135,75 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 Text(stringResource(R.string.welcome), style = MaterialTheme.typography.titleLarge)
                 Button({ adding = true }) { Text(stringResource(R.string.add)) }
                 Spacer(Modifier.weight(1f))
-            } else LazyVerticalGrid(GridCells.Fixed(3), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                items(filtered, key = { it.key }) { p ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Tile(p, options, Modifier.widthIn(max = 92.dp).fillMaxWidth()) { action ->
-                            when (action) {
-                                Action.None -> Unit
-                                Action.Menu, Action.Details -> detail = p.key
-                                else -> send(action, p, null)
+            } else BoxWithConstraints(Modifier.weight(1f)) {
+                val columns = minOf(options.columns, ((maxWidth.value + 8) / 56).toInt().coerceAtLeast(1))
+                val gridState = rememberLazyGridState()
+                var dragging by remember { mutableStateOf<String?>(null) }
+                var delta by remember { mutableStateOf(Offset.Zero) }
+                fun reorder(from: String, to: String?) {
+                    val keys = stars.map { it.key }.toMutableList()
+                    val index = keys.indexOf(to)
+                    if (index < 0 || !keys.remove(from)) return
+                    keys.add(index, from)
+                    scope.launch { db.reorder(keys) }
+                }
+                val earlier = stringResource(R.string.earlier)
+                val later = stringResource(R.string.later)
+                LazyVerticalGrid(GridCells.Fixed(columns), state = gridState,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                    itemsIndexed(filtered, key = { _, p -> p.key }) { index, p ->
+                        val drag = if (dragging == p.key) delta else Offset.Zero
+                        Column(Modifier.zIndex(if (dragging == p.key) 1f else 0f)
+                            .offset { IntOffset(drag.x.roundToInt(), drag.y.roundToInt()) },
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            val avatar = Modifier.widthIn(max = listOf(68,92,112)[options.size].dp).fillMaxWidth()
+                            if (editing) {
+                                Avatar(p, avatar.semantics {
+                                    contentDescription = p.name
+                                    customActions = listOf(CustomAccessibilityAction(earlier) {
+                                        reorder(p.key, filtered.getOrNull(index-1)?.key); true
+                                    }, CustomAccessibilityAction(later) {
+                                        reorder(p.key, filtered.getOrNull(index+1)?.key); true
+                                    })
+                                }.pointerInput(p.key, filtered) {
+                                    detectDragGestures(onDragStart = { dragging = p.key; delta = Offset.Zero },
+                                        onDragCancel = { dragging = null }, onDragEnd = {
+                                            val visible = gridState.layoutInfo.visibleItemsInfo
+                                            visible.find { it.key == p.key }?.let { item ->
+                                                val x = item.offset.x + item.size.width / 2 + delta.x
+                                                val y = item.offset.y + item.size.height / 2 + delta.y
+                                                val target = visible.find { x >= it.offset.x && x < it.offset.x + it.size.width &&
+                                                    y >= it.offset.y && y < it.offset.y + it.size.height }
+                                                reorder(p.key, target?.key as? String)
+                                            }
+                                            dragging = null
+                                        }) { change, distance -> change.consume(); delta += distance }
+                                })
+                                Row {
+                                    TextButton({ reorder(p.key, filtered.getOrNull(index-1)?.key) },
+                                        Modifier.width(48.dp), enabled = index > 0, contentPadding = PaddingValues(0.dp)) { Text("−") }
+                                    if (columns <= 3) TextButton({ reorder(p.key, filtered.getOrNull(index+1)?.key) },
+                                        Modifier.width(48.dp), enabled = index < filtered.lastIndex, contentPadding = PaddingValues(0.dp)) { Text("+") }
+                                }
+                            } else Tile(p, options, avatar) { action ->
+                                when (action) {
+                                    Action.None -> Unit
+                                    Action.Menu -> menu = p.key
+                                    Action.Details -> detail = p.key
+                                    else -> send(action, p, null)
+                                }
                             }
+                            Text(p.name, Modifier.padding(top = 8.dp), fontSize = listOf(13,15,18)[options.font].sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(p.name, Modifier.padding(top = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         } else LazyColumn {
-            items(filtered, key = { it.key }) { p ->
+            itemsIndexed(filtered, key = { _, item -> item.key }) { i, p ->
+                val initial = p.name.take(1).uppercase()
+                if (i == 0 || filtered[i-1].name.take(1).uppercase() != initial)
+                    Text(initial, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary)
                 val star = p.key in saved
                 fun toggle() {
                     if (adding) picked = if (p.key in picked) picked - p.key else picked + p.key
@@ -149,11 +222,27 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         }
         if (filtered.isEmpty() && (!grid || stars.isNotEmpty())) Text(stringResource(R.string.empty))
     }
+    byKey[menu]?.let { p ->
+        AlertDialog({ menu = null }, title = { Text(p.name) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Actions { menu = null; send(it, p, null) }
+                listOf(R.string.details, R.string.preferred).forEach { label ->
+                    TextButton({ menu = null; detail = p.key }) { Text(stringResource(label)) }
+                }
+                TextButton({ menu = null; scope.launch { db.remove(p.key) } }) { Text(stringResource(R.string.remove)) }
+            }
+        }, confirmButton = { TextButton({ menu = null }) { Text(stringResource(R.string.cancel)) } })
+    }
     byKey[detail]?.let { p ->
         val star = saved[p.key]
         AlertDialog({ detail = null }, title = { Text(p.name) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Avatar(p, Modifier.size(80.dp))
+                Actions { send(it, p, null) }
+                TextButton({
+                    if (!context.launchSafe(Intent(Intent.ACTION_EDIT, Uri.parse(p.key))))
+                        android.widget.Toast.makeText(context, R.string.unavailable, android.widget.Toast.LENGTH_SHORT).show()
+                }) { Text(stringResource(R.string.editor)) }
                 TextButton({ scope.launch { if (star == null) db.add(listOf(p.key)) else db.remove(p.key) } }) {
                     Text(stringResource(if (star == null) R.string.add else R.string.remove))
                 }
@@ -177,5 +266,14 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 }
             }
         }, confirmButton = { TextButton({ detail = null }) { Text(stringResource(R.string.done)) } })
+    }
+}
+
+@Composable
+private fun Actions(send: (Action) -> Unit) {
+    FlowRow {
+        listOf(Action.Call, Action.Sms, Action.Chat).forEach { a ->
+            TextButton({ send(a) }) { Text(stringResource(a.label)) }
+        }
     }
 }

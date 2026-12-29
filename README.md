@@ -11,3 +11,5 @@ Windows users can substitute gradlew.bat. Alternatively transfer the debug APK t
 Grant Contacts to list device contacts with numbers. Use + to select multiple favorites or tap a star in Contacts. Open details to choose a number or assign local groups. Changes to favorites never edit Android contacts.
 
 **Calling safety**. Initial tap and right swipe request a direct call. Turn on confirmation in Settings before exploring gestures. Left opens SMS, up opens WhatsApp, down opens actions and a hold opens details. Directions stay physical in Hebrew. Swipe on photos, scroll from names or gaps. Disable vertical gestures to scroll anywhere. Denied call permission leads to an offer to open the system dialer. SIM choice and in-call controls belong to Android.
+
+Use Edit to drag one avatar onto another visible position. In Settings choose the grid, sizes, theme, region and local groups. Keypad supports long-press 0 for +, clipboard paste, and T9 in both languages. Contact edits open the system editor. The app does not request call history or replace the default dialer.

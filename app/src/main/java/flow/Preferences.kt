@@ -14,6 +14,8 @@ val Context.options get() = store.data.map { data ->
         data[booleanPreferencesKey("vertical")] ?: true,
         data[booleanPreferencesKey("vibrate")] ?: true,
         data[booleanPreferencesKey("confirm")] ?: false,
-        data[stringPreferencesKey("region")] ?: "IL"
+        data[stringPreferencesKey("region")] ?: "IL",
+        data[intPreferencesKey("columns")] ?: 3, data[intPreferencesKey("size")] ?: 1,
+        data[intPreferencesKey("font")] ?: 1, data[intPreferencesKey("theme")] ?: 0
     )
 }

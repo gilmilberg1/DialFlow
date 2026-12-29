@@ -32,6 +32,8 @@ dependencies {
     implementation(libs.preview)
     debugImplementation(libs.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.uitest)
+    debugImplementation(libs.uitestmanifest)
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 tasks.withType<Test>().configureEach {
