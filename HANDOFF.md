@@ -4,7 +4,7 @@ Read this first. Updated 2026-12-29.
 ## State
 - Branch `claude/premium-design-drag-ydkes5`, from main 7476a0c. **main is untouched**, merging waits for the owner's approval.
 - **The owner brought a design of their own** (docs/design/concept) and it is built: curved bar with five items, action ring on hold, liquid bridge, snap with label, reordering after three seconds, recent calls, every other screen and the dark theme in the same language. DESIGN_SYSTEM.md has the measurements, DECISIONS.md, "The owner's concept", what was settled.
-- Not delivered. The `downloads` link still holds 0.2.1 with the first look, which the owner did not like. The next delivery needs versionCode 4.
+- 0.3.0 is delivered. The owner then asked for a glassier bridge, which is 0.3.1.
 - Codex's favorites import is preserved. Its only change is reading PHOTO_URI for sharper pictures.
 - Every push runs unit tests, lint, the release build and two emulator walks. See the latest run of "Android checks".
 
@@ -25,4 +25,4 @@ Read this first. Updated 2026-12-29.
 The Claude container cannot reach dl.google.com or the Actions artifact storage. Builds run on GitHub Actions, captures come back through `[captures]` commits and builds through `[deliver]`. Job logs are readable with `gh api`. A push cancels the run before it.
 
 ## Last delivered build
-DialFlow 0.2.1, versionCode 3, source commit ddfdadb, APK SHA-256 `47751c6315b47dc1a835a3d1a3e8410801c46b4c955d9bf10f7463b121f65036`. 34 local tests, lint, three instrumentation tests and two emulator walks passed on it.
+DialFlow 0.3.0, versionCode 4, source commit c98bbdf, APK SHA-256 `da39ea84c74f57ddf4d8c770a3dbf3678fec5d440814245b954790bde29d6345`. 43 local tests, lint, the instrumentation tests and three emulator walks passed on it. BUILD.txt on the `downloads` branch always names the current one.

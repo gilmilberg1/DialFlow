@@ -19,6 +19,7 @@ Same moment, same people, same window shape (384 x 683 dp): the owner's concept 
 - "The circle in the bar is lit too much in green around it": the light is now a faint tone inside the dip.
 - "The drawings are finer, a little less dark and thinner": icons, ring lines, dashes and labels were measured on five times enlarged crops and redrawn. See "Delicacy" in DESIGN_SYSTEM.md.
 - "The white tube is thicker, more curved and has a glowing white highlight": the bridge has a new geometry (`bridge`, `neck`) and edges made of light.
+- "Look at the transparency, it is like a white tube, ours looks flat" (0.3.0): the strokes and the fill are gone. The bridge is clear glass with light that starts at the wall and fades inward, see [bridge-zoom.jpg](comparison/bridge-zoom.jpg).
 
 ## Not judged here
 Motion. The emulator renders about 5 frames per second, so smoothness, haptics and thumb comfort need a phone.

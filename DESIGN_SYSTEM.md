@@ -41,8 +41,9 @@ The owner's rule for the whole app (2026-12-29): the drawings are finer, lighter
 - Icons use `faint`, text that must be read uses `muted` or darker. Labels are regular weight.
 - The WhatsApp sign has a slim handset, about half as wide as its bubble. Do not reuse the call receiver in it.
 - Ring buttons are frosted glass at 84 %, with their color spreading softly around them.
-- Light is drawn as light: the halo band and the edges of the bridge are several soft strokes over each other, not one line.
-- The bridge is 48 dp across at its narrowest when fully stretched and wider when shorter. It hugs both circles in one curve, runs from the action's color through white to a warm tone at the picture, and covers the dashed circle and the halo.
+- Light is drawn as light: the halo band is several soft strokes over each other, not one line.
+- **The bridge is a tube of clear glass, never a white shape and never two lines.** The owner: "a transparent, glossy balloon tube". Nothing fills it, so the page shows through. Light sits on the inner side of the wall (`shine`, `sheen`): pure white on a sharp outline, half gone after 4 dp, clear in the middle, and nothing glows outward. The color of the circle pools at its end and follows the circle's curve. A shade of about 1 % outside lets the wall stand off the page.
+- Its outline is one cubic per side that leaves both circles along their tangent near their widest point. The waist is 44 dp across when fully stretched, wider when shorter, never a pipe (`neck`). It hides the dashed circle and the halo behind it.
 
 ## Gesture
 1. **Touch.** The picture steps back to 94 %.

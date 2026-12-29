@@ -155,11 +155,20 @@ class GestureTest {
         assertTrue(aim(Motion.Right, Offset(320f, 336f), face, area).compact)
         assertFalse(aim(Motion.Left, Offset(320f, 336f), face, area).compact)
     }
-    @Test fun bridgeIsWideWhenShortAndNeverATube() {
-        // Concept image 2: 48 dp across at its narrowest, for two circles of about 90 and 82 dp.
-        assertEquals(24f, neck(134f, 45f, 41f), 1f)
-        assertTrue(neck(98f, 45f, 41f) > 28f)
+    @Test fun bridgeIsWideWhenShortAndNeverAPipe() {
+        // Concept image 2, measured on the outline of the tube: 44 dp across at the waist, for circles of 90 and 82 dp.
+        assertEquals(22f, neck(134f, 45f, 41f), .6f)
+        assertTrue(neck(98f, 45f, 41f) > neck(134f, 45f, 41f) + 5f)
         assertTrue(neck(400f, 45f, 41f) >= 20f)
+    }
+    @Test fun glassIsBrightOnItsWallAndClearInside() {
+        assertEquals(1f, shine(0f), 0f)
+        assertEquals(0f, shine(25f), 0f)
+        // Stacking the strokes gives the same light again, with no visible step.
+        val light = (0..40).map { half -> 1f - sheen.filter { it.first > half / 2f }.fold(1f) { clear, (_, a) -> clear * (1f - a) } }
+        light.forEachIndexed { half, value -> assertEquals("at ${half / 2f} dp", shine(half / 2f), value, .06f) }
+        assertTrue(light.zipWithNext().all { (near, far) -> far <= near })
+        assertTrue(sheen.all { it.second in 0f..1f })
     }
     @Test fun labelStaysOnScreenAndAwayFromTheFinger() {
         val area = Rect(8f, 40f, 376f, 800f)

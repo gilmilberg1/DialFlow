@@ -307,22 +307,25 @@ fun Modifier.yields(stage: Stage, key: String, rise: Dp = 0.dp): Modifier {
     }
 }
 
-/** Both edges of the liquid bridge and the shape between them. */
-class Bridge(val left: Path, val right: Path, val body: Path)
+/** Both walls of the liquid bridge, the shape between them, and where the walls touch the two circles along the axis. */
+class Bridge(val walls: Path, val body: Path, val near: Float, val far: Float)
 
-private val hugA = Math.toRadians(59.0).toFloat()
-private val hugB = Math.toRadians(58.0).toFloat()
+// The outline of the tube in concept image 2 is one cubic per side. These values follow it to within 1.5 image pixels.
+private val hugA = Math.toRadians(67.0).toFloat()
+private val hugB = Math.toRadians(62.0).toFloat()
+private const val PULL = .545f
 
-/** Half the width of the bridge at its narrowest, for circles [ra] and [rb] whose centers are [length] apart. */
+/** Half the width of the bridge at its waist, for circles [ra] and [rb] whose centers are [length] apart. */
 fun neck(length: Float, ra: Float, rb: Float): Float {
-    val gap = (length - ra - rb).coerceAtLeast(0f) / (ra + rb) * 2f
-    return (ra * sin(hugA) + rb * sin(hugB)) / 2 * (1f - .31f * gap).coerceIn(.58f, .97f)
+    val open = (ra * sin(hugA) + rb * sin(hugB)) / 2
+    val gap = (length - ra * cos(hugA) - rb * cos(hugB)).coerceAtLeast(0f)
+    return max(open - 3f / 8 * (cos(hugA) + cos(hugB)) * PULL * gap, .52f * open)
 }
 
 /**
- * Liquid bridge between two circles, measured on concept image 2. Each edge leaves both circles along their own
- * tangent and hugs them, in one continuous curve. The neck is wide while the circles are close and narrows with the
- * distance, but never to a tube.
+ * Liquid bridge between two circles, measured on concept image 2. Each wall leaves both circles along their own
+ * tangent, close to their widest point, in one continuous curve. The waist is wide while the circles are close and
+ * narrows with the distance, but never to a pipe.
  */
 fun bridge(a: Offset, ra: Float, b: Offset, rb: Float): Bridge? {
     val d = b - a
@@ -330,19 +333,38 @@ fun bridge(a: Offset, ra: Float, b: Offset, rb: Float): Bridge? {
     if (length < 1f || length <= abs(ra - rb) + 1f) return null
     val along = d / length
     val aside = Offset(-along.y, along.x)
-    val wa = hugA; val wb = hugB
-    val middle = (ra * sin(wa) + rb * sin(wb)) / 2
-    val room = (length - ra * cos(wa) - rb * cos(wb)).coerceAtLeast(0f) / (sin(wa) + sin(wb))
-    val slack = min((middle - neck(length, ra, rb)) * 8f / 3f / (cos(wa) + cos(wb)), room * .95f)
+    val open = (ra * sin(hugA) + rb * sin(hugB)) / 2
+    val slack = (open - neck(length, ra, rb)) * 8f / 3f / (cos(hugA) + cos(hugB))
     fun edge(s: Float): List<Offset> {
-        val p = a + along * (ra * cos(wa)) + aside * (s * ra * sin(wa))
-        val q = b - along * (rb * cos(wb)) + aside * (s * rb * sin(wb))
-        return listOf(p, p + (along * sin(wa) - aside * (s * cos(wa))) * slack, q + (-along * sin(wb) - aside * (s * cos(wb))) * slack, q)
+        val p = a + along * (ra * cos(hugA)) + aside * (s * ra * sin(hugA))
+        val q = b - along * (rb * cos(hugB)) + aside * (s * rb * sin(hugB))
+        return listOf(p, p + (along * sin(hugA) - aside * (s * cos(hugA))) * slack, q + (-along * sin(hugB) - aside * (s * cos(hugB))) * slack, q)
     }
     val l = edge(1f); val r = edge(-1f)
-    fun line(e: List<Offset>) = Path().apply { moveTo(e[0].x, e[0].y); cubicTo(e[1].x, e[1].y, e[2].x, e[2].y, e[3].x, e[3].y) }
-    val body = line(l).apply { lineTo(b.x, b.y); lineTo(r[3].x, r[3].y); cubicTo(r[2].x, r[2].y, r[1].x, r[1].y, r[0].x, r[0].y); lineTo(a.x, a.y); close() }
-    return Bridge(line(l), line(r), body)
+    fun Path.wall(e: List<Offset>) { moveTo(e[0].x, e[0].y); cubicTo(e[1].x, e[1].y, e[2].x, e[2].y, e[3].x, e[3].y) }
+    val body = Path().apply { wall(l); lineTo(b.x, b.y); lineTo(r[3].x, r[3].y); cubicTo(r[2].x, r[2].y, r[1].x, r[1].y, r[0].x, r[0].y); lineTo(a.x, a.y); close() }
+    return Bridge(Path().apply { wall(l); wall(r) }, body, ra * cos(hugA) / length, 1f - rb * cos(hugB) / length)
+}
+
+/** How white the glass is at a distance in dp from its wall: pure light on the wall, clear in the middle. */
+private val glass = listOf(0f to 1f, 1.3f to .95f, 2.4f to .72f, 4f to .48f, 6f to .33f, 9f to .22f, 13f to .11f, 18f to .02f, 20f to 0f)
+fun shine(at: Float): Float {
+    val i = glass.indexOfLast { it.first <= at }
+    if (i == glass.lastIndex) return 0f
+    return mix(glass[i].second, glass[i + 1].second, (at - glass[i].first) / (glass[i + 1].first - glass[i].first))
+}
+
+/**
+ * The same light as nested strokes that are cut off at the wall, widest first: reach in dp and strength of each.
+ * Works on every Android version and needs no blur pass while the finger moves.
+ */
+val sheen: List<Pair<Float, Float>> = run {
+    val reach = listOf(20f, 17.5f, 15f, 13f, 11f, 9.3f, 7.8f, 6.4f, 5.2f, 4.2f, 3.4f, 2.7f, 2.1f, 1.6f, 1.1f, .6f)
+    var clear = 1f
+    reach.mapIndexed { i, d ->
+        val left = 1f - shine((d + (reach.getOrNull(i + 1) ?: 0f)) / 2)
+        (d to 1f - left / clear).also { clear = left }
+    }
 }
 
 private val Action.tip get() = when (this) {
@@ -510,29 +532,42 @@ private fun DrawScope.target(tone: Tone, look: Look, aim: Aim, face: Offset, rim
         for ((wide, strength) in listOf(5.6f to .22f, 4.2f to .30f, 2.6f to .32f))
             drawCircle(white, r + 13.6f * dp, aim.target, strength * fade * (if (look.dark) .5f else 1f), Stroke(wide * dp))
     }
-    if (link == null) halo() else {
-        clipPath(link.body, ClipOp.Difference) { halo() }
-        val length = (aim.target - face).getDistance()
-        val near = (rim / length).coerceAtMost(.6f)
-        val edge = 1f - (r / length).coerceAtMost(.39f)
-        fun at(t: Float) = near + (edge - near) * t
-        val warm = if (look.dark) look.node else Color(0xfffaf0e5)
-        val body = if (look.dark) lerp(look.canvas, look.orbit, .22f) else Color(0xfff8f8f4)
-        drawPath(link.body, Brush.linearGradient(0f to warm.copy(alpha = fade), at(0f) to warm.copy(alpha = .96f * fade), at(.42f) to body.copy(alpha = .94f * fade),
-            at(.72f) to lerp(body, tone.glow, .28f).copy(alpha = .95f * fade), at(1f) to lerp(body, tone.glow, .82f).copy(alpha = fade), 1f to tone.glow.copy(alpha = fade),
-            start = face, end = aim.target))
-        // Each edge is light itself: brightest on the curve, fading to both sides and towards both ends.
-        val from = (rim * cos(hugA) / length).coerceAtMost(at(0f) - .01f)
-        val to = (1f - (r + 4.5f * dp) * cos(hugB) / length).coerceAtLeast(at(1f) - .02f)
-        for ((wide, strength) in listOf(12f to .15f, 8.5f to .20f, 5.6f to .34f, 3.6f to .60f, 2f to 1f)) {
-            val light = Brush.linearGradient(from to white.copy(alpha = 0f), at(.10f) to white.copy(alpha = strength * fade),
-                at(.68f) to white.copy(alpha = strength * fade), to to white.copy(alpha = 0f), start = face, end = aim.target)
-            val pen = Stroke(wide * dp * (if (look.dark) .7f else 1f))
-            drawPath(link.left, light, style = pen)
-            drawPath(link.right, light, style = pen)
+    val ring = r + 4.6f * dp
+    if (link == null) {
+        halo()
+        drawCircle(white, ring, aim.target, (if (look.dark) .22f else .46f) * fade)
+    } else {
+        clipPath(link.body, ClipOp.Difference) {
+            halo()
+            // Barely visible shade that lets the bright wall stand off the page.
+            if (!look.dark) for ((wide, strength) in listOf(8f to .006f, 5f to .009f, 2.6f to .014f))
+                drawPath(link.walls, Color(0xff6a5f4c), strength * fade, Stroke(wide * dp))
+        }
+        // Clear glass: nothing fills it. The page shows through, the color of the circle pools at its end in the
+        // shape of the circle, and light starts at the wall and fades inward only.
+        clipPath(link.body) {
+            val pool = r + 36f * dp
+            fun d(v: Float) = (r + v * dp) / pool
+            val deep = if (look.dark) .8f else 1f
+            drawCircle(Brush.radialGradient(0f to tone.glow.copy(alpha = deep * fade), d(5f) to tone.glow.copy(alpha = deep * fade), d(9f) to tone.glow.copy(alpha = .82f * deep * fade),
+                d(14f) to tone.glow.copy(alpha = .58f * deep * fade), d(20f) to tone.glow.copy(alpha = .27f * deep * fade), d(27f) to tone.glow.copy(alpha = .10f * deep * fade),
+                1f to tone.glow.copy(alpha = 0f), center = aim.target, radius = pool), pool, aim.target)
+        }
+        drawCircle(white, ring, aim.target, (if (look.dark) .20f else .40f) * fade)
+        clipPath(link.body) {
+            val step = dp / (aim.target - face).getDistance()
+            val end = link.far
+            val soft = (end - 6f * step).coerceAtLeast(link.near + .02f)
+            val full = (end - 17f * step).coerceIn(link.near + .01f, soft - .005f)
+            val low = (link.near + 12f * step).coerceAtMost(full - .005f)
+            val bright = if (look.dark) .5f else 1f
+            for ((reach, strength) in sheen) {
+                val a = strength * fade * bright
+                drawPath(link.walls, Brush.linearGradient(link.near to white.copy(alpha = .55f * a), low to white.copy(alpha = a), full to white.copy(alpha = a),
+                    soft to white.copy(alpha = .6f * a), end to white.copy(alpha = 0f), start = face, end = aim.target), style = Stroke(2 * reach * dp))
+            }
         }
     }
-    drawCircle(white, r + 4.6f * dp, aim.target, (if (look.dark) .22f else .46f) * fade)
     // Soft outline of the solid circle.
     drawCircle(tone.top, r + 1f * dp, aim.target, .30f * fade)
 }
