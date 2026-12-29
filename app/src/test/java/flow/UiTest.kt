@@ -248,6 +248,17 @@ class UiTest {
         ui.waitUntil(10000) { ui.onAllNodesWithText("Cancel").fetchSemanticsNodes().isEmpty() }
         assertEquals(3, runBlocking { model.db.groups().first().size })
     }
+    @Test fun dayDissolvesIntoNight() {
+        val dark = mutableStateOf(false)
+        var seen: Boolean? = null
+        ui.setContent { Shell(dark.value) { seen = LocalLook.current.dark } }
+        ui.waitForIdle()
+        assertEquals(false, seen)
+        dark.value = true
+        ui.waitUntil(10000) { seen == true }
+        dark.value = false
+        ui.waitUntil(10000) { seen == false }
+    }
     @Test fun numberIsAskedForInASheet() {
         val person = Person("k", "Synthetic", null, listOf(Line("054-555-0101", "Mobile"), Line("03-555-0101", "Home")))
         val got = mutableListOf<Line>()

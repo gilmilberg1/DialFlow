@@ -63,7 +63,20 @@ private val glide = CubicBezierEasing(.2f, 0f, 0f, 1f)
 @Preview
 @Composable
 fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Unit = {}) {
-    FlowTheme(dark) {
+    // Day and night dissolve into each other: the last picture of the old one fades over the new one.
+    val whole = rememberGraphicsLayer()
+    var shown by remember { mutableStateOf(dark) }
+    var last by remember { mutableStateOf<ImageBitmap?>(null) }
+    val old = remember { Animatable(0f) }
+    LaunchedEffect(dark) {
+        if (dark == shown) return@LaunchedEffect
+        last = try { whole.toImageBitmap() } catch (_: RuntimeException) { null }
+        old.snapTo(1f)
+        shown = dark
+        old.animateTo(0f, tween(360))
+        last = null
+    }
+    FlowTheme(shown) {
         val nav = rememberNavController()
         val entry by nav.currentBackStackEntryAsState()
         val page = Page.valueOf(entry?.destination?.route ?: Page.Favorites.name)
@@ -80,9 +93,13 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Uni
         val behind = rememberGraphicsLayer()
         val veil = remember { mutableIntStateOf(0) }
         val far by animateFloatAsState(if (veil.intValue > 0) 1f else 0f, tween(260), label = "far")
-        SystemIcons(light = dark)
+        SystemIcons(light = shown)
         CompositionLocalProvider(LocalStage provides stage, LocalGo provides go, LocalVeil provides veil) {
-            BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
+            BoxWithConstraints(Modifier.fillMaxSize().drawWithContent {
+                whole.record { this@drawWithContent.drawContent() }
+                drawLayer(whole)
+                last?.let { drawImage(it, alpha = old.value) }
+            }.graphicsLayer {
                 val blur = 3.5.dp.toPx() * far
                 renderEffect = if (Build.VERSION.SDK_INT >= 31 && blur > .2f) BlurEffect(blur, blur, TileMode.Clamp) else null
             }) {
