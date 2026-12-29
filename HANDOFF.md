@@ -1,9 +1,9 @@
 # DialFlow handoff
 
 ## Current correction checkpoint
-Branch work. Last prior checkpoint 2fb8379 (continuity contract). This commit implements P1. Book.kt and exported schema 2 add active, hidden and automatic states with v1 migration. Directory.kt queries public starred phone rows first, then reconciles the full list on resume and provider changes. People.kt honors local hides, revision-aware thumbnails and permission gating. FavoritesTest.kt covers a read-only provider, notifications, restart, unstar, deletion and upgrade. README, architecture, decisions, test plan and roadmap describe behavior. No unrelated changes.
+Branch work, latest product commit 7f5e599. P1 imports and reconciles system stars in Directory.kt and Book.kt, migration v2 and People.kt. Focused BookTest, ReadinessTest and FavoritesTest passed 7/7 including upgrade and observer tests. Samsung behavior pending. This checkpoint adds ScreenTest, a public-domain test portrait and four inspected legacy renders in docs/screenshots/baseline/. All four ScreenTest cases passed using native Android view drawing after captureToImage timed out. No unrelated edits.
 
-Focused ./gradlew testDebugUnitTest runs with --tests flow.BookTest --tests flow.ReadinessTest and separately --tests flow.FavoritesTest passed (4 + 3). Next capture legacy baseline screens, run full regression and package. Samsung hardware not connected. Awaiting original image under docs/design/ before design extraction and comparison. No visual acceptance. See ROADMAP.md.
+P2–P4 blocked on missing reference, requested from user. No connected device. Next fix compact Hebrew hint clipping, run regression and verify debug APK. Then save original in docs/design/, compare baseline, extract measured tokens, rebuild controls and gesture feedback, render and iterate per DESIGN_SYSTEM.md. Previous M4 results below are historical.
 
 The debug app is intended for controlled testing. Tap and swipe right default to direct calling. Start by enabling confirmation in Settings. This companion keeps the existing default phone app. No production signing, upload, real call or outgoing message was performed.
 
