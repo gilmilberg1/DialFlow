@@ -250,13 +250,13 @@ class Stage(private val scope: CoroutineScope) {
     }
 
     /** Opacity of someone else whose picture is centered at [at]. Only people under the ring or the target step back. */
-    fun others(at: Offset, dp: Float): Float {
+    fun others(at: Offset, dp: Float, name: Boolean = false): Float {
         val start = session?.origin ?: return 1f
         if (lifted) return 1f
         val near = 1f - ease(((at - start).getDistance() / dp - 146f) / 34f)
         // Straight below, under the label of the last button, a hint of the person stays, as in the concept.
         val under = at.y > start.y + 60 * dp && abs(at.x - start.x) < 40 * dp
-        var hidden = near * calm * (if (under) .62f else 1f)
+        var hidden = near * calm * (if (!under) 1f else if (name) .15f else .62f)
         ways.forEach { way ->
             val m = morph(way)
             if (m > 0f) aims[way]?.let { hidden = max(hidden, m * presence.value * (1f - ease(((at - it.target).getDistance() / dp - 62f) / 40f)) * .92f) }
@@ -302,13 +302,22 @@ fun Modifier.yields(stage: Stage, key: String, rise: Dp = 0.dp): Modifier {
             session == null -> 1f
             // The overlay draws the held person's name too, so that it stands on top of the ring.
             session.person.key == key -> 0f
-            else -> at[0]?.takeIf { it.isAttached }?.let { stage.others(it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f - rise.toPx())), density) } ?: 1f
+            else -> at[0]?.takeIf { it.isAttached }?.let { stage.others(it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f - rise.toPx())), density, rise > 0.dp) } ?: 1f
         }
     }
 }
 
 /** Both edges of the liquid bridge and the shape between them. */
-class Bridge(val left: Path, val right: Path, val body: Path, val neck: Float)
+class Bridge(val left: Path, val right: Path, val body: Path)
+
+private val hugA = Math.toRadians(52.0).toFloat()
+private val hugB = Math.toRadians(58.0).toFloat()
+
+/** Half the width of the bridge at its narrowest, for circles [ra] and [rb] whose centers are [length] apart. */
+fun neck(length: Float, ra: Float, rb: Float): Float {
+    val gap = (length - ra - rb).coerceAtLeast(0f) / (ra + rb) * 2f
+    return (ra * sin(hugA) + rb * sin(hugB)) / 2 * (1f - .29f * gap).coerceIn(.58f, .97f)
+}
 
 /**
  * Liquid bridge between two circles, measured on concept image 2. Each edge leaves both circles along their own
@@ -321,12 +330,10 @@ fun bridge(a: Offset, ra: Float, b: Offset, rb: Float): Bridge? {
     if (length < 1f || length <= abs(ra - rb) + 1f) return null
     val along = d / length
     val aside = Offset(-along.y, along.x)
-    val wa = Math.toRadians(52.0).toFloat(); val wb = Math.toRadians(58.0).toFloat()
+    val wa = hugA; val wb = hugB
     val middle = (ra * sin(wa) + rb * sin(wb)) / 2
-    val gap = (length - ra - rb).coerceAtLeast(0f) / (ra + rb) * 2f
-    val neck = middle * (1f - .29f * gap).coerceIn(.58f, .97f)
     val room = (length - ra * cos(wa) - rb * cos(wb)).coerceAtLeast(0f) / (sin(wa) + sin(wb))
-    val slack = min((middle - neck) * 8f / 3f / (cos(wa) + cos(wb)), room * .95f)
+    val slack = min((middle - neck(length, ra, rb)) * 8f / 3f / (cos(wa) + cos(wb)), room * .95f)
     fun edge(s: Float): List<Offset> {
         val p = a + along * (ra * cos(wa)) + aside * (s * ra * sin(wa))
         val q = b - along * (rb * cos(wb)) + aside * (s * rb * sin(wb))
@@ -335,7 +342,7 @@ fun bridge(a: Offset, ra: Float, b: Offset, rb: Float): Bridge? {
     val l = edge(1f); val r = edge(-1f)
     fun line(e: List<Offset>) = Path().apply { moveTo(e[0].x, e[0].y); cubicTo(e[1].x, e[1].y, e[2].x, e[2].y, e[3].x, e[3].y) }
     val body = line(l).apply { lineTo(b.x, b.y); lineTo(r[3].x, r[3].y); cubicTo(r[2].x, r[2].y, r[1].x, r[1].y, r[0].x, r[0].y); lineTo(a.x, a.y); close() }
-    return Bridge(line(l), line(r), body, neck)
+    return Bridge(line(l), line(r), body)
 }
 
 private val Action.tip get() = when (this) {

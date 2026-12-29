@@ -34,6 +34,16 @@ The images are 756 px wide, so 1.97 px are one dp at 384 dp.
 
 Type is Noto Sans Hebrew (SIL OFL, license in assets/licenses). Compared with Heebo, Assistant and Open Sans against the title in image 1 it was the closest. The dark theme is ours: same hues on a green charcoal.
 
+## Delicacy
+The owner's rule for the whole app (2026-12-29): the drawings are finer, lighter and thinner than the first build, which looked coarse and dark in places. When in doubt choose the thinner line and the lighter color, and check on enlarged crops at the same scale, never by eye alone.
+
+- Line icons are 1.2 to 1.5 dp on screen, the raised star 2 dp. White ring lines 0.9 to 1.4 dp, dashes 0.85 dp.
+- Icons use `faint`, text that must be read uses `muted` or darker. Labels are regular weight.
+- The WhatsApp sign has a slim handset, about half as wide as its bubble. Do not reuse the call receiver in it.
+- Ring buttons are frosted glass at 74 %, with their color spreading softly around them.
+- Light is drawn as light: the halo band and the edges of the bridge are several soft strokes over each other, not one line.
+- The bridge is 48 dp across at its narrowest when fully stretched and wider when shorter. It hugs both circles in one curve, runs from the action's color through white to a warm tone at the picture, and covers the dashed circle and the halo.
+
 ## Gesture
 1. **Touch.** The picture steps back to 94 %.
 2. **Hold, 400 ms.** The ring opens around the picture: 0.6 to 1 and fade, buttons move out 16 dp, spring 0.72 / 380. The person's neighbors under the ring step back. Letting go closes it and does nothing.

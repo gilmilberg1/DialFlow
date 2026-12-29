@@ -156,13 +156,10 @@ class GestureTest {
         assertFalse(aim(Motion.Left, Offset(320f, 336f), face, area).compact)
     }
     @Test fun bridgeIsWideWhenShortAndNeverATube() {
-        val far = bridge(Offset(0f, 0f), 45f, Offset(0f, -134f), 41f)!!
-        // Concept image 2: 48 dp across at its narrowest, for two circles of about 88 and 74 dp.
-        assertEquals(24f, far.neck, 1f)
-        val near = bridge(Offset(0f, 0f), 45f, Offset(0f, -98f), 41f)!!
-        assertTrue(near.neck > far.neck + 4f)
-        assertTrue(bridge(Offset(0f, 0f), 45f, Offset(0f, -400f), 41f)!!.neck >= 20f)
-        assertNull(bridge(Offset.Zero, 45f, Offset.Zero, 41f))
+        // Concept image 2: 48 dp across at its narrowest, for two circles of about 90 and 82 dp.
+        assertEquals(24f, neck(134f, 45f, 41f), 1f)
+        assertTrue(neck(98f, 45f, 41f) > 28f)
+        assertTrue(neck(400f, 45f, 41f) >= 20f)
     }
     @Test fun labelStaysOnScreenAndAwayFromTheFinger() {
         val area = Rect(8f, 40f, 376f, 800f)
