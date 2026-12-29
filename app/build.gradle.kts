@@ -14,8 +14,16 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
+    }
+    buildTypes {
+        // The delivered build is not debuggable, because debuggable Compose drops frames during the drag.
+        // Gradle signs it with the throwaway debug key for tests. Delivery replaces that signature, see SIGNING.md.
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     buildFeatures { compose = true }
     testOptions.unitTests.isIncludeAndroidResources = true

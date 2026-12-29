@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Drives the real app on an EMULATOR with synthetic starred contacts and records what it shows.
 # Refuses physical devices. Never releases a call gesture, never sends a message.
-# Usage: scripts/device-check.sh <directory with app-debug.apk> <output directory>
+# Usage: scripts/device-check.sh <directory with the built APKs> <output directory>
 set -euo pipefail
 apks=$1; out=$2
 faces="$(cd "$(dirname "$0")/.." && pwd)/app/src/test/resources/portraits"
@@ -39,7 +39,7 @@ add אביגיל 0545550109 0; add אבנר 0545550110 0 7; add אלון 0545550
 sleep 2
 
 echo "== Install"
-adb install -r -g "$apks/app-debug.apk"
+adb install -r -g "$apks/app-release.apk"
 sh pm revoke $pkg android.permission.CALL_PHONE || true
 sh cmd locale set-app-locales $pkg --locales he-IL
 start() { sh am start -W -n $pkg/flow.MainActivity > /dev/null; sleep "${1:-4}"; }
@@ -139,7 +139,7 @@ sh logcat -d -s AndroidRuntime:E > "$out/crashes.txt"
 if grep -q "$pkg" "$out/crashes.txt"; then cat "$out/crashes.txt"; exit 1; fi
 if [[ -f "$apks/app-debug-androidTest.apk" ]]; then
   echo "== Instrumentation"
-  adb install -r "$apks/app-debug-androidTest.apk"
+  adb install -r "$apks/app-debug.apk"; adb install -r "$apks/app-debug-androidTest.apk"
   sh am instrument -w $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
   grep -q "^OK" "$out/instrumentation.txt"
 fi

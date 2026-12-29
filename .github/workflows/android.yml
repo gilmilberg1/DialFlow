@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - name: apk
-            tasks: assembleDebug assembleDebugAndroidTest
+            tasks: assembleRelease assembleDebug assembleDebugAndroidTest
           - name: tests
             tasks: testDebugUnitTest
           - name: lint
@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p out && cd app/build
           for f in screens test-results/testDebugUnitTest reports/lint-results-debug.txt reports/lint-results-debug.xml \
-            outputs/apk/debug/app-debug.apk outputs/apk/androidTest/debug/app-debug-androidTest.apk; do
+            outputs/apk/release/app-release.apk outputs/apk/debug/app-debug.apk outputs/apk/androidTest/debug/app-debug-androidTest.apk; do
             [ -e "$f" ] && cp -r "$f" ../../out/ || true
           done
       - uses: actions/upload-artifact@v4

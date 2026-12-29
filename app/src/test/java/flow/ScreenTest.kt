@@ -62,7 +62,7 @@ class ScreenTest {
             ui.onNodeWithText(label).assertIsDisplayed()
             if (!empty) ui.waitUntil(10000) {
                 coil.Coil.imageLoader(app).memoryCache?.keys?.any { it.key == "$portrait-0" } == true && names.indices.all { i ->
-                    i == 7 || coil.Coil.imageLoader(app).memoryCache?.keys?.any { it.key == "${mock(i)}-0" } == true
+                    i == 7 || coil.Coil.imageLoader(app).memoryCache?.keys?.any { it.key == "${mock(i)}-0" } == true }
             }
             ui.mainClock.advanceTimeBy(400)
             ui.waitForIdle()
