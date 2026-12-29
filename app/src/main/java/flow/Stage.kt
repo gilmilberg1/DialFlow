@@ -316,7 +316,7 @@ private val hugB = Math.toRadians(58.0).toFloat()
 /** Half the width of the bridge at its narrowest, for circles [ra] and [rb] whose centers are [length] apart. */
 fun neck(length: Float, ra: Float, rb: Float): Float {
     val gap = (length - ra - rb).coerceAtLeast(0f) / (ra + rb) * 2f
-    return (ra * sin(hugA) + rb * sin(hugB)) / 2 * (1f - .335f * gap).coerceIn(.58f, .97f)
+    return (ra * sin(hugA) + rb * sin(hugB)) / 2 * (1f - .31f * gap).coerceIn(.58f, .97f)
 }
 
 /**

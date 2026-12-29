@@ -1,37 +1,24 @@
 # Visual review
-Captures come from scripts/device-check.sh on an API 35 emulator, 1080x2340 at 450 dpi (384x832 dp), release build, synthetic contacts whose faces are cropped from the owner's mockups. Side by side sheets are made with `python3 scripts/compare.py docs/screenshots/device docs/design/comparison`.
+Same moment, same people, same window shape (384 x 683 dp): the owner's concept on the left, the release build on an emulator on the right. Made by `scripts/compare.py docs/screenshots/device/concept <out>`.
 
-| Sheet | Reference panel |
+| Moment | Comparison |
 | --- | --- |
-| [comparison/favorites.jpg](comparison/favorites.jpg) | DialFlow_REFERENCE, middle |
-| [comparison/contacts.jpg](comparison/contacts.jpg) | DialFlow_REFERENCE, left |
+| Ring open | [ring.jpg](comparison/ring.jpg) |
+| Drag, bridge stretched | [bridge.jpg](comparison/bridge.jpg) |
+| Ready to release | [snap.jpg](comparison/snap.jpg) |
 
-The drag is no longer compared with the mockups. It follows [CALM_DRAG.png](CALM_DRAG.png), captures are in docs/screenshots/device/drag. Rows below about the fan, targets, glow and blur describe version 0.2.1.
+## What still differs, on purpose
+- Five items in the bar instead of three. The owner asked for recent calls, settings joined to keep both sides even.
+- The label at the snap stands above the picture, not below it, where the thumb would hide it.
+- The picture gives way by a tenth of the drag, so the bridge is a few dp shorter than drawn.
+- No blur over the page at the snap. The people next to the target fade instead.
+- The one blurred man, the repeated names and the iPhone status bar of the images are not design.
+- Image 4 was called off by the owner.
 
-## Found in captures and fixed
-| Discrepancy | Fix |
-| --- | --- |
-| Waves hidden behind the bar on a phone with a navigation inset | Placed relative to the bar and the inset |
-| Avatar covered the arrow, and in the armed call state the start of the label | Shorter travel, arrow and beam start at the moving picture, label shifted outward, release hint moved under the name |
-| Armed side targets touched the screen edge | 14 dp side margin |
-| Glow had a hard edge | Quadratic falloff |
-| Fan had sharp corners | Explicit rounded corners |
-| Rivals stayed gray when armed | They regain muted color, as in panel 3 |
-| Page too blurred and dark behind the overlay | Blur 14 to 10 dp, scrim 80 to 77 % |
-| Lifted avatar showed initials for a moment | Fixed decode size, so the copy hits the memory cache on its first frame |
-| Page content sat higher than in the reference | Header and first row moved down, rows breathe on tall phones |
-| "No contacts" flashed while a list was being computed | Nothing is shown until the first result |
-| Name, arrow and dots piled up in the downward fan | The name moves above the picture while the finger goes down |
-| Navigation labels collided at 130 % text | Labels follow text size up to 112 % |
-| Landscape showed half a row | More columns, lower header, picture bounded by height |
+## What the owner said and what changed
+- "The circle in the bar is lit too much in green around it": the light is now a faint tone inside the dip.
+- "The drawings are finer, a little less dark and thinner": icons, ring lines, dashes and labels were measured on five times enlarged crops and redrawn. See "Delicacy" in DESIGN_SYSTEM.md.
+- "The white tube is thicker, more curved and has a glowing white highlight": the bridge has a new geometry (`bridge`, `neck`) and edges made of light.
 
-## Remaining differences
-| Difference | Why |
-| --- | --- |
-| No call history item, its place stays empty | Brief: do not show unimplemented navigation. GESTURE_REFERENCE panel 1 shows the same gap |
-| Contacts title has no faint panel of its own, waves are simpler | Low value, not started |
-| Family icon is a two-person glyph, not the tiny illustrated couple | The mockup glyph is not legible at that size |
-| Page is taller than the mockup | Real phones are 19.5:9, the mockup is about 17:9 |
-| Ring and shadows are softer than in the mockup | Brief: slightly soften shadows and metallic effects |
-
-Not verified anywhere: a real Galaxy S25 FE, its frame rate, haptics and display color.
+## Not judged here
+Motion. The emulator renders about 5 frames per second, so smoothness, haptics and thumb comfort need a phone.
