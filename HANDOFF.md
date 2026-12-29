@@ -1,7 +1,7 @@
 # DialFlow handoff
 
 ## Current correction checkpoint
-Branch work. P0 continuity contract 2fb8379, P1 public favorites 7f5e599, baseline renders e46dbba. This checkpoint fixes clipped hints in values and values-iw and captures the regression in docs/screenshots/sync/. No unrelated or outstanding local edits expected after commit. Confirm with git status -sb and git log -1.
+Branch work. P0 continuity contract 2fb8379, P1 public favorites 7f5e599, baseline renders e46dbba. Latest product commit e4392b2 fixes clipped hints in values and values-iw and captures the regression in docs/screenshots/sync/. No unrelated or outstanding local edits expected after commit. Confirm with git status -sb and git log -1.
 
 Book.kt and exported v2 schema preserve v1 local pins, custom order and groups. Directory.kt reads public starred phone rows first and reconciles on resume and provider notifications. People.kt refreshes thumbnails using revision keys and supports local hides. FavoritesTest covers Room upgrade, observer and restart. ScreenTest draws production components on Robolectric API 35 using an isolated test book and a NASA photo. Screen captures initially timed out with captureToImage, then passed using native Android view drawing. Earlier M4 results below are historical.
 
