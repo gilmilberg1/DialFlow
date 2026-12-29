@@ -3,7 +3,7 @@ name: Verify download
 on:
   push:
     branches: [downloads]
-    paths: [DialFlow.apk, .github/workflows/verify.yml]
+    paths: [DialFlow.apk]
 permissions:
   contents: read
 jobs:
@@ -32,7 +32,7 @@ jobs:
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | avdmanager create avd -n check -k "$IMAGE" -d pixel_7
-          nohup emulator -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          nohup emulator -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
           sleep 15; pgrep -f qemu-system > /dev/null || { cat emulator.log; exit 1; }
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done' || { tail -50 emulator.log; exit 1; }
           adb install DialFlow.apk
