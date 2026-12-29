@@ -34,3 +34,8 @@ Portraits read PHOTO_URI, which the provider resolves to the thumbnail when no l
 Deliver a non-debuggable release variant without shrinking. Debuggable Compose skips compiler optimizations and drops frames in exactly the animation this app is about. No R8 yet, so no keep rules to get wrong.
 
 Build and test on GitHub Actions. The development container cannot reach Google's Maven and SDK hosts.
+
+## Calm drag (2026-12-29)
+The owner tried 0.2.1 on a phone, found the gestures exaggerated and chose "direction 1" from a sketch: only the chosen action appears. This supersedes "Design references and the overlay" above for everything visual about the drag. The gesture rules did not change: directions, thresholds, hysteresis, release decides, one action, long press for details.
+
+The pill sits above the picture for every direction, not on the side the finger moves to. At 384 dp a side pill fits only from one column, and below the picture the hand covers it. The picture is limited to the screen, so in an outer column it stops while the finger slides a little further. Other people fade through their own layers instead of a wash over the page, so header and bar stay steady.

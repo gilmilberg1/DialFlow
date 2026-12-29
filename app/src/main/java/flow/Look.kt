@@ -56,24 +56,26 @@ object Gold {
         Offset.Zero, Offset.Infinite
     )
     val ringLive = Color(0xfffff1d2)
+    val ringHeld = Color(0xff8a5a1e)
 }
 
-/** Colors of one directional target: top and bottom fill, rim, and the bright armed rim. */
+/** Fill and rim of the round action buttons in the dialogs. */
 @Immutable
-data class Hue(val top: Color, val low: Color, val rim: Color, val glow: Color)
+data class Hue(val top: Color, val low: Color, val rim: Color)
 
 fun Action.hue() = when (this) {
-    Action.Chat -> Hue(Color(0xff3b9450), Color(0xff0f4a20), Color(0xff6ccf7c), Color(0xff7bf07f))
-    Action.Call -> Hue(Color(0xff5c8a3a), Color(0xff1b3a15), Color(0xff83b856), Color(0xffa9e36f))
-    Action.Sms -> Hue(Color(0xff66548a), Color(0xff2a2147), Color(0xff9a7dc6), Color(0xffbb9bf0))
-    else -> Hue(Color(0xffb27c3c), Color(0xff553619), Color(0xffdca35c), Color(0xffffcd82))
+    Action.Chat -> Hue(Color(0xff3b9450), Color(0xff0f4a20), Color(0xff6ccf7c))
+    Action.Call -> Hue(Color(0xff5c8a3a), Color(0xff1b3a15), Color(0xff83b856))
+    Action.Sms -> Hue(Color(0xff66548a), Color(0xff2a2147), Color(0xff9a7dc6))
+    else -> Hue(Color(0xffb27c3c), Color(0xff553619), Color(0xffdca35c))
 }
 
-object Dim {
-    val scrim = Color(0xff2c2823)
-    const val scrimAlpha = .77f
-    val receded = Color(0xff57534e)
-    val blur = 10.dp
+/** Flat pill colors of the drag. White text on each keeps a 4.5:1 contrast. */
+fun Action.solid() = when (this) {
+    Action.Chat -> Color(0xff24803f)
+    Action.Call -> Color(0xff44702a)
+    Action.Sms -> Color(0xff5b4a86)
+    else -> Color(0xff8a5a1e)
 }
 
 private val family = FontFamily(

@@ -5,9 +5,8 @@ Captures come from scripts/device-check.sh on an API 35 emulator, 1080x2340 at 4
 | --- | --- |
 | [comparison/favorites.jpg](comparison/favorites.jpg) | DialFlow_REFERENCE, middle |
 | [comparison/contacts.jpg](comparison/contacts.jpg) | DialFlow_REFERENCE, left |
-| [comparison/lifted.jpg](comparison/lifted.jpg) | DialFlow_REFERENCE, right |
-| [comparison/dragging.jpg](comparison/dragging.jpg) | GESTURE_REFERENCE, panel 2 |
-| [comparison/armed.jpg](comparison/armed.jpg) | GESTURE_REFERENCE, panel 3 |
+
+The drag is no longer compared with the mockups. It follows [CALM_DRAG.png](CALM_DRAG.png), captures are in docs/screenshots/device/drag. Rows below about the fan, targets, glow and blur describe version 0.2.1.
 
 ## Found in captures and fixed
 | Discrepancy | Fix |
@@ -30,8 +29,6 @@ Captures come from scripts/device-check.sh on an API 35 emulator, 1080x2340 at 4
 | Difference | Why |
 | --- | --- |
 | No call history item, its place stays empty | Brief: do not show unimplemented navigation. GESTURE_REFERENCE panel 1 shows the same gap |
-| The overlay is centered on the touched avatar, not on the middle of the screen | Brief: near the avatar, moved only to fit |
-| A line under the name says what a release does | Brief asks for an explicit label. The mockup has none |
 | Contacts title has no faint panel of its own, waves are simpler | Low value, not started |
 | Family icon is a two-person glyph, not the tiny illustrated couple | The mockup glyph is not legible at that size |
 | Page is taller than the mockup | Real phones are 19.5:9, the mockup is about 17:9 |

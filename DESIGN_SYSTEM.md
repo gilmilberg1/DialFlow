@@ -1,14 +1,14 @@
 # Visual contract
-The owner's originals are mandatory: [DialFlow_REFERENCE.png](docs/design/DialFlow_REFERENCE.png) for identity and [GESTURE_REFERENCE.png](docs/design/GESTURE_REFERENCE.png) for interaction stages. Phone frames, status bar glyphs and captions in them are not app UI. Comparisons and open differences live in [docs/design/VISUAL_REVIEW.md](docs/design/VISUAL_REVIEW.md).
+[DialFlow_REFERENCE.png](docs/design/DialFlow_REFERENCE.png) and panel 1 of [GESTURE_REFERENCE.png](docs/design/GESTURE_REFERENCE.png) are the owner's originals for the screens. Their drag stages are retired, see below. Phone frames, status bar glyphs and captions in them are not app UI. Comparisons and open differences live in [docs/design/VISUAL_REVIEW.md](docs/design/VISUAL_REVIEW.md).
 
 ## Where things are
 | File | Owns |
 | --- | --- |
-| Look.kt | Palettes (`Cream`, `Night`), `Gold`, action hues, dim layer, typography, `FlowTheme` |
+| Look.kt | Palettes (`Cream`, `Night`), `Gold`, action colors, typography, `FlowTheme` |
 | Glyphs.kt | Line icons on a 24 unit grid |
 | Chrome.kt | Backdrop waves, logo, header, pills, bottom bar |
 | People.kt | `Avatar`, `Portrait` (gold ring), grid, contact rows, letter rail, dialogs |
-| Stage.kt | Drag overlay geometry, drawing and springs |
+| Stage.kt | Picture under the finger, action pill, fading of the others |
 
 Screens take colors from `LocalLook`, never from literals. There is no dynamic color.
 
@@ -24,26 +24,24 @@ Reference phones are about 502 px (favorites), 470 px (idle targets) and 466 px 
 | Bottom bar | 126 px, raised 30 px in the middle | 72 dp plus 21 dp hump |
 | Keypad button | 88 px | 64 dp |
 | Contact row / avatar / call button | 92 / 73 / 56 px | 70 / 56 / 43 dp |
-| Lifted avatar | 162 px of 470 | 124 dp |
-| Resting target | 107 px | 82 dp |
-| Target distance side / up / down | 163 / 177 / 205 px | 125 / 136 / 157 dp |
-| Fan reach and half angle | 264 px, 32 degrees | up to 212 dp, 32 degrees |
-| Armed circle | 190 px | up to 146 dp |
 
 ## Color samples
-Canvas `#F9F2EA` to `#F4EAE0`, card `#FBF5EE`, selected row `#F3E7D9`, call button `#F1E7DD`, gold `#DBA95D` / `#B88541` / `#9E6E31`, dimmed page `#55504A` (a `#2C2823` scrim at 80 % over the canvas). Active navigation text is `#80521A` instead of the sampled `#9C692B` so it keeps a 4.5:1 contrast. White on the gold pill follows the reference at about 3.2:1.
+Canvas `#F9F2EA` to `#F4EAE0`, card `#FBF5EE`, selected row `#F3E7D9`, call button `#F1E7DD`, gold `#DBA95D` / `#B88541` / `#9E6E31`. Active navigation text is `#80521A` instead of the sampled `#9C692B` so it keeps a 4.5:1 contrast. White on the gold pill follows the reference at about 3.2:1.
 
 Green appears only as action feedback (WhatsApp, call), purple only for SMS, gold for everything else. The dark palette is a warm charcoal derived from the same hues. The reference shows no dark mode.
 
 Type is Noto Sans Hebrew (SIL OFL, license packaged in assets/licenses). Of five open families compared against the names in the reference it was the closest. Other scripts fall back to the system font.
 
 ## Drag interaction
-1. **Touch.** Ring brightens, halo appears, avatar grows 5 %.
-2. **Lift.** Past touch slop the avatar leaves its slot, the slot stays reserved, the page blurs (Android 12+) and dims, four targets appear. The overlay is centered on the avatar and moved only as far as needed to keep every target on screen. Finger coordinates are never warped.
-3. **Drag.** The avatar follows with bounded travel (20 dp vertical and 14 dp horizontal asymptote). The leading target turns into a fan, its reach, label and arrow grow with displacement from slop to 56 dp. The others turn gray.
-4. **Armed.** At 56 dp the fan becomes a glowing circle tied to the avatar by a beam, one haptic pulse fires, and a line under the name says what a release does. Retreating past 50 dp disarms.
-5. **Release.** Armed dispatches exactly once. Anything else springs back.
+Chosen by the owner on 2026-12-29 after trying version 0.2.1. It replaces the stages in GESTURE_REFERENCE.png and the right panel of DialFlow_REFERENCE.png. The sketch is [docs/design/CALM_DRAG.png](docs/design/CALM_DRAG.png), middle panel.
 
-Springs smooth what the finger asks for, they never advance progress by themselves. With system animations off, the same states appear without motion.
+1. **Touch.** The picture shrinks 3 %. A long press darkens its ring.
+2. **Drag.** The picture keeps its size and stays under the finger, from its own place. It stops at the screen edge so that it is always whole. Its slot stays empty and its name stays put.
+3. **One pill.** Only the action in the finger's direction is named, icon and text, above the picture where the hand does not cover it. It leans 28 dp towards a sideways movement, stays on screen, and drops below the picture only when there is no room above. It is pale with colored text on the way.
+4. **Ready.** At 56 dp the pill turns solid and one haptic pulse fires. Retreating past 50 dp undoes it.
+5. **Everyone else** fades by up to 45 % with the same distance, eased, so the first few dp change almost nothing. Header, groups and bottom bar do not change.
+6. **Release.** Ready dispatches exactly once. Anything else returns the picture to its place.
+
+No scrim, blur, glow, extra targets or release captions. Everything the finger controls follows displacement. Time only smooths the 90 ms catch-up after touch slop, the color of the pill and the way home.
 
 Never draw a cross in any illustration. The header plus is the owner's own reference glyph.

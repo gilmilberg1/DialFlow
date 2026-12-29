@@ -11,10 +11,6 @@ root = pathlib.Path(__file__).resolve().parent.parent / "docs/design"
 PANELS = {
     "favorites": ("DialFlow_REFERENCE.png", (518, 24, 1020, 993), "01-favorites"),
     "contacts": ("DialFlow_REFERENCE.png", (30, 38, 491, 978), "11-contacts"),
-    "lifted": ("DialFlow_REFERENCE.png", (1045, 40, 1505, 975), "02-up-16"),
-    "touch": ("GESTURE_REFERENCE.png", (27, 30, 491, 895), "01-favorites"),
-    "dragging": ("GESTURE_REFERENCE.png", (535, 30, 1003, 895), "02-up-48"),
-    "armed": ("GESTURE_REFERENCE.png", (1047, 30, 1511, 895), "02-up-62"),
 }
 WIDTH = 540
 

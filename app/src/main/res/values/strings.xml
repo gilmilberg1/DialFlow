@@ -65,8 +65,6 @@
   <string name="earlier">Move earlier</string>
   <string name="later">Move later</string>
   <string name="arrange">Arrange favorites</string>
-  <string name="release">Release to open</string>
-  <string name="release_call">Release to call</string>
   <string name="close_search">Close search</string>
   <string name="display">Display</string>
   <string name="gestures">Gestures</string>

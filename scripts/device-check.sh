@@ -103,18 +103,21 @@ fi
 if [[ $part != screens ]]; then
 step "Drag"
 read -r x y <<< "$(find נועה)"
-drag 02-up "$x" "$y" 0 -1 16 34 48 62
+drag 02-up "$x" "$y" 0 -1 16 34 48 62 90
 sh input motionevent MOVE "$x" $((y - 30 * dp / 1000)); sleep 0.7; shot 03-retreat-30
 cancel_at "$x" "$y"; shot 03-cancelled
 drag 04-right "$x" "$y" 1 0 34 62; cancel_at "$x" "$y"
 drag 05-left "$x" "$y" -1 0 34 62; cancel_at "$x" "$y"
 drag 06-down "$x" "$y" 0 1 34 62; cancel_at "$x" "$y"
-# Pictures in the outer columns and the top row, where the overlay has to move to fit.
+# Outer columns and top row, where the picture and the pill meet the screen edge.
 read -r x2 y2 <<< "$(find אבא)"
 drag 07-right-column-up "$x2" "$y2" 0 -1 62; cancel_at "$x2" "$y2"
 drag 07-right-column-right "$x2" "$y2" 1 0 62; cancel_at "$x2" "$y2"
-read -r x2 y2 <<< "$(find עומר)"
+drag 07-right-column-left "$x2" "$y2" -1 0 62; cancel_at "$x2" "$y2"
+read -r x2 y2 <<< "$(find איתי)"
+drag 07-left-column-up "$x2" "$y2" 0 -1 62; cancel_at "$x2" "$y2"
 drag 07-left-column-left "$x2" "$y2" -1 0 62; cancel_at "$x2" "$y2"
+drag 07-left-column-right "$x2" "$y2" 1 0 62; cancel_at "$x2" "$y2"
 sh dumpsys activity activities | grep -m1 -i resumedactivity | tee "$out/after-cancelled-drags.txt"
 grep -q "$pkg" "$out/after-cancelled-drags.txt" || { echo "A cancelled drag left the app" >&2; exit 1; }
 sh cmd uimode night yes; sleep 2

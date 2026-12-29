@@ -31,8 +31,8 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
     var pressed by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf(false) }
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val glow by animateFloatAsState(if (held) 1f else if (pressed) .7f else 0f, spring(stiffness = 900f), label = "press")
-    val lifted = stage.session?.person?.key == person.key
+    val press by animateFloatAsState(if (pressed) 1f else 0f, spring(stiffness = 900f), label = "press")
+    val hold by animateFloatAsState(if (held) 1f else 0f, spring(stiffness = 900f), label = "hold")
     val actions = Action.entries.filter { it != Action.None }.map { a ->
         CustomAccessibilityAction(stringResource(a.label)) { current(a); true }
     }
@@ -55,7 +55,7 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
             fun preview(displacement: Offset) {
                 val frame = reducer.reveal?.takeUnless { options.mapping[it.direction] == Action.None }
                 held = frame?.direction == Motion.Hold
-                if (opened) stage.drag(displacement, frame, DRAG_LIMIT_DP * density)
+                if (opened) stage.drag(displacement, frame)
                 val now = frame?.takeIf { it.armed }?.direction
                 // One pulse per crossing into an armed state, driven by the reducer and never by an animation.
                 if (now != null && now != armed && options.vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -107,19 +107,16 @@ fun Tile(person: Person, options: Options, modifier: Modifier, perform: (Action)
             }
         }
     }, contentAlignment = Alignment.Center) {
-        // The slot keeps its size while the overlay carries the picture.
-        Portrait(person, Modifier.fillMaxWidth().graphicsLayer {
-            alpha = if (lifted) 0f else 1f
-            scaleX = 1f + .05f * glow
+        // The slot keeps its size while the picture is under the finger.
+        Portrait(person, Modifier.fillMaxWidth().yields(stage, person.key, slot = true).graphicsLayer {
+            scaleX = 1f - .03f * press
             scaleY = scaleX
-        }, live = glow, halo = true)
+        }, live = hold)
     }
-    Text(person.name, Modifier.padding(top = 7.dp), fontSize = listOf(15, 18, 21)[options.font].sp,
+    Text(person.name, Modifier.padding(top = 7.dp).yields(stage, person.key, slot = false), fontSize = listOf(15, 18, 21)[options.font].sp,
         lineHeight = listOf(20, 24, 28)[options.font].sp, fontWeight = FontWeight.SemiBold,
         maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
-
-private const val DRAG_LIMIT_DP = 20f
 
 // Sibling tiles may receive disjoint pointer streams. Cancel the entire sequence at their common ancestor.
 fun Modifier.singleTouch() = pointerInput(Unit) {

@@ -108,6 +108,8 @@ class ScreenTest {
                     frame()
                     if (d in listOf(22,38,56)) {
                         ui.onNodeWithText(app.getString(R.string.chat)).assertIsDisplayed()
+                        // Only the action the finger is heading for is named.
+                        for (other in listOf(R.string.call, R.string.sms, R.string.menu)) ui.onNodeWithText(app.getString(other)).assertDoesNotExist()
                         snapshot("up-$d")
                     }
                     check(sent.isEmpty())

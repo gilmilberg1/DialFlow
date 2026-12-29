@@ -5,7 +5,7 @@ Read HANDOFF.md first, then only what the task needs: DESIGN_SYSTEM.md for anyth
 - Resume, do not restart. Preserve user changes and unrelated work. Commit small checkpoints and update HANDOFF.md with each.
 - Never publish to a store or merge to main without the owner's approval.
 - The Android favorites import in Directory.kt and Book.kt works. Preserve it. Never write to the contacts provider from the app.
-- [DialFlow_REFERENCE.png](docs/design/DialFlow_REFERENCE.png) and [GESTURE_REFERENCE.png](docs/design/GESTURE_REFERENCE.png) are mandatory. Open the images, do not trust their names. Compare real captures with them and record the result in docs/design/VISUAL_REVIEW.md. A passing test is not visual approval.
+- [DialFlow_REFERENCE.png](docs/design/DialFlow_REFERENCE.png) and [GESTURE_REFERENCE.png](docs/design/GESTURE_REFERENCE.png) define the look. **The drag in both images is retired.** The owner tried it, found it exaggerated and chose the calm drag instead (DECISIONS.md, "Calm drag"). Do not restore the dark overlay, blur, fan, extra targets, glow or arrows. For everything else open the images, do not trust their names. Compare real captures with them and record the result in docs/design/VISUAL_REVIEW.md. A passing test is not visual approval.
 - Take every color from Look.kt. No dynamic color, no stock green, no rectangular contact tiles. Never draw a cross in any artwork.
 - Only GestureReducer decides what a release does. Nothing may dispatch from drawing, animation or preview code.
 - Tests use synthetic contacts and never place a call or send a message. scripts/device-check.sh refuses physical devices.

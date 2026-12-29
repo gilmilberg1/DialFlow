@@ -86,15 +86,15 @@ fun Avatar(p: Person, modifier: Modifier = Modifier) {
     }
 }
 
-/** Avatar in its champagne ring. [live] from 0 to 1 turns the ring into the bright touch state. */
+/** Avatar in its champagne ring. [live] from 0 to 1 marks a long press, or with [halo] the picture being arranged. */
 @Composable
 fun Portrait(p: Person, modifier: Modifier = Modifier, ring: Dp = 2.6.dp, live: Float = 0f, halo: Boolean = false) {
     val look = LocalLook.current
     Box(modifier.aspectRatio(1f).drawBehind {
-        if (halo && live > 0f) drawCircle(Brush.radialGradient(*falloff(Color(0xfff3c877), .85f * live, .76f),
+        if (halo && live > 0f) drawCircle(Brush.radialGradient(.76f to Color(0xfff3c877).copy(alpha = .7f * live), 1f to Color.Transparent,
             radius = size.width * .65f), size.width * .65f)
     }.soft(7.dp, CircleShape, look).background(Gold.ring, CircleShape)
-        .background(Gold.ringLive.copy(alpha = live.coerceIn(0f, 1f)), CircleShape)
+        .background((if (halo) Gold.ringLive else Gold.ringHeld).copy(alpha = live.coerceIn(0f, 1f)), CircleShape)
         .padding(ring + 1.2.dp * live)) { Avatar(p, Modifier.fillMaxSize()) }
 }
 

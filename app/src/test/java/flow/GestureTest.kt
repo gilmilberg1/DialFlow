@@ -1,5 +1,6 @@
 package flow
 
+import androidx.compose.ui.geometry.*
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -100,6 +101,18 @@ class GestureTest {
         val g = GestureReducer(8f,false).apply { start(); move(60f,0f,40); move(0f,-70f,80) }
         assertNull(g.reveal)
         assertNull(g.release(100))
+    }
+    @Test fun pictureAndPillStayOnScreen() {
+        val area = Rect(8f, 40f, 376f, 800f)
+        // Free in the middle, stopped at the edges, never pulled towards the center.
+        assertEquals(Offset(192f, 344f), keepInside(Offset(192f, 344f), 48f, area))
+        assertEquals(Offset(328f, 230f), keepInside(Offset(367f, 230f), 48f, area))
+        assertEquals(Offset(56f, 230f), keepInside(Offset(17f, 230f), 48f, area))
+        val pill = Size(110f, 38f)
+        assertEquals(Offset(137f, 248f), pillCorner(Offset(192f, 344f), 48f, pill, 0f, 10f, area))
+        assertEquals(266f, pillCorner(Offset(328f, 230f), 48f, pill, 28f, 10f, area).x, 0f)
+        assertEquals(8f, pillCorner(Offset(56f, 230f), 48f, pill, -28f, 10f, area).x, 0f)
+        assertEquals(148f, pillCorner(Offset(192f, 90f), 48f, pill, 0f, 10f, area).y, 0f)
     }
     @Test fun letterRail() {
         val letters = railLetters(true)

@@ -61,10 +61,10 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Uni
             }
         } }
         val stage = rememberStage()
-        SystemIcons(dark, stage)
+        SystemIcons(light = dark)
         CompositionLocalProvider(LocalStage provides stage, LocalGo provides go) {
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().recede(stage)) {
+                Box(Modifier.fillMaxSize()) {
                     Backdrop()
                     val density = LocalDensity.current
                     val typing = WindowInsets.ime.getBottom(density) > 0
@@ -84,8 +84,7 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Uni
 }
 
 @Composable
-private fun SystemIcons(dark: Boolean, stage: Stage) {
-    val light = dark || stage.covering
+private fun SystemIcons(light: Boolean) {
     val view = LocalView.current
     val window = (LocalActivity.current ?: return).window
     SideEffect {

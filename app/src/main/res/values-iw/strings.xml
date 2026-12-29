@@ -65,8 +65,6 @@
   <string name="earlier">העברה אחורה</string>
   <string name="later">העברה קדימה</string>
   <string name="arrange">סידור המועדפים</string>
-  <string name="release">לשחרר לפתיחה</string>
-  <string name="release_call">לשחרר לחיוג</string>
   <string name="close_search">סגירת החיפוש</string>
   <string name="display">תצוגה</string>
   <string name="gestures">מחוות</string>
