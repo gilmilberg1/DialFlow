@@ -1,0 +1,7 @@
+<resources>
+  <string name="favorites">מועדפים</string>
+  <string name="contacts">אנשי קשר</string>
+  <string name="keypad">חייגן</string>
+  <string name="settings">הגדרות</string>
+  <string name="back">חזרה</string>
+</resources>
