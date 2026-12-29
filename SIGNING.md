@@ -9,10 +9,10 @@ There are two signing identities. They cannot update each other.
 **Why a second identity exists.** On 2026-12-29 development moved to an environment that does not have the Codex key. Nothing in Git can recreate it. A phone that has a Codex build refuses the new one until the old app is removed once, which erases DialFlow's own order, groups and number choices. Android contacts and their stars are not touched. If the Codex key ever turns up and an in-place update of such a phone matters, use the historical procedure below.
 
 ## Deliver a build
-1. Push a clean commit and wait for the Android checks workflow. It builds `app-release.apk`, not debuggable, signed with a throwaway CI key, and drives exactly that file on an emulator.
-2. Download the `apk` artifact of that run. Increase versionCode for every delivery.
-3. `python3 scripts/sign-apk.py <signing folder> app-release.apk DialFlow.apk` replaces the CI signature. Only the signing block changes.
-4. Commit DialFlow.apk and its checksums to the `downloads` branch. The workflow there verifies the certificate with the official apksigner and installs the file on an emulator.
+1. Increase versionCode. Push a commit with `[captures]` in its message and review the Android checks workflow, which builds the release variant and drives exactly that file on an emulator.
+2. Push a commit with `[deliver]` in its message. The workflow puts the build, still signed with a throwaway CI key, in `incoming/` on the `downloads` branch.
+3. In a checkout of `downloads`, run `python3 <main checkout>/scripts/sign-apk.py <signing folder> incoming/app-release.apk DialFlow.apk`. Only the signing block changes. Write the source commit and both checksums to BUILD.txt, delete `incoming/`, commit and push.
+4. The workflow on `downloads` verifies the certificate with the official apksigner, installs the file on an emulator and starts it. Hand out the link only after it passed.
 
 The permanent link is https://github.com/gilmilberg1/dialflow/raw/downloads/DialFlow.apk
 
