@@ -44,6 +44,20 @@ class NumberTest {
         assertNull(main.line(Action.Call, ASK))
         assertEquals("052-555-0102", main.line(Action.Call, "052-555-0102")?.raw)
     }
+    @Test fun countriesAreFoundByNameAndCode() {
+        val he = java.util.Locale.forLanguageTag("he")
+        val all = countries("DE", he)
+        assertEquals(listOf("DE", "IL", "US", "GB", "CA", "FR"), all.take(6).map { it.region })
+        assertTrue(all.size > 200)
+        assertEquals(all.size, all.map { it.region }.toSet().size)
+        fun find(text: String) = all.filter { it.matches(text, he) }.map { it.region }
+        assertTrue("IL" in find("+972"))
+        assertTrue("IL" in find("israel"))
+        assertEquals(listOf("GB"), find("gb"))
+        assertTrue(find("33").contains("FR") && "IL" !in find("33"))
+        assertEquals(972, all.first { it.region == "IL" }.code)
+        assertEquals("\uD83C\uDDEE\uD83C\uDDF1", flag("il"))
+    }
     @Test fun normalization() {
         assertNull(international("054-1234567","IL"))
         assertEquals("+972545556789", international("054-5556789","IL"))

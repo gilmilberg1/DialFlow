@@ -119,7 +119,14 @@ abstract class Library {
     @Query("SELECT * FROM Star WHERE `key`=:key") abstract suspend fun find(key: String): Star?
     @Query("SELECT COALESCE(MAX(position),-1)+1 FROM Star") abstract suspend fun next(): Int
     @Insert(onConflict = OnConflictStrategy.IGNORE) abstract suspend fun insert(row: Star)
-    @Upsert abstract suspend fun save(group: Circle)
+    @Upsert abstract suspend fun save(group: Circle): Long
+    /** Name and members of one group together. Returns nothing half done. */
+    @Transaction open suspend fun save(group: Circle, keys: Collection<String>) {
+        val row = save(group)
+        val id = if (group.id == 0L) row else group.id
+        clearGroup(id)
+        keys.forEach { join(Member(it, id)) }
+    }
     @Upsert abstract suspend fun join(member: Member)
     @Delete abstract suspend fun leave(member: Member)
     @Query("DELETE FROM Member WHERE groupId=:id") abstract suspend fun clearGroup(id: Long)

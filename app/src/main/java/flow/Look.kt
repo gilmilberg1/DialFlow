@@ -24,7 +24,9 @@ data class Look(
     val bar: Color, val behind: Color, val edge: Color, val node: Color,
     /** Orbital ring: the warm disc, the white lines and the dashed place the picture left. */
     val disc: Color, val orbit: Color, val dash: Color,
-    val shadow: Color, val missed: Color
+    val shadow: Color, val missed: Color,
+    /** Controls, from docs/design/settings: a green that acts, its text on a card, the chosen mint, an empty track, and a warning. */
+    val leaf: Color, val leafInk: Color, val chosen: Color, val track: Color, val danger: Color
 )
 
 val Day = Look(
@@ -34,7 +36,8 @@ val Day = Look(
     accent = Color(0xff1f7a4d), star = Color(0xff36a26b), mint = Color(0xffa9dfcb), pressed = Color(0xffe6ece6),
     bar = Color(0xfff9f9f8), behind = Color(0xffeeeeea), edge = Color.White, node = Color(0xfff4f1ee),
     disc = Color(0xffefe2cd), orbit = Color.White, dash = Color(0xffc6c7c3),
-    shadow = Color(0xff4a4a40), missed = Color(0xffb93a32)
+    shadow = Color(0xff4a4a40), missed = Color(0xffb93a32),
+    leaf = Color(0xff219f50), leafInk = Color(0xff198541), chosen = Color(0xffb4f1d1), track = Color(0xffd9dbde), danger = Color(0xffdb2728)
 )
 
 val Night = Look(
@@ -44,7 +47,8 @@ val Night = Look(
     accent = Color(0xff74d9a3), star = Color(0xff74d9a3), mint = Color(0xff2f7d60), pressed = Color(0xff28302d),
     bar = Color(0xff1d2221), behind = Color(0xff181c1b), edge = Color(0xff3b4442), node = Color(0xff2a302e),
     disc = Color(0xff2b2b25), orbit = Color(0xffaab5b0), dash = Color(0xff4c5552),
-    shadow = Color.Black, missed = Color(0xffff8d84)
+    shadow = Color.Black, missed = Color(0xffff8d84),
+    leaf = Color(0xff35a663), leafInk = Color(0xff74d9a3), chosen = Color(0xff20503a), track = Color(0xff3c4643), danger = Color(0xffd94840)
 )
 
 val LocalLook = staticCompositionLocalOf { Day }
@@ -65,6 +69,14 @@ private val nightTones = mapOf(
     Action.Sms to Tone(Color(0xff35243f), Color(0xffd6b1ec), Color(0xffb07fd0), Color(0xff784399), Color(0xff80509d), Color(0xff30213a), Color(0xfff0dffa)),
     Action.Menu to Tone(Color(0xff2b302f), Color(0xffc9d1cd), Color(0xff8b9599), Color(0xff586166), Color(0xff626c70), Color(0xff2a2f2e), Color(0xffe8edea))
 )
+
+/** Direction marks of the gesture dial in docs/design/settings. */
+fun Look.mark(action: Action) = if (dark) tone(action).low else when (action) {
+    Action.Chat -> Color(0xff55c281)
+    Action.Call -> Color(0xff5295f0)
+    Action.Sms -> Color(0xffad77f3)
+    else -> Color(0xffaab1c1)
+}
 
 fun Look.tone(action: Action) = (if (dark) nightTones else dayTones).run { get(action) ?: getValue(Action.Menu) }
 

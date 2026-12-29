@@ -120,6 +120,51 @@ object Glyphs {
             curveTo(9.9f, 16.7f, 6.5f, 13.2f, 6f, 9.4f); curveTo(5.8f, 7.7f, 6.6f, 6.2f, 7.7f, 6.1f); close()
         }
     } }
+    val help by lazy { glyph("help") {
+        line(1.4f) { disc(12f, 12f, 9.6f); moveTo(9.3f, 9.5f); curveTo(9.3f, 7.8f, 10.5f, 6.9f, 12f, 6.9f)
+            curveTo(13.6f, 6.9f, 14.8f, 7.9f, 14.8f, 9.4f); curveTo(14.8f, 11.3f, 12f, 11.5f, 12f, 13.7f) }
+        solid { disc(12f, 16.8f, 1f) }
+    } }
+    val again by lazy { glyph("again") { line(1.45f) {
+        moveTo(10.2f, 5.2f); arcTo(8f, 8f, 0f, true, true, 4.1f, 11.6f)
+        moveTo(12.9f, 1.9f); lineTo(9.6f, 5.2f); lineTo(13.1f, 8.2f)
+    } } }
+    /** Points in the reading direction of a left to right page. */
+    val onward by lazy { glyph("onward") { line(1.6f) { moveTo(9f, 5f); lineTo(16f, 12f); lineTo(9f, 19f) } } }
+    val below by lazy { glyph("below") { line(1.6f) { moveTo(5f, 8.8f); lineTo(12f, 15.8f); lineTo(19f, 8.8f) } } }
+    val arrow by lazy { glyph("arrow") { line(1.8f) { moveTo(12f, 19.4f); lineTo(12f, 4.8f); moveTo(5.9f, 10.9f); lineTo(12f, 4.8f); lineTo(18.1f, 10.9f) } } }
+    val check by lazy { glyph("check") { line(1.7f) { moveTo(4.5f, 12.8f); lineTo(9.8f, 18f); lineTo(19.8f, 6.8f) } } }
+    val dash by lazy { glyph("dash") { line(1.5f) { moveTo(4.5f, 12f); lineTo(19.5f, 12f) } } }
+    val sun by lazy { glyph("sun") {
+        solid { disc(12f, 12f, 4.4f) }
+        line(1.6f) { for (i in 0 until 8) {
+            val a = Math.toRadians(i * 45.0); val x = kotlin.math.cos(a).toFloat(); val y = kotlin.math.sin(a).toFloat()
+            moveTo(12f + 7.5f * x, 12f + 7.5f * y); lineTo(12f + 9.7f * x, 12f + 9.7f * y)
+        } }
+    } }
+    val moon by lazy { glyph("moon") { line(1.5f) {
+        moveTo(20.3f, 14.6f); curveTo(16f, 16.4f, 9.4f, 13.2f, 10f, 3.6f); arcTo(9f, 9f, 0f, true, false, 20.3f, 14.6f); close()
+    } } }
+    /** Follows the phone: half light, half dark. */
+    val half by lazy { glyph("half") {
+        line(1.5f) { disc(12f, 12f, 8.6f) }
+        solid { moveTo(12f, 3.4f); arcTo(8.6f, 8.6f, 0f, false, true, 12f, 20.6f); close() }
+    } }
+    val pencil by lazy { glyph("pencil") { line(1.4f) {
+        moveTo(3.8f, 20.2f); lineTo(5f, 15.6f); lineTo(16.3f, 4.3f); quadTo(18f, 2.8f, 19.7f, 4.3f); quadTo(21.2f, 6f, 19.7f, 7.7f)
+        lineTo(8.4f, 19f); close(); moveTo(14.4f, 6.2f); lineTo(17.8f, 9.6f)
+    } } }
+    val bin by lazy { glyph("bin") { line(1.4f) {
+        moveTo(3.8f, 6.2f); lineTo(20.2f, 6.2f); moveTo(8.8f, 6f); lineTo(9.2f, 3.4f); lineTo(14.8f, 3.4f); lineTo(15.2f, 6f)
+        moveTo(5.7f, 6.2f); lineTo(6.6f, 19.2f); quadTo(6.8f, 21f, 8.6f, 21f); lineTo(15.4f, 21f); quadTo(17.2f, 21f, 17.4f, 19.2f); lineTo(18.3f, 6.2f)
+        moveTo(10f, 10f); lineTo(10.2f, 17.2f); moveTo(14f, 10f); lineTo(13.8f, 17.2f)
+    } } }
+    val badge by lazy { glyph("badge") { line(1.4f) {
+        moveTo(4.4f, 4.6f); lineTo(19.6f, 4.6f); quadTo(21.6f, 4.6f, 21.6f, 6.6f); lineTo(21.6f, 17.4f); quadTo(21.6f, 19.4f, 19.6f, 19.4f)
+        lineTo(4.4f, 19.4f); quadTo(2.4f, 19.4f, 2.4f, 17.4f); lineTo(2.4f, 6.6f); quadTo(2.4f, 4.6f, 4.4f, 4.6f); close()
+        disc(8.2f, 10f, 1.9f); moveTo(4.9f, 15.8f); curveTo(5.4f, 13.4f, 11f, 13.4f, 11.5f, 15.8f)
+        moveTo(14.4f, 9.4f); lineTo(18.6f, 9.4f); moveTo(14.4f, 13.4f); lineTo(18.6f, 13.4f)
+    } } }
     val person by lazy { glyph("person") { line {
         disc(12f, 7.8f, 4.4f); moveTo(4f, 21f); curveTo(4f, 16.6f, 7.2f, 14.6f, 12f, 14.6f); curveTo(16.8f, 14.6f, 20f, 16.6f, 20f, 21f); close()
     } } }

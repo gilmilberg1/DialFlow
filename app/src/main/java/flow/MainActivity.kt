@@ -1,6 +1,6 @@
 package flow
 
-import android.os.Bundle
+import android.os.*
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.*
@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
             val options by remember { this@MainActivity.options }.collectAsStateWithLifecycle(null)
             options?.let { prefs -> Shell(dark = when (prefs.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) { page ->
                 val go = LocalGo.current
-                if (page == Page.Settings) PreferencesPanel(prefs, model.db) { model.arranging.value = true; go(Page.Favorites) }
+                if (page == Page.Settings) PreferencesPanel(prefs, model) { model.arranging.value = true; go(Page.Favorites) }
                 else ActionHost(model, prefs) { send -> if (page == Page.Calls) Recents(model, send) else People(model, page, prefs, send) }
             } }
         }
@@ -54,6 +54,9 @@ val tabs = Page.entries.toList()
 
 /** Lets a page move to another tab without knowing the navigation host. */
 val LocalGo = staticCompositionLocalOf<(Page) -> Unit> { {} }
+
+/** How many sheets lie over the page. The page behind them loses its focus softly. */
+val LocalVeil = staticCompositionLocalOf<MutableIntState> { mutableIntStateOf(0) }
 
 private val glide = CubicBezierEasing(.2f, 0f, 0f, 1f)
 
@@ -75,9 +78,14 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Uni
         val density = LocalDensity.current
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val behind = rememberGraphicsLayer()
+        val veil = remember { mutableIntStateOf(0) }
+        val far by animateFloatAsState(if (veil.intValue > 0) 1f else 0f, tween(260), label = "far")
         SystemIcons(light = dark)
-        CompositionLocalProvider(LocalStage provides stage, LocalGo provides go) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalStage provides stage, LocalGo provides go, LocalVeil provides veil) {
+            BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
+                val blur = 12.dp.toPx() * far
+                renderEffect = if (Build.VERSION.SDK_INT >= 31 && blur > .5f) BlurEffect(blur, blur, TileMode.Clamp) else null
+            }) {
                 val arc = rememberArc(maxWidth)
                 val typing = WindowInsets.ime.getBottom(density) > 0
                 val keyboard = if (typing) WindowInsets.ime.asPaddingValues().calculateBottomPadding() else 0.dp

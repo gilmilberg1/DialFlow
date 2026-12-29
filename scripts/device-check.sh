@@ -166,6 +166,15 @@ tap "אנשי קשר" 3; shot 30-bar-contacts
 tap "שיחות" 3; shot 30-bar-calls
 tap "חייגן" 3; shot 30-bar-keypad
 tap "הגדרות" 3; shot 30-bar-settings
+sh input swipe 540 1700 540 700 900; sleep 2; shot 31-settings-gestures
+sh input swipe 540 1700 540 200 500; sleep 2; shot 32-settings-end
+tap "עריכת הקבוצה משפחה" 3; shot 33-group; sh input keyevent BACK; sleep 2
+tap "קוד מדינה" 4; shot 33-country; sh input keyevent BACK; sleep 2
+tap "איפוס העדפות" 3; shot 33-reset; tap "ביטול" 2
+sh input swipe 540 700 540 1500 900; sleep 2
+tap "החלקה למעלה: וואטסאפ" 3; shot 33-action; sh input keyevent BACK; sleep 2
+sh cmd uimode night yes; sleep 3; shot 34-settings-dark; sh cmd uimode night no; sleep 3
+tap "מועדפים" 2
 # Compose follows the system's animation scale, so a slow one shows the way itself.
 sh settings put global animator_duration_scale 10; sleep 1
 tap "חייגן" 1.6; shot 31-bar-between

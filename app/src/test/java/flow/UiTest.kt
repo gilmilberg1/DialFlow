@@ -7,7 +7,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.*
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
@@ -170,7 +171,7 @@ class UiTest {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl,
                 LocalDensity provides Density(LocalDensity.current.density, 1.25f)) {
                 if (shown) Shell(true) { page ->
-                    if (page == Page.Settings) PreferencesPanel(Options(),model.db)
+                    if (page == Page.Settings) PreferencesPanel(options,model)
                     else People(model,page,options) { action, _, _ -> sent.add(action) }
                 }
             }
@@ -210,8 +211,54 @@ class UiTest {
         visible("Test 1")
         ui.onNodeWithText("Settings").performClick()
         visible("Columns")
-        ui.onNodeWithText("5").performClick()
+        ui.onNodeWithText("5").performScrollTo().performClick()
+        // A pill opens the choice for its direction, with the present action marked.
+        ui.onNodeWithContentDescription("Swipe up: WhatsApp").performScrollTo().performClick()
+        visible("Choose an action")
+        ui.onNode(hasText("WhatsApp") and isSelectable()).assertIsSelected()
+        ui.onNode(hasText("None") and isSelectable()).performScrollTo().performClick()
+        ui.waitUntil(10000) { ui.onAllNodesWithText("Choose an action").fetchSemanticsNodes().isEmpty() }
+        runBlocking { withTimeout(10000) { app.options.first { it.mapping[Motion.Up] == Action.None } } }
         assertTrue(sent.isEmpty())
+    }
+    @Test fun groupsAreEditedInTheirSheet() {
+        show(true)
+        visible("Test 1")
+        ui.onNodeWithText("Settings").performClick()
+        ui.onNodeWithContentDescription("Edit group Family").performScrollTo().performClick()
+        visible("Edit group")
+        ui.onNodeWithContentDescription("Remove Test 1 from the group").performClick()
+        ui.onNodeWithContentDescription("Add people to the group").performClick()
+        ui.waitForIdle()
+        ui.onNodeWithText("Test 2").performScrollTo().performClick()
+        fun stored() = runBlocking { model.db.members().first().filter { it.groupId == 1L }.map { it.key } }
+        assertEquals("nothing is written before the button", listOf("id1"), stored())
+        ui.onNodeWithText("Save").performClick()
+        ui.waitUntil(10000) { stored() == listOf("id2") }
+        assertEquals("the name stays translatable", "@family", runBlocking { model.db.groups().first().first { it.id == 1L }.title })
+        ui.waitUntil(10000) { ui.onAllNodesWithText("Edit group").fetchSemanticsNodes().isEmpty() }
+        // Deleting asks first.
+        ui.onNodeWithContentDescription("Delete group Family").performScrollTo().performClick()
+        visible("Delete the group Family?")
+        assertEquals(3, runBlocking { model.db.groups().first().size })
+        ui.onNodeWithText("Cancel").performClick()
+        ui.waitUntil(10000) { ui.onAllNodesWithText("Cancel").fetchSemanticsNodes().isEmpty() }
+        assertEquals(3, runBlocking { model.db.groups().first().size })
+    }
+    @Test fun stopsAndResetReachThePreferences() {
+        show(true)
+        visible("Test 1")
+        ui.onNodeWithText("Settings").performClick()
+        val size = ui.onNode(hasContentDescription("Photo size") and hasStateDescription("Medium"))
+        size.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
+        runBlocking { withTimeout(10000) { app.options.first { it.size == 2 } } }
+        size.performTouchInput { swipe(center, centerLeft + Offset(12f, 0f), 200) }
+        runBlocking { withTimeout(10000) { app.options.first { it.size == 0 } } }
+        ui.onNodeWithContentDescription("Reset preferences").performClick()
+        visible("Favorites will stay.")
+        ui.onNodeWithText("Reset").performClick()
+        runBlocking { withTimeout(10000) { app.options.first { it == Options() } } }
+        assertEquals(30, runBlocking { model.db.stars().first().size })
     }
     @Test fun holdOpensTheRingAndLongerHoldRearranges() {
         show(true)
