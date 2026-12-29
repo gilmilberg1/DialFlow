@@ -55,6 +55,13 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      # The Android versions that Robolectric runs on are large and come from Maven at test time. Its server refuses now and then.
+      - uses: actions/cache@v4
+        if: matrix.name == 'tests'
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts', 'gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
       - run: ./gradlew --no-daemon --continue ${{ matrix.tasks }}
       - name: Collect results
         if: always()
