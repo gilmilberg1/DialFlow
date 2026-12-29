@@ -31,7 +31,7 @@ val Day = Look(
     ink = Color(0xff0f1214), soft = Color(0xff3f4746), muted = Color(0xff65655f),
     accent = Color(0xff1f7a4d), star = Color(0xff2f9a63), mint = Color(0xffa9dfcb), pressed = Color(0xffe6ece6),
     bar = Color(0xfff9f9f8), behind = Color(0xffeeeeea), edge = Color.White, node = Color(0xfff4f1ee),
-    disc = Color(0xffece4d4), orbit = Color.White, dash = Color(0xffc4c5c2),
+    disc = Color(0xffecdfc9), orbit = Color.White, dash = Color(0xffc4c5c2),
     shadow = Color(0xff4a4a40), missed = Color(0xffb93a32)
 )
 

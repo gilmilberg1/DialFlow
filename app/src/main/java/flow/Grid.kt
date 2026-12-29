@@ -165,7 +165,7 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, later, tint = LocalLook.current.muted.copy(alpha = if (index < shown.lastIndex) 1f else .3f))
                             }
                         }
-                    } else Tile(p, options, avatar, shuffle) { perform(it, p) }
+                    } else Tile(p, options, face, shuffle) { perform(it, p) }
                 }
             }
         }

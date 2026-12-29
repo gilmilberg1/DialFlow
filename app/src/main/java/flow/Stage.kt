@@ -67,7 +67,7 @@ fun aim(way: Motion, origin: Offset, face: Float, area: Rect): Aim {
         }
     } else {
         // The name of the action stands outside its pill, 22 more units.
-        val y = (origin.y + u.y * 98f).coerceIn(area.top + 42f, area.bottom - 42f)
+        val y = (origin.y + if (u.y < 0) -98f else 103f).coerceIn(area.top + 42f, area.bottom - 42f)
         pill = beside(Offset(origin.x.coerceIn(area.left + 35f, area.right - 35f), y), if (abs(y - origin.y) >= face + 22f) 0f else face + 42f)
     }
     val spot = keepInside(origin + u * (if (flat) 118f else 135f), face + 5f, area)
@@ -254,12 +254,14 @@ class Stage(private val scope: CoroutineScope) {
         val start = session?.origin ?: return 1f
         if (lifted) return 1f
         val near = 1f - ease(((at - start).getDistance() / dp - 146f) / 34f)
-        var hidden = near * calm
+        // Straight below, under the label of the last button, a hint of the person stays, as in the concept.
+        val under = at.y > start.y + 60 * dp && abs(at.x - start.x) < 40 * dp
+        var hidden = near * calm * (if (under) .62f else 1f)
         ways.forEach { way ->
             val m = morph(way)
-            if (m > 0f) aims[way]?.let { hidden = max(hidden, m * presence.value * (1f - ease(((at - it.target).getDistance() / dp - 62f) / 40f))) }
+            if (m > 0f) aims[way]?.let { hidden = max(hidden, m * presence.value * (1f - ease(((at - it.target).getDistance() / dp - 62f) / 40f)) * .92f) }
         }
-        return 1f - .9f * hidden
+        return 1f - hidden
     }
 }
 
@@ -274,7 +276,7 @@ fun Modifier.clears(stage: Stage): Modifier {
         val low = at[0]?.takeIf { it.isAttached }?.let { it.localToRoot(Offset(0f, it.size.height.toFloat())).y }
         if (session == null || low == null || stage.lifted) return@graphicsLayer
         var covered = if (session.origin.y - 132 * density < low) stage.calm else 0f
-        ways.forEach { way -> stage.aims[way]?.let { if (it.target.y - 44 * density < low) covered = max(covered, stage.morph(way) * stage.presence.value) } }
+        ways.forEach { way -> stage.aims[way]?.let { if (it.target.y - 36 * density < low) covered = max(covered, stage.morph(way) * stage.presence.value) } }
         alpha = 1f - .82f * covered
     }
 }
@@ -290,9 +292,9 @@ fun rememberStage(): Stage {
 
 val LocalStage = staticCompositionLocalOf<Stage> { error("No stage") }
 
-/** Fades a tile that lies under the ring, and empties the slot of the person who is held. */
+/** Fades a tile that lies under the ring, and empties the slot of the person who is held. A name passes how far above it the middle of its picture is. */
 @Composable
-fun Modifier.yields(stage: Stage, key: String): Modifier {
+fun Modifier.yields(stage: Stage, key: String, rise: Dp = 0.dp): Modifier {
     val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
     return onPlaced { at[0] = it }.graphicsLayer {
         val session = stage.session
@@ -300,7 +302,7 @@ fun Modifier.yields(stage: Stage, key: String): Modifier {
             session == null -> 1f
             // The overlay draws the held person's name too, so that it stands on top of the ring.
             session.person.key == key -> 0f
-            else -> at[0]?.takeIf { it.isAttached }?.let { stage.others(it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f)), density) } ?: 1f
+            else -> at[0]?.takeIf { it.isAttached }?.let { stage.others(it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f - rise.toPx())), density) } ?: 1f
         }
     }
 }
@@ -313,7 +315,7 @@ fun bridge(a: Offset, ra: Float, b: Offset, rb: Float): Path? {
     val angle = atan2(d.y, d.x)
     fun at(c: Offset, r: Float, t: Float) = c + Offset(cos(t), sin(t)) * r
     val open = 1.02f
-    val slack = ((length - (ra + rb) * .55f) * .62f).coerceAtLeast(0f)
+    val slack = ((length - (ra + rb) * .55f) * .44f).coerceAtLeast(0f)
     fun side(s: Float): List<Offset> {
         val p = at(a, ra, angle + s * open)
         val q = at(b, rb, angle + PI.toFloat() - s * open)
@@ -361,8 +363,8 @@ fun StageLayer(stage: Stage) {
             val small = minOf(density.fontScale, 1.2f)
             val actions = aims.keys.associateWith { session.mapping.getValue(it) }
             val base = MaterialTheme.typography.bodyMedium
-            val names = actions.mapValues { (way, action) -> measurer.measure(stringResource(action.label), base.copy(fontSize = 15.sp / density.fontScale * small,
-                lineHeight = 19.sp / density.fontScale * small, fontWeight = FontWeight.Normal), maxLines = 1, softWrap = false) }
+            val names = actions.mapValues { (way, action) -> measurer.measure(stringResource(action.label), base.copy(fontSize = 13.5.sp / density.fontScale * small,
+                lineHeight = 18.sp / density.fontScale * small, fontWeight = FontWeight.Normal), maxLines = 1, softWrap = false) }
             val tips = actions.mapValues { (_, action) -> measurer.measure(stringResource(action.tip), base.copy(fontSize = 16.sp / density.fontScale * small,
                 lineHeight = 21.sp / density.fontScale * small, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)) }
             val name = measurer.measure(session.person.name, MaterialTheme.typography.bodyLarge.copy(fontSize = session.text.sp, lineHeight = (session.text + 5).sp),
@@ -377,7 +379,7 @@ fun StageLayer(stage: Stage) {
                 val chosen = aims.keys.maxOfOrNull { stage.morph(it) } ?: 0f
                 val snap = stage.snap.value
                 if (chosen > .01f) drawCircle(look.dash, mix(74f * dp, radius, snap.coerceIn(0f, 1f)), session.origin,
-                    chosen * stage.presence.value, Stroke(1.1f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.5f * dp, 4f * dp))))
+                    .85f * chosen * stage.presence.value, Stroke(1f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.5f * dp, 4f * dp))))
                 aims.forEach { (way, aim) -> if (stage.morph(way) > .01f)
                     target(look.tone(actions.getValue(way)), look, aim, at, radius, stage.morph(way) * stage.presence.value, snap, dp) }
                 // Rim and warm light of the held picture. At the snap the rim takes the action's color.
@@ -439,13 +441,13 @@ private fun DrawScope.orbit(look: Look, c: Offset, scale: Float, alpha: Float, d
         drawCircle(Brush.radialGradient(0f to color.copy(alpha = strength * alpha), .5f to color.copy(alpha = strength * alpha * .62f),
             1f to color.copy(alpha = 0f), center = at, radius = r * u), r * u, at)
     }
-    drawCircle(Brush.radialGradient(0f to look.disc.copy(alpha = alpha), .62f to look.disc.copy(alpha = .62f * alpha),
-        .84f to look.disc.copy(alpha = .30f * alpha), 1f to look.disc.copy(alpha = 0f), center = c, radius = 128f * u), 128f * u, c)
+    drawCircle(Brush.radialGradient(0f to look.disc.copy(alpha = alpha), .60f to look.disc.copy(alpha = .66f * alpha),
+        .82f to lerp(look.disc, look.dash, .35f).copy(alpha = .34f * alpha), 1f to look.disc.copy(alpha = 0f), center = c, radius = 128f * u), 128f * u, c)
     val k = if (look.dark) .45f else 1f
-    light(if (look.dark) Color(0xff6b5c34) else Color(0xfffff0bd), -56f, -58f, 64f, .62f * k)
-    light(if (look.dark) Color(0xff2b6a66) else Color(0xffc4efec), 74f, -50f, 58f, .52f * k)
-    light(if (look.dark) Color(0xff2b5a6a) else Color(0xffcdeef0), 80f, 44f, 58f, .48f * k)
-    light(if (look.dark) Color(0xff5a3a69) else Color(0xffeccff6), -70f, 52f, 62f, .60f * k)
+    light(if (look.dark) Color(0xff6b5c34) else Color(0xfffff3cc), -62f, -58f, 46f, .55f * k)
+    light(if (look.dark) Color(0xff2b6a66) else Color(0xffd2f3f3), 78f, -54f, 42f, .60f * k)
+    light(if (look.dark) Color(0xff2b5a6a) else Color(0xffd8f1f3), 84f, 42f, 42f, .55f * k)
+    light(if (look.dark) Color(0xff5a3a69) else Color(0xffeed6f6), -80f, 50f, 44f, .60f * k)
     fun circle(r: Float, width: Float, strength: Float) = drawCircle(look.orbit, r * u, c, strength * alpha, Stroke(width * dp))
     val box = { r: Float -> Rect(c, r * u) }
     fun arc(r: Float, start: Float, sweep: Float, width: Float, strength: Float) = drawArc(look.orbit, start, sweep, false,
@@ -481,10 +483,10 @@ private fun DrawScope.target(tone: Tone, look: Look, aim: Aim, face: Offset, rad
         val fill = Brush.linearGradient(0f to look.orbit.copy(alpha = .55f * fade), .45f to look.orbit.copy(alpha = (if (look.dark) .35f else .85f) * fade),
             1f to tone.glow.copy(alpha = .9f * fade), start = face, end = aim.target)
         drawPath(path, fill)
-        drawPath(path, look.orbit.copy(alpha = .8f * fade), style = Stroke(1.4f * dp))
+        drawPath(path, look.orbit.copy(alpha = .9f * fade), style = Stroke(1.9f * dp))
     }
     drawCircle(look.orbit, r + 5f * dp, aim.target, .45f * fade)
-    drawCircle(look.orbit, r + 15f * dp, aim.target, .55f * fade, Stroke(1.2f * dp))
+    drawCircle(look.orbit, r + 15f * dp, aim.target, .6f * fade, Stroke(2.2f * dp))
 }
 
 /** One button of the ring. Along the drag it grows into the solid circle that pulls the picture. */
@@ -510,7 +512,7 @@ private fun DrawScope.button(way: Motion, tone: Tone, look: Look, aim: Aim, icon
     val top = lerp(lerp(tone.pale, look.card, .35f), tone.top, m)
     drawRoundRect(Brush.verticalGradient(listOf(top, lerp(tone.pale, tone.low, m)), box.top, box.bottom), box.topLeft, box.size, round, alpha)
     drawRoundRect(look.edge, box.topLeft, box.size, round, Stroke(1.2f * dp), alpha * (1f - m) * .95f)
-    val size = mix(if (flat) glyph else 23f * dp, aim.size * 1.02f, m)
+    val size = mix(if (flat) glyph else 23f * dp, aim.size * 1.14f, m)
     val words = !aim.compact && flat
     // Both side icons face the picture, as drawn in the concept.
     val aside = if (words) -way.unit.x * (name.size.width + gap) / 2 * (1f - m) else 0f
@@ -527,7 +529,7 @@ private fun DrawScope.button(way: Motion, tone: Tone, look: Look, aim: Aim, icon
 private fun DrawScope.waves(tone: Tone, look: Look, c: Offset, rim: Float, amount: Float, dp: Float) {
     val a = amount.coerceIn(0f, 1f)
     val far = rim + 46f * dp
-    drawCircle(Brush.radialGradient(0f to tone.glow.copy(alpha = .55f * a), rim / far to tone.glow.copy(alpha = .50f * a), 1f to tone.glow.copy(alpha = 0f), center = c, radius = far), far, c)
+    drawCircle(Brush.radialGradient(0f to tone.glow.copy(alpha = .55f * a), rim / far to tone.glow.copy(alpha = .55f * a), (rim + 13f * dp) / far to tone.glow.copy(alpha = .20f * a), 1f to tone.glow.copy(alpha = 0f), center = c, radius = far), far, c)
     drawCircle(tone.glow, rim + 4f * dp * amount, c, a)
     drawCircle(if (look.dark) look.node else Color.White, rim - 1f * dp, c, a)
     listOf(14f to .85f, 25f to .55f, 37f to .28f).forEach { (gap, strength) ->
