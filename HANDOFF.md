@@ -1,7 +1,9 @@
 # DialFlow handoff
-## Current correction checkpoint
-Branch work. Baseline 736f8ee, M4 local packaging. P0 added AGENTS, PRODUCT_SPEC, DESIGN_SYSTEM and ROADMAP and updated this handoff. P1 next. Directory.kt currently ignores STARRED and Book.kt only stores local favorites. Add provider reconciliation, test Room upgrade and refresh, then run README commands. No pre-existing edits. Only DialFlow_SPEC.md was attached. Requested original image for docs/design/. No validation captures yet under docs/screenshots/. P2–P4 blocked. Samsung validation needs hardware. Previous results below are historical.
 
+## Current correction checkpoint
+Branch work. Last prior checkpoint 2fb8379 (continuity contract). This commit implements P1. Book.kt and exported schema 2 add active, hidden and automatic states with v1 migration. Directory.kt queries public starred phone rows first, then reconciles the full list on resume and provider changes. People.kt honors local hides, revision-aware thumbnails and permission gating. FavoritesTest.kt covers a read-only provider, notifications, restart, unstar, deletion and upgrade. README, architecture, decisions, test plan and roadmap describe behavior. No unrelated changes.
+
+Focused ./gradlew testDebugUnitTest runs with --tests flow.BookTest --tests flow.ReadinessTest and separately --tests flow.FavoritesTest passed (4 + 3). Next capture legacy baseline screens, run full regression and package. Samsung hardware not connected. Awaiting original image under docs/design/ before design extraction and comparison. No visual acceptance. See ROADMAP.md.
 
 The debug app is intended for controlled testing. Tap and swipe right default to direct calling. Start by enabling confirmation in Settings. This companion keeps the existing default phone app. No production signing, upload, real call or outgoing message was performed.
 

@@ -27,3 +27,8 @@ Target Samsung Galaxy S25 FE. Android version, One UI version and build ID unkno
 | Background and idle battery | No sustained work, polling, wake locks or network activity |
 
 Record actual device, OS, build ID, checks and failures here when available.
+
+## Provider correction
+Run `./gradlew testDebugUnitTest --tests flow.FavoritesTest --tests flow.ReadinessTest`. FavoritesTest uses a read-only ContactsContract fixture, observer notifications, duplicate rows, multiple numbers, contact revision changes, actual SQLite reopen, active/hidden state and a v1 schema migration. ReadinessTest covers denied, granted and revoked access.
+
+Samsung validation remains **not run**. On a consented test phone use Contacts to star one disposable record and Phone to star another. Grant READ_CONTACTS on a fresh install and compare visible entries with both lists. If missing, inspect the public STARRED bit for only the test records using a debug session without logging personal data. Record model, Android and One UI versions, app commit and which app exposed which change. Test unstar, delete, re-star, thumbnail replacement at same URI, background/resume, relaunch, custom order, preference, local hide and no provider writes. Check denied, revoked, no phone rows and empty provider. Never access private Samsung storage.

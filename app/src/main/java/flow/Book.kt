@@ -5,7 +5,8 @@ import kotlinx.coroutines.flow.Flow
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 
 data class Line(val raw: String, val label: String)
-data class Person(val key: String, val name: String, val photo: String?, val lines: List<Line>) {
+data class Person(val key: String, val name: String, val photo: String?, val lines: List<Line>,
+                  val starred: Boolean = false, val revision: Long = 0) {
     private val index = clean(name) + "|" + lines.joinToString("|") { clean(it.raw) }
     fun matches(query: String) = matchesClean(clean(query))
     fun matchesClean(query: String) = query in index
@@ -23,7 +24,10 @@ fun international(raw: String, region: String): String? {
 }
 
 @Entity
-data class Star(@PrimaryKey val key: String, val position: Int, val preferred: String? = null)
+data class Star(@PrimaryKey val key: String, val position: Int, val preferred: String? = null,
+                @ColumnInfo(defaultValue = "0") val automatic: Boolean = false,
+                @ColumnInfo(defaultValue = "1") val active: Boolean = true,
+                @ColumnInfo(defaultValue = "0") val hidden: Boolean = false)
 @Entity
 data class Circle(@PrimaryKey(autoGenerate = true) val id: Long = 0, val title: String)
 @Entity(primaryKeys = ["key", "groupId"])
@@ -31,7 +35,36 @@ data class Member(val key: String, val groupId: Long)
 
 @Dao
 abstract class Library {
-    @Query("SELECT * FROM Star ORDER BY position") abstract fun stars(): Flow<List<Star>>
+    @Query("SELECT * FROM Star WHERE active AND NOT hidden ORDER BY position") abstract fun stars(): Flow<List<Star>>
+    @Query("SELECT * FROM Star ORDER BY position") abstract suspend fun records(): List<Star>
+    @Update abstract suspend fun update(row: Star)
+
+    // Only a complete, successful phone snapshot can retire a favorite.
+    @Transaction open suspend fun reconcile(starred: Set<String>, present: Set<String>?) {
+        val stored = records().associateBy { it.key }
+        var position = next()
+        for (key in starred) {
+            val row = stored[key]
+            if (row == null) insert(Star(key, position++, automatic = true))
+            else if (!row.active) update(row.copy(active = true))
+        }
+        if (present == null) return
+        for (row in stored.values) {
+            if (row.key in starred) continue
+            val available = row.key in present
+            val active = available && !row.automatic
+            if (row.hidden && available) remove(row.key)
+            else if (active != row.active) update(row.copy(active = active))
+        }
+    }
+
+    @Transaction open suspend fun unfavorite(key: String, system: Boolean) {
+        if (!system) return remove(key)
+        val row = find(key) ?: return
+        clear(key)
+        update(row.copy(hidden = true, automatic = true, preferred = null))
+    }
+
     @Query("SELECT * FROM Circle ORDER BY id") abstract fun groups(): Flow<List<Circle>>
     @Query("SELECT * FROM Member") abstract fun members(): Flow<List<Member>>
     @Query("SELECT * FROM Star WHERE `key`=:key") abstract suspend fun find(key: String): Star?
@@ -48,18 +81,28 @@ abstract class Library {
     @Transaction open suspend fun remove(key: String) { clear(key); delete(key) }
     @Transaction open suspend fun add(keys: List<String>) {
         var pos = next()
-        keys.distinct().forEach { insert(Star(it, pos++)) }
+        for (key in keys.distinct()) {
+            val row = find(key)
+            if (row == null) insert(Star(key, pos++))
+            else if (row.hidden || !row.active) update(row.copy(hidden = false, automatic = false, active = true))
+        }
     }
     @Query("UPDATE Star SET preferred=:number WHERE `key`=:key")
     abstract suspend fun prefer(key: String, number: String?)
     @Query("UPDATE Star SET position=:position WHERE `key`=:key")
     abstract suspend fun move(key: String, position: Int)
     @Transaction open suspend fun reorder(keys: List<String>) {
-        keys.forEachIndexed { i, key -> move(key, i) }
+        val wanted = keys.toSet()
+        val positions = records().filter { it.key in wanted }.map { it.position }
+        if (positions.size == keys.size) keys.forEachIndexed { i, key -> move(key, positions[i]) }
     }
     @Transaction open suspend fun migrateKey(old: Star, updated: String) {
-        if (find(old.key) == null) return
-        insert(old.copy(key = updated))
+        val source = find(old.key) ?: return
+        val target = find(updated)
+        if (target == null) insert(source.copy(key = updated))
+        else update(target.copy(automatic = source.automatic && target.automatic,
+            hidden = source.hidden && target.hidden, preferred = target.preferred ?: source.preferred,
+            position = minOf(source.position, target.position)))
         copyMembers(old.key, updated)
         remove(old.key)
     }
@@ -67,12 +110,19 @@ abstract class Library {
     abstract suspend fun copyMembers(old: String, updated: String)
 }
 
-@Database(entities = [Star::class, Circle::class, Member::class], version = 1)
+@Database(entities = [Star::class, Circle::class, Member::class], version = 2)
 abstract class Book : RoomDatabase() {
     abstract fun library(): Library
     companion object {
+        val upgrade = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Star ADD COLUMN automatic INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE Star ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE Star ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         fun open(context: android.content.Context, name: String = "book.db") =
-            Room.databaseBuilder(context, Book::class.java, name).addCallback(object : Callback() {
+            Room.databaseBuilder(context, Book::class.java, name).addMigrations(upgrade).addCallback(object : Callback() {
                 override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                     db.execSQL("INSERT INTO Circle(title) VALUES ('@family'),('@work'),('@friends')")
                 }

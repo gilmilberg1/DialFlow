@@ -48,7 +48,13 @@ fun Avatar(p: Person, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center) {
         Text(p.name.split(' ').take(2).joinToString("") { it.take(1) }.uppercase(),
             color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.titleLarge)
-        p.photo?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        p.photo?.let { uri ->
+            val context = LocalContext.current
+            val request = remember(uri, p.revision) {
+                coil.request.ImageRequest.Builder(context).data(uri).memoryCacheKey("$uri-${p.revision}").build()
+            }
+            AsyncImage(request, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
     }
 }
 
@@ -59,9 +65,10 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.refresh() }
     val db = model.db
-    val stars by db.stars().collectAsStateWithLifecycle(emptyList())
-    val groups by db.groups().collectAsStateWithLifecycle(emptyList())
-    val members by db.members().collectAsStateWithLifecycle(emptyList())
+    val loaded by remember(db) { db.stars() }.collectAsStateWithLifecycle(null)
+    val stars = loaded.orEmpty()
+    val groups by remember(db) { db.groups() }.collectAsStateWithLifecycle(emptyList())
+    val members by remember(db) { db.members() }.collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
     var adding by rememberSaveable { mutableStateOf(false) }
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -99,7 +106,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
             Keypad(people, { detail = it.key }) { send(Action.Call, null, it) }
             return@Column
         }
-        if (state.busy) { CircularProgressIndicator(); return@Column }
+        if (state.busy || loaded == null || (state.partial && !grid && !state.error)) { CircularProgressIndicator(); return@Column }
         if (state.denied || state.error) {
             Spacer(Modifier.height(24.dp))
             Text(stringResource(if (state.denied) R.string.why else R.string.error))
@@ -206,8 +213,9 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                     Text(initial, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary)
                 val star = p.key in saved
                 fun toggle() {
+                    if (adding && star) return
                     if (adding) picked = if (p.key in picked) picked - p.key else picked + p.key
-                    else scope.launch { if (star) db.remove(p.key) else db.add(listOf(p.key)) }
+                    else scope.launch { if (star) db.unfavorite(p.key, p.starred) else db.add(listOf(p.key)) }
                 }
                 ListItem({ Text(p.name) }, Modifier.clickable { if (adding) toggle() else detail = p.key },
                     leadingContent = { Avatar(p, Modifier.size(48.dp)) },
@@ -229,7 +237,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 listOf(R.string.details, R.string.preferred).forEach { label ->
                     TextButton({ menu = null; detail = p.key }) { Text(stringResource(label)) }
                 }
-                TextButton({ menu = null; scope.launch { db.remove(p.key) } }) { Text(stringResource(R.string.remove)) }
+                TextButton({ menu = null; scope.launch { db.unfavorite(p.key, p.starred) } }) { Text(stringResource(R.string.remove)) }
             }
         }, confirmButton = { TextButton({ menu = null }) { Text(stringResource(R.string.cancel)) } })
     }
@@ -243,7 +251,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                     if (!context.launchSafe(Intent(Intent.ACTION_EDIT, p.key.toUri())))
                         android.widget.Toast.makeText(context, R.string.unavailable, android.widget.Toast.LENGTH_SHORT).show()
                 }) { Text(stringResource(R.string.editor)) }
-                TextButton({ scope.launch { if (star == null) db.add(listOf(p.key)) else db.remove(p.key) } }) {
+                TextButton({ scope.launch { if (star == null) db.add(listOf(p.key)) else db.unfavorite(p.key, p.starred) } }) {
                     Text(stringResource(if (star == null) R.string.add else R.string.remove))
                 }
                 if (star != null) Text(stringResource(R.string.preferred))

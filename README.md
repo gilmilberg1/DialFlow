@@ -8,7 +8,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 Windows users can substitute gradlew.bat. Alternatively transfer the debug APK to your device, open it from Files, allow installation from that source temporarily and revoke that access afterwards. API 26+ required. Debug builds are for testing only.
 
-Grant Contacts to list device contacts with numbers. Use + to select multiple favorites or tap a star in Contacts. Open details to choose a number or assign local groups. Changes to favorites never edit Android contacts.
+Grant Contacts to load Android starred contacts with phone numbers automatically. No manual import is needed. System changes refresh while open and on resume. DialFlow-only favorites stay pinned. Removing a system favorite here hides it locally. Samsung-specific lists or ordering outside the public Contacts Provider may be unavailable. Samsung Phone and Contacts have not yet been verified on hardware. Use + to select multiple favorites or tap a star in Contacts. Open details to choose a number or assign local groups. Changes to favorites never edit Android contacts.
 
 **Calling safety**. Initial tap and right swipe request a direct call. Turn on confirmation in Settings before exploring gestures. Left opens SMS, up opens WhatsApp, down opens actions and a hold opens details. Directions stay physical in Hebrew. Swipe on photos, scroll from names or gaps. Disable vertical gestures to scroll anywhere. Denied call permission leads to an offer to open the system dialer. SIM choice and in-call controls belong to Android.
 
