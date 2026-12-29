@@ -7,4 +7,4 @@ M0–M3 implemented. M4 local checks passed at 736f8ee. Hardware acceptance rema
 - P6 Debug sync APK built and signature verified. Final design build pending. No release or publication.
 
 ## Gesture follow-up
-Interaction and reducer checks passed after 2c421af. Native capture passed and reviewed. Regression and packaging next. Authorised independently of the missing full-screen reference. Implement continuous physical displacement and mapped icon reveal, retreat and cancellation, then capture real pointer sequences, regress and package. Preserve the design blocker for the overall screen.
+Implemented and locally verified progressive portrait motion, mapped icons, distance ring, cancellation and return. 30 local tests passed. Verified debug APK. Next validate on hardware and integrate with the full visual system after receiving the mandatory reference. P2 and overall P3/P4 visual acceptance remain open.

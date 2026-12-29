@@ -37,3 +37,5 @@ Run `./gradlew testDebugUnitTest --tests flow.ScreenTest --rerun-tasks` to gener
 
 ### Slow gesture regression
 Run `./gradlew testDebugUnitTest --tests flow.ScreenTest.slowDrag`. Inspect app/build/screens/up-22.png, up-38.png, up-56.png and right-60.png at native size. The 360 dp Hebrew test uses a real Compose pointer stream with 48 ms per 2 dp movement. Hold beyond 500 ms while moving, retreat after arming WhatsApp and release below threshold, then drag physically right and release once to a fake callback. No external intents. Inspect 3/4/5 column layouts, haptic strength, smoothness and scroll arbitration on Galaxy hardware separately.
+
+UiTest.remappedDragAndDisabledDirection verifies a disabled right swipe and SMS preview when upward action is reassigned. The demo in docs/screenshots/gestures/DialFlow-drag.mp4 combines 90 native capture frames with brief pauses for review. Frame timing in this video cannot establish real device performance.

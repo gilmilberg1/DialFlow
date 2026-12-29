@@ -27,6 +27,27 @@ class T9Test {
 @Config(sdk = [35], qualifiers = "en-rUS-w411dp-h890dp")
 @LooperMode(LooperMode.Mode.PAUSED)
 class UiTest {
+    @Test fun remappedDragAndDisabledDirection() {
+        show(true, Options(mapping = Options().mapping + mapOf(
+            Motion.Up to Action.Sms, Motion.Right to Action.None
+        )))
+        visible("Test 1")
+        val tile = ui.onNodeWithContentDescription("Test 1")
+        val distance = with(ui.density) { 64.dp.toPx() }
+        tile.performTouchInput { swipe(center, center + Offset(distance,0f), 240) }
+        ui.waitForIdle()
+        assertTrue(sent.isEmpty())
+        tile.performTouchInput {
+            down(center)
+            moveTo(center - Offset(0f, distance / 2), 200)
+            moveTo(center - Offset(0f, distance), 450)
+        }
+        ui.onNodeWithText("SMS").assertIsDisplayed()
+        assertTrue(sent.isEmpty())
+        tile.performTouchInput { up() }
+        ui.waitForIdle()
+        assertEquals(listOf(Action.Sms), sent)
+    }
     @get:Rule val ui = createComposeRule()
     private val people = (1..30).map { Person("id$it", "Test $it", null, listOf(Line("123$it","Home"))) }
     private val app get() = RuntimeEnvironment.getApplication()
@@ -44,7 +65,7 @@ class UiTest {
     }
     @After fun close() { book.close() }
 
-    private fun show(full: Boolean = false) {
+    private fun show(full: Boolean = false, options: Options = Options()) {
         if (full) runBlocking {
             model.db.add(people.map { it.key })
             model.db.join(Member("id1",1))
@@ -54,7 +75,7 @@ class UiTest {
                 LocalDensity provides Density(LocalDensity.current.density, 1.25f)) {
                 Shell(true) { page ->
                     if (page == Page.Settings) PreferencesPanel(Options(),model.db)
-                    else People(model,page,Options()) { action, _, _ -> sent.add(action) }
+                    else People(model,page,options) { action, _, _ -> sent.add(action) }
                 }
             }
         }
