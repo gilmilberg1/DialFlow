@@ -75,6 +75,12 @@ LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true -e cast tr
 grep -q "^OK (1 test)" "$out/seed.txt"
 sh pm clear $pkg > /dev/null
 adb install -r "$apks/app-release.apk" > /dev/null
+# An empty stand-in under WhatsApp's package name, so that the app sees it as installed. Emulator only.
+tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); jar=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1); tmp=$(mktemp -d)
+echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.whatsapp"><application android:hasCode="false" android:label="Stand-in"/></manifest>' > "$tmp/AndroidManifest.xml"
+"$tools/aapt2" link -o "$tmp/a.apk" --manifest "$tmp/AndroidManifest.xml" -I "$jar" --min-sdk-version 26 --target-sdk-version 35
+keytool -genkeypair -keystore "$tmp/k" -storepass throwaway -alias k -keyalg RSA -keysize 2048 -dname CN=stand-in > /dev/null 2>&1
+"$tools/apksigner" sign --ks "$tmp/k" --ks-pass pass:throwaway "$tmp/a.apk"; adb install -r "$tmp/a.apk" > /dev/null
 sh pm grant $pkg android.permission.READ_CONTACTS
 sh cmd locale set-app-locales $pkg --locales he-IL
 own=$(holder); echo "phone app before: $own"
