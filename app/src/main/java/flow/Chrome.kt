@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.vector.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.*
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -266,7 +266,7 @@ private val liquid = spring<Float>(dampingRatio = .82f, stiffness = 260f, visibi
  * [page] behind it is blurred through [content], the recorded layer of the screen above.
  */
 @Composable
-fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier = Modifier, go: (Page) -> Unit) {
+fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier = Modifier, missed: Int = 0, go: (Page) -> Unit) {
     val look = LocalLook.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     fun place(p: Page) = if (rtl) tabs.lastIndex - p.ordinal else p.ordinal
@@ -307,7 +307,7 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
         val scale = minOf(density.fontScale, 1.15f)
         CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
             Layout({
-                tabs.forEach { p -> BarItem(p, p == page, { abs(spot - place(p)) }, arc.rest(arc.nodes[place(p)]), arc.labels, go) }
+                tabs.forEach { p -> BarItem(p, p == page, { abs(spot - place(p)) }, arc.rest(arc.nodes[place(p)]), arc.labels, if (p == Page.Calls) missed else 0, go) }
                 Lens({ spot }, ::place)
             }, Modifier.fillMaxSize().selectableGroup()) { items, limits ->
                 val dp = density.density
@@ -357,7 +357,7 @@ private fun Lens(spot: () -> Float, place: (Page) -> Int) {
 
 /** One item: a small grey circle resting [rest] dp under the surface and a label. [far] is the dip's distance in items. */
 @Composable
-private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, label: Boolean, go: (Page) -> Unit) {
+private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, label: Boolean, missed: Int, go: (Page) -> Unit) {
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val down by source.collectIsPressedAsState()
@@ -366,6 +366,7 @@ private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, labe
     val name = stringResource(page.label)
     val icon = rememberVectorPainter(page.icon())
     fun back() = soften((far() - .28f) / .6f)
+    val waiting = if (missed > 0) pluralStringResource(R.plurals.missed_calls, missed, missed) else null
     Layout({
         Box(Modifier.graphicsLayer {
             val b = back()
@@ -380,14 +381,20 @@ private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, labe
             })
         if (label) Text(name, color = text, fontSize = 12.sp, lineHeight = 15.sp,
             fontWeight = FontWeight.Normal, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
-    }, Modifier.selectable(on, source, null, role = Role.Tab) { go(page) }
+        // Missed calls that nobody has looked at. The mark melts into the lens together with its circle.
+        if (missed > 0) Box(Modifier.graphicsLayer { alpha = back(); scaleX = .5f + .5f * alpha; scaleY = scaleX }.clearAndSetSemantics { testTag = "missed" }
+            .defaultMinSize(17.dp, 17.dp).background(look.missed, CircleShape).border(1.2.dp, look.edge, CircleShape).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+            Text(if (missed > 9) "9\u207a" else "$missed", color = if (look.dark) look.canvas else Color.White, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false)
+        }
+    }, Modifier.selectable(on, source, null, role = Role.Tab) { go(page) }.then(if (waiting == null) Modifier else Modifier.semantics { stateDescription = waiting })
         .then(if (label) Modifier else Modifier.semantics { contentDescription = name })) { parts, limits ->
         val placed = parts.map { it.measure(Constraints()) }
         layout(limits.maxWidth, limits.maxHeight) {
             val up = 1f - soften(far())
             fun mix(a: Float, b: Float) = (a + (b - a) * up).dp.roundToPx()
             placed[0].place((limits.maxWidth - placed[0].width) / 2, mix(rest, rest - 8f) - placed[0].height / 2)
-            placed.getOrNull(1)?.let { it.place((limits.maxWidth - it.width) / 2, mix(rest + Arc.SMALL + 5f, Arc.RIDE + Arc.BIG + 11f)) }
+            if (missed > 0) placed.last().let { it.placeRelative(limits.maxWidth / 2 + 7.dp.roundToPx(), mix(rest, rest - 8f) - Arc.SMALL.dp.roundToPx() - 3.dp.roundToPx()) }
+            if (label) placed[1].let { it.place((limits.maxWidth - it.width) / 2, mix(rest + Arc.SMALL + 5f, Arc.RIDE + Arc.BIG + 11f)) }
         }
     }
 }

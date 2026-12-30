@@ -101,7 +101,7 @@ class SwipeTest {
         val history = object : History {
             override fun allowed() = true
             override suspend fun load() = listOf(
-                Recent("0545550101", null, Kind.In, now), Recent("035550101", null, Kind.Missed, now - 1000), Recent("0545550102", null, Kind.Out, now - 2000),
+                Recent("0545550101", null, Kind.In, now, seconds = 65), Recent("035550101", null, Kind.Missed, now - 1000), Recent("0545550102", null, Kind.Out, now - 2000),
                 Recent("0545550177", null, Kind.In, now - 3000), Recent("", null, Kind.In, now - 4000))
         }
         model = Model(app, model.directory, model.db, history)
@@ -243,5 +243,32 @@ class SwipeTest {
         visible(text(R.string.save_number))
         ui.onNodeWithText(text(R.string.save_number)).performClick()
         visible(text(R.string.save_to))
+    }
+    @Test fun missedCallsAloneAndTheHistoryWithOnePerson() {
+        show(Page.Calls)
+        visible("0545550177")
+        ui.onNodeWithText(text(R.string.missed_many)).performClick()
+        ui.waitUntil(10000) { ui.onAllNodesWithText("0545550177", substring = true).fetchSemanticsNodes().isEmpty() }
+        ui.onAllNodesWithText("Alma").assertCountEquals(1)
+        ui.onNodeWithText(text(R.string.all)).performClick()
+        visible("0545550177")
+        // Both numbers of a person belong to one history, and a call has its length.
+        ui.onAllNodesWithContentDescription(text(R.string.details) + " Alma")[0].performClick()
+        visible(text(R.string.past))
+        ui.onNodeWithText("01:05", substring = true).assertExists()
+        ui.onNodeWithText(text(R.string.past_more)).assertDoesNotExist()
+    }
+}
+
+class WaitingTest {
+    private fun missed(number: String, time: Long, fresh: Boolean = true) = Recent(number, null, Kind.Missed, time, fresh = fresh)
+
+    @Test fun onlyWhatNobodySawIsWaiting() {
+        val calls = listOf(missed("0545550101", 90), missed("+972545550101", 80), missed("0545550102", 70), missed("0545550103", 60, fresh = false), missed("0545550104", 40))
+        assertEquals("one caller counts once, seen and old calls do not", 2, waiting(calls, 50))
+        assertEquals(0, waiting(calls, 90))
+        // Called back since.
+        assertEquals(1, waiting(calls + Recent("0545550102", null, Kind.Out, 95), 50))
+        assertEquals("two hidden callers are two", 2, waiting(listOf(missed("", 90), missed("", 80)), 50))
     }
 }

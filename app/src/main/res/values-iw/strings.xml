@@ -129,4 +129,14 @@
   <string name="number">מספר טלפון</string>
   <string name="save_number">שמירת המספר</string>
   <string name="contact_new">איש קשר חדש</string>
+  <string name="no_missed">אין שיחות שלא נענו</string>
+  <string name="show_which">אילו שיחות להציג</string>
+  <string name="past">שיחות קודמות</string>
+  <string name="past_more">כל השיחות הקודמות</string>
+  <plurals name="missed_calls">
+    <item quantity="one">שיחה אחת שלא נענתה</item>
+    <item quantity="two">שתי שיחות שלא נענו</item>
+    <item quantity="other">%d שיחות שלא נענו</item>
+  </plurals>
+  <string name="missed_many">לא נענו</string>
 </resources>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
@@ -27,20 +28,29 @@ import kotlinx.coroutines.*
 enum class Kind(val label: Int) { In(R.string.incoming), Out(R.string.outgoing), Missed(R.string.missed) }
 
 /** One line of the recent calls page. [number] is empty when the caller hid it. */
-data class Recent(val number: String, val name: String?, val kind: Kind, val time: Long, val count: Int = 1)
+data class Recent(val number: String, val name: String?, val kind: Kind, val time: Long, val count: Int = 1, val seconds: Long = 0,
+                  /** Missed, and the phone has not shown it to anyone yet. */
+                  val fresh: Boolean = false)
 
 interface History {
     fun allowed(): Boolean
+    /** The newest calls, for the lists. */
     suspend fun load(): List<Recent>
+    /** Far enough back for the history with one person. */
+    suspend fun all(): List<Recent> = load()
 }
 
 /** Reads the phone's own call log. Nothing is written, stored, logged or sent. */
 class DeviceHistory(private val context: Context) : History {
     override fun allowed() = context.checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED
 
-    override suspend fun load(): List<Recent> = withContext(Dispatchers.IO) {
-        val uri = CallLog.Calls.CONTENT_URI.buildUpon().appendQueryParameter(CallLog.Calls.LIMIT_PARAM_KEY, "400").build()
-        val projection = arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.NUMBER_PRESENTATION)
+    override suspend fun load() = read(400)
+    override suspend fun all() = read(4000)
+
+    private suspend fun read(limit: Int): List<Recent> = withContext(Dispatchers.IO) {
+        val uri = CallLog.Calls.CONTENT_URI.buildUpon().appendQueryParameter(CallLog.Calls.LIMIT_PARAM_KEY, limit.toString()).build()
+        val projection = arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.NUMBER_PRESENTATION,
+            CallLog.Calls.DURATION, CallLog.Calls.NEW, CallLog.Calls.IS_READ)
         checkNotNull(context.contentResolver.query(uri, projection, null, null, CallLog.Calls.DATE + " DESC")).use { c ->
             buildList {
                 while (c.moveToNext()) {
@@ -50,7 +60,9 @@ class DeviceHistory(private val context: Context) : History {
                         CallLog.Calls.OUTGOING_TYPE -> Kind.Out
                         CallLog.Calls.INCOMING_TYPE, CallLog.Calls.ANSWERED_EXTERNALLY_TYPE -> Kind.In
                         else -> Kind.Missed
-                    }, c.getLong(3)))
+                    }, c.getLong(3), seconds = c.getLong(5),
+                        // Only a dialer that is the default may mark a call as seen. This one reads what that dialer wrote.
+                        fresh = c.getInt(2) == CallLog.Calls.MISSED_TYPE && (c.isNull(6) || c.getInt(6) != 0) && (c.isNull(7) || c.getInt(7) == 0)))
                 }
             }
         }
@@ -83,7 +95,18 @@ class Log(allowed: Boolean) {
     var failed by mutableStateOf(false)
     var turn by mutableIntStateOf(0)
     var calls by mutableStateOf<List<Recent>?>(null)
+    /** The same calls one by one. */
+    var each by mutableStateOf<List<Recent>>(emptyList())
     var ask: () -> Unit = {}
+}
+
+/** The one reading of the call log that all pages share. Absent in previews and tests of single pages. */
+val LocalLog = staticCompositionLocalOf<Log?> { null }
+
+/** Missed calls since [seen], each caller once. Someone who was called back or has called again is no longer waiting. */
+fun waiting(calls: List<Recent>, seen: Long): Int {
+    val newest = calls.sortedByDescending { it.time }.distinctBy { if (it.number.isEmpty()) it.time.toString() else tail(it.number) }
+    return newest.count { it.fresh && it.time > seen }
 }
 
 /** Reads the call log while the page that shows it is open, and again when it changes. */
@@ -106,7 +129,7 @@ fun rememberLog(history: History): Log {
     LaunchedEffect(log, log.allowed, log.turn) {
         if (!log.allowed) return@LaunchedEffect
         if (log.calls != null) delay(150)
-        try { log.calls = history.load().let { withContext(Dispatchers.Default) { fold(it) } }; log.failed = false }
+        try { log.each = history.load(); log.calls = withContext(Dispatchers.Default) { fold(log.each) }; log.failed = false }
         catch (e: CancellationException) { throw e }
         catch (_: RuntimeException) { log.failed = true; if (log.calls == null) log.calls = emptyList() }
     }
@@ -117,20 +140,27 @@ fun rememberLog(history: History): Log {
 fun Recents(model: Model, send: (Action, Person?, String?) -> Unit) {
     val look = LocalLook.current
     val state by model.address.collectAsStateWithLifecycle()
-    val log = rememberLog(model.history)
+    val log = LocalLog.current ?: rememberLog(model.history)
+    var only by rememberSaveable { mutableStateOf(false) }
     val known = remember(state.people) { directoryOf(state.people) }
     val cards = rememberCards(model, remember(state.people) { state.people.associateBy { it.key } }, send)
     Column(Modifier.fillMaxSize().singleTouch()) {
         Spacer(Modifier.height(12.dp))
         TitleRow(stringResource(R.string.recent_calls))
         Spacer(Modifier.height(8.dp))
-        val rows = log.calls
+        val rows = if (only) remember(log.each) { fold(log.each.filter { it.kind == Kind.Missed }) } else log.calls
+        if (log.allowed && !log.calls.isNullOrEmpty()) {
+            // The first choice stands where reading begins, in every language.
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val choices = listOf(stringResource(R.string.all), stringResource(R.string.missed_many)).map { Choice(it) }
+            Segments(stringResource(R.string.show_which), if (rtl) choices.reversed() else choices, if (only != rtl) 1 else 0, Modifier.padding(start = 20.dp).width(210.dp)) { only = (it == 1) != rtl }
+        }
         when {
             !log.allowed -> Notice(Glyphs.clock, stringResource(R.string.why_calls), stringResource(R.string.allow_calls), log.asked) { log.ask() }
             rows == null -> Unit
             log.failed && rows.isEmpty() -> Notice(Glyphs.clock, stringResource(R.string.calls_error), stringResource(R.string.retry)) { log.turn++ }
             rows.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = LocalBottom.current), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.no_calls), color = look.muted)
+                Text(stringResource(if (only) R.string.no_missed else R.string.no_calls), color = look.muted)
             }
             else -> LazyColumn(Modifier.weight(1f).fadesUnder(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = LocalBottom.current)) {
                 itemsIndexed(rows, key = { i, call -> "${call.time}-$i" }) { i, call ->
@@ -225,7 +255,7 @@ private fun DayTitle(text: String) = Text(text, Modifier.padding(start = 16.dp, 
     fontSize = 14.sp, style = MaterialTheme.typography.titleSmall)
 
 /** The hour for the last two days, the date and the hour before that. */
-private fun stamp(context: Context, time: Long, near: Boolean): String {
+fun stamp(context: Context, time: Long, near: Boolean): String {
     val clock = DateFormat.getTimeFormat(context).format(Date(time))
     if (near) return clock
     val pattern = DateFormat.getBestDateTimePattern(context.resources.configuration.locales[0], "dMMM")

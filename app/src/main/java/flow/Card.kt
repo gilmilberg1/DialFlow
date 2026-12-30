@@ -4,6 +4,7 @@ import android.content.*
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Intents.Insert
 import android.widget.Toast
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.core.net.toUri
@@ -33,7 +35,7 @@ fun rememberCards(model: Model, people: Map<String, Person>, send: (Action, Pers
     val number = rememberSaveable { mutableStateOf<String?>(null) }
     val cards = remember { Cards(person, number) }
     people[cards.person]?.let { PersonCard(model, it, { cards.person = null }, send) }
-    cards.number?.let { NumberCard(it, { cards.number = null }) { action -> send(action, null, it) } }
+    cards.number?.let { NumberCard(model.history, it, { cards.number = null }) { action -> send(action, null, it) } }
     return cards
 }
 
@@ -105,6 +107,7 @@ private fun PersonCard(model: Model, p: Person, dismiss: () -> Unit, send: (Acti
                     }
                 }
             }
+            Past(model.history, p.lines.map { it.raw })
             HorizontalDivider(Modifier.padding(vertical = 6.dp, horizontal = 10.dp), color = LocalLook.current.line)
             MenuRow(stringResource(if (star) R.string.remove else R.string.add)) {
                 scope.launch { if (star) db.unfavorite(p.key, p.starred) else db.add(listOf(p.key)) }
@@ -116,7 +119,7 @@ private fun PersonCard(model: Model, p: Person, dismiss: () -> Unit, send: (Acti
 
 /** A number outside the contacts. WhatsApp is offered where it is installed, only the chat itself can tell whether the number has it. */
 @Composable
-private fun NumberCard(number: String, dismiss: () -> Unit, send: (Action) -> Unit) {
+private fun NumberCard(history: History, number: String, dismiss: () -> Unit, send: (Action) -> Unit) {
     val look = LocalLook.current
     val context = LocalContext.current
     val chats = remember { listOf("com.whatsapp", "com.whatsapp.w4b").any { runCatching { context.packageManager.getPackageInfo(it, 0) }.isSuccess } }
@@ -130,8 +133,36 @@ private fun NumberCard(number: String, dismiss: () -> Unit, send: (Action) -> Un
             MenuRow(stringResource(R.string.save_new)) { dismiss(); context.newContact(number = number) }
             MenuRow(stringResource(R.string.save_to)) { dismiss(); context.addToContact(number) }
             MenuRow(stringResource(R.string.copy)) { dismiss(); context.copy(number) }
+            Past(history, listOf(number))
         }
     }
+}
+
+/** The calls with one person, newest first, with their length. Read when the card opens, kept nowhere. */
+@Composable
+private fun Past(history: History, numbers: List<String>) {
+    if (!history.allowed()) return
+    val look = LocalLook.current
+    val context = LocalContext.current
+    val calls by produceState<List<Recent>>(emptyList(), numbers) {
+        val own = numbers.map(::tail).filter { it.isNotEmpty() }.toSet()
+        value = try { history.all().filter { tail(it.number) in own } } catch (_: RuntimeException) { emptyList() }
+    }
+    var more by remember { mutableStateOf(false) }
+    if (calls.isEmpty()) return
+    Section(stringResource(R.string.past))
+    Column(Modifier.animateContentSize()) {
+        calls.take(if (more) 60 else 4).forEach { call ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(horizontal = 10.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                Icon(if (call.kind == Kind.Out) Glyphs.outgoing else Glyphs.incoming, null, Modifier.size(12.dp),
+                    tint = when (call.kind) { Kind.Missed -> look.missed; Kind.Out -> look.accent; Kind.In -> look.tone(Action.Call).ink })
+                Text(stringResource(call.kind.label), color = if (call.kind == Kind.Missed) look.missed else look.ink, fontSize = 15.sp)
+                Text(stamp(context, call.time, false), Modifier.weight(1f), color = look.muted, fontSize = 13.sp, maxLines = 1)
+                if (call.seconds > 0) Text("\u2066" + android.text.format.DateUtils.formatElapsedTime(call.seconds) + "\u2069", color = look.soft, fontSize = 13.sp)
+            }
+        }
+    }
+    if (!more && calls.size > 4) TextAction(stringResource(R.string.past_more), Glyphs.clock) { more = true }
 }
 
 @Composable

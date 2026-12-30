@@ -24,7 +24,9 @@ import androidx.compose.ui.unit.*
 import androidx.core.view.WindowCompat
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.*
+import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.map
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,10 +39,21 @@ class MainActivity : ComponentActivity() {
                 onPauseOrDispose { model.stop() }
             }
             val options by remember { this@MainActivity.options }.collectAsStateWithLifecycle(null)
-            options?.let { prefs -> Shell(dark = when (prefs.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) { page ->
+            // Calls count as seen here once the calls page showed them. The phone's own mark belongs to its default dialer.
+            val log = rememberLog(model.history)
+            val scope = rememberCoroutineScope()
+            val seen by remember { store.data.map { it[SEEN] ?: 0L } }.collectAsStateWithLifecycle(null)
+            fun look() { scope.launch { store.edit { it[SEEN] = System.currentTimeMillis() } } }
+            // What was missed before this could be counted is old news.
+            LaunchedEffect(log.allowed, seen) { if (log.allowed && seen == 0L) look() }
+            val missed = seen?.takeIf { it > 0 }?.let { since -> remember(log.each, since) { waiting(log.each, since) } } ?: 0
+            options?.let { prefs -> Shell(missed = missed, dark = when (prefs.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) { page ->
                 val go = LocalGo.current
                 if (page == Page.Settings) PreferencesPanel(prefs, model) { model.arranging.value = true; go(Page.Favorites) }
-                else ActionHost(model, prefs) { send -> if (page == Page.Calls) Recents(model, send) else People(model, page, prefs, send) }
+                else CompositionLocalProvider(LocalLog provides log) {
+                    if (page == Page.Calls && missed > 0) LaunchedEffect(log.each) { look() }
+                    ActionHost(model, prefs) { send -> if (page == Page.Calls) Recents(model, send) else People(model, page, prefs, send) }
+                }
             } }
         }
     }
@@ -63,7 +76,7 @@ private val glide = CubicBezierEasing(.2f, 0f, 0f, 1f)
 
 @Preview
 @Composable
-fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Unit = {}) {
+fun Shell(dark: Boolean = isSystemInDarkTheme(), missed: Int = 0, body: @Composable (Page) -> Unit = {}) {
     // Day and night dissolve into each other: the last picture of the old one fades over the new one.
     val whole = rememberGraphicsLayer()
     var shown by remember { mutableStateOf(dark) }
@@ -132,7 +145,7 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), body: @Composable (Page) -> Uni
                         }
                     }
                 }
-                if (!typing) BottomBar(page, arc, behind, Modifier.align(Alignment.BottomCenter), go)
+                if (!typing) BottomBar(page, arc, behind, Modifier.align(Alignment.BottomCenter), missed, go)
                 StageLayer(stage)
             }
         }

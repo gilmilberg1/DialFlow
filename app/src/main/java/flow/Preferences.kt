@@ -6,6 +6,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.map
 
 val Context.store by preferencesDataStore("options")
+/** When the calls page was last looked at. */
+val SEEN = longPreferencesKey("seen")
 val Context.options get() = store.data.map { data ->
     Options(
         Motion.entries.associateWith { m ->
