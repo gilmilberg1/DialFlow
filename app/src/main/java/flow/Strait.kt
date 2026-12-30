@@ -44,14 +44,13 @@ fun melt(a: Float, b: Float, soft: Float): Float {
     return max(a, b) + near * near * soft / 4
 }
 
-private fun cap(x: Float, from: Float, to: Float, r: Float): Float = when {
-    x < from -> from - x
-    x > to -> x - to
-    else -> {
-        val d = when { x < from + r -> from + r - x; x > to - r -> x - to + r; else -> 0f }
-        return sqrt((r * r - d * d).coerceAtLeast(0f))
-    }
-}.let { -it }
+/** Half the height at [x] of a capsule between [from] and [to]. Outside of it the distance, below zero. */
+private fun cap(x: Float, from: Float, to: Float, r: Float): Float {
+    if (x < from) return x - from
+    if (x > to) return to - x
+    val d = when { x < from + r -> from + r - x; x > to - r -> x - to + r; else -> 0f }
+    return sqrt((r * r - d * d).coerceAtLeast(0f))
+}
 
 /**
  * All calls or only the missed ones. A slim strait of glass, and in it one raised drop that belongs to the chosen side. It
