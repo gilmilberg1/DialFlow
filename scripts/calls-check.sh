@@ -33,8 +33,9 @@ holder() { sh cmd role get-role-holders android.app.role.DIALER | tr -d '\r'; }
 scene() { sh logcat -d -s DialFlowCall:D | grep -o "scene=.*" | tail -1 | tr -d '\r'; }
 until_scene() { for _ in $(seq 20); do scene | grep -q "$1" && return 0; sleep .5; done; echo "app says $(scene)"; return 1; }
 drawn() { local n; for n in $(seq 30); do sh logcat -d -s DialFlowCall:D | grep -o "drawn=[A-Za-z]*" | tail -1 | grep -q "=$1$" && { sleep 1; return 0; }; sleep .5; done; echo "drawn: $(sh logcat -d -s DialFlowCall:D | grep "drawn=" | tail -2)"; return 1; }
-# The modem sometimes swallows a caller who comes right after a change of the running call.
-second() { sleep 3; for _ in 1 2 3; do gsm call "$1"; until_phone "ACTIVE RINGING" && return 0; done; return 1; }
+# The emulator's modem lets a second caller through only when the first call went out. It answers such a call by itself, nobody is called.
+out() { sh am start -a android.intent.action.CALL -d "tel:$1" > /dev/null; until_phone ACTIVE; }
+second() { sleep 3; for _ in 1 2; do timeout 20 adb emu gsm call "$1" | tr -d '\r'; until_phone "ACTIVE RINGING" && return 0; done; timeout 20 adb emu gsm list || true; return 1; }
 expect() { local name=$1; shift; if "$@"; then ok "$name"; else fail "$name"; fi; }
 find() {
   # Not on the shared storage, which does not exist before the first unlock.
@@ -119,7 +120,7 @@ expect "in use: the notification names the caller" noticed "אמא"
 pick
 expect "in use: answered from the notification" until_phone ACTIVE
 expect "in use: the call screen opens" until_front CallActivity
-expect "in use: the running call is drawn" drawn Talking; shot 11-active
+expect "in use: the running call is drawn" drawn Talking; sleep 3; shot 11-active
 
 step "Buttons of a running call"
 sh input tap $mute; sleep 1.5; expect "mute" until_scene "muted=true"
@@ -130,24 +131,27 @@ sh input tap $hide; sleep 1.5
 sh input tap $hold; expect "hold" until_phone ON_HOLD; sleep 2.5; shot 14-hold
 sh input tap $hold; expect "resume" until_phone ACTIVE
 
+sh "input tap $red; input tap $red"; expect "hung up" until_phone ""; sleep 1; shot 24-ended
+sleep 1.5; expect "a second tap on hang up calls nobody" until_phone ""
+sleep 4; expect "the end leaves by itself" not_in_front CallActivity
+
 step "Second call"
+expect "a call out" out $mum; until_front CallActivity || true
 expect "second call rings" second $dan; sleep 4; shot 20-second
 swipe $fx $fy2 $((fx + 300)) $((fy2 + 10)); expect "second call answered by pulling right" until_phone "ACTIVE ON_HOLD"; sleep 3; shot 21-two
-sh input tap $hold; sleep 3; expect "swap keeps both" until_phone "ACTIVE ON_HOLD"; shot 22-swapped
+sh input tap $hold; sleep 3; expect "swap keeps both" until_phone "ACTIVE ON_HOLD"; expect "swap: the first one talks" noticed "אמא"; shot 22-swapped
 sh input tap $red; sleep 3; expect "hanging up leaves the other" some_call; shot 23-one-left
-sh "input tap $red; input tap $red"; expect "both ended" until_phone ""; drawn Ended || true; shot 24-ended
-sleep 2; expect "a second tap on hang up calls nobody" until_phone ""
-sleep 5; expect "the end leaves by itself" not_in_front CallActivity
+sh input tap $red; expect "both ended" until_phone ""; sleep 6
 
 step "End and answer"
-gsm call $mum; until_phone RINGING || true; sleep 2; pick; until_phone ACTIVE || true; sleep 2
-second $dan || true; sleep 3.5; sh input tap $(px 378) $(px 1324); expect "end and answer" until_phone ACTIVE
+out $mum || true; expect "end and answer: the second one rings" second $dan; sleep 3.5
+sh input tap $(px 378) $(px 1324); expect "end and answer" until_phone ACTIVE
 sleep 2; expect "end and answer: the second one talks" noticed "דניאל"
 finish $dan; finish $mum; until_phone "" || true; sleep 5
 
 step "Dark"
 sh cmd uimode night yes; sleep 1; gsm call $mum; until_phone RINGING || true; sleep 2
-body; drawn Incoming || true; shot 30-dark-incoming
+body; drawn Incoming || true; sleep 2; shot 30-dark-incoming
 swipe $fx $fy $((fx + 300)) $((fy + 10)); expect "dark: answered by pulling" until_phone ACTIVE; sleep 3.5; shot 31-dark-active
 finish $mum; sh cmd uimode night no; sleep 5
 

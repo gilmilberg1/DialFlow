@@ -150,12 +150,13 @@ class PlainCallActivity : ComponentActivity() {
         }.also { page.addView(it) }
         val dark = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
         page.setBackgroundColor(if (dark) 0xff121514.toInt() else 0xfff5f4ef.toInt())
-        WindowCompat.getInsetsController(window, page).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         val state = text(18f); val name = text(34f)
         listOf(state, name).forEach { it.setTextColor(if (dark) 0xfff2f5f3.toInt() else 0xff0f1214.toInt()) }
         val answer = button(0xff219f50.toInt()); val end = button(0xffd32f2f.toInt()); val speaker = button(null)
         answer.setText(R.string.answer)
         setContentView(page)
+        // Only looks, and only once the content is there: Android has nothing to color before that and throws.
+        try { WindowCompat.getInsetsController(window, page).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } } catch (_: RuntimeException) {}
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
         lifecycleScope.launch { Desk.board.collect { board ->
             val leg = board.front?.takeIf { it.state.live } ?: return@collect finishAndRemoveTask()
