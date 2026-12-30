@@ -56,6 +56,7 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
         if (state != Lifecycle.State.RESUMED) return@pointerInput
         awaitEachGesture {
             val down = awaitFirstDown()
+            trace { "tile down" }
             val at = place[0]?.takeIf { it.isAttached } ?: return@awaitEachGesture
             val start = at.localToRoot(down.position)
             val reducer = GestureReducer(viewConfiguration.touchSlop / density, options.vertical) { way ->
@@ -109,7 +110,10 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
                         continue
                     }
                     val change = event.changes.singleOrNull() ?: break
-                    if (change.id != down.id || change.isConsumed || lifecycle.currentState != Lifecycle.State.RESUMED) break
+                    if (change.id != down.id || change.isConsumed || lifecycle.currentState != Lifecycle.State.RESUMED) {
+                        trace { "tile lost it, consumed ${change.isConsumed}, ${lifecycle.currentState}" }
+                        break
+                    }
                     elapsed = change.uptimeMillis - down.uptimeMillis
                     // The slot itself moves while people are rearranged, so distances are taken in the window.
                     val finger = place[0]?.takeIf { it.isAttached }?.localToRoot(change.position) ?: break
@@ -139,6 +143,7 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
                     preview(d)
                 }
             } finally {
+                trace { "tile up, ${reducer.phase}, $armed, $done" }
                 pressed = false
                 if (reducer.phase == Phase.Lifted) {
                     shuffle.drop()
@@ -172,9 +177,13 @@ fun Modifier.singleTouch() = pointerInput(Unit) {
         var blocked = false
         while (true) {
             val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+            if (changes.any { it.pressed != it.previousPressed }) trace { "page ${if (changes[0].pressed) "down" else "up"}, consumed ${changes[0].isConsumed}" }
             if (changes.size > 1) blocked = true
             if (blocked) changes.forEach { it.consume() }
             if (changes.none { it.pressed }) blocked = false
         }
     }
 }
+
+/** Where touches go, for the emulator walk: `adb shell setprop log.tag.DialFlow DEBUG`. Silent otherwise, and never names anyone. */
+internal inline fun trace(text: () -> String) { if (android.util.Log.isLoggable("DialFlow", android.util.Log.DEBUG)) android.util.Log.d("DialFlow", text()) }

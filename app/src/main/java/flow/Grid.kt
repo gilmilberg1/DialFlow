@@ -153,6 +153,7 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
                 withFrameNanos {}
             }
         }
+        LaunchedEffect(state) { snapshotFlow { state.isScrollInProgress }.collect { trace { "grid scrolls $it at ${state.firstVisibleItemIndex}, ${state.firstVisibleItemScrollOffset}" } } }
         val earlier = stringResource(R.string.earlier)
         val later = stringResource(R.string.later)
         LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().fadesUnder().onPlaced { shuffle.frame = it }, state,

@@ -30,6 +30,10 @@ sh settings put system screen_off_timeout 1800000
 sh svc power stayon true
 sh cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural || true
 
+# Where touches go. Printed when the walk stops, so that a lost gesture can be explained.
+sh setprop log.tag.DialFlow DEBUG
+trap 'timeout 20 adb logcat -d -v time -s DialFlow:D > "$out/trace.txt" 2>/dev/null || true; tail -45 "$out/trace.txt" | cut -c1-140 || true' EXIT
+
 step "Synthetic contacts"
 adb install -r "$apks/app-debug.apk"; adb install -r "$apks/app-debug-androidTest.apk"
 LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true -e cast $([[ $part == screens ]] && echo false || echo true) -e chat $([[ $part == drag ]] && echo true || echo false) $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
