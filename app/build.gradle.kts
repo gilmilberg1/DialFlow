@@ -14,14 +14,17 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
-        versionCode = 17
-        versionName = "0.5.1"
+        versionCode = 20
+        versionName = "0.5.4"
     }
     buildTypes {
         // The delivered build is not debuggable, because debuggable Compose drops frames during the drag.
         // Gradle signs it with the throwaway debug key for tests. Delivery replaces that signature, see SIGNING.md.
         release {
-            isMinifyEnabled = false
+            // Smaller and faster from the first start on. The emulator drives exactly this build, so what R8 breaks shows there.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "rules.pro")
             signingConfig = signingConfigs.getByName("debug")
         }
     }

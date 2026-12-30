@@ -85,7 +85,7 @@ fun SimRow(sims: Sims, person: Person) {
     val chosen by remember(person.key) { context.store.data.map { it[simKey(person.key)] } }.collectAsStateWithLifecycle(null)
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { turn++; open = it }
     val same = stringResource(R.string.sim_same)
-    ChoiceRow(stringResource(R.string.sim), list.find { it.id == chosen }?.name ?: same) {
+    MenuRow(stringResource(R.string.sim), Glyphs.card, value = list.find { it.id == chosen }?.name ?: same) {
         if (sims.allowed()) { turn++; open = true } else ask.launch(Manifest.permission.READ_PHONE_STATE)
     }
     if (open) Tray(stringResource(R.string.sim), { open = false }, person.name) { leave ->
@@ -95,15 +95,5 @@ fun SimRow(sims: Sims, person: Person) {
                 leave()
             }
         }
-    }
-}
-
-@Composable
-private fun ChoiceRow(title: String, value: String, act: () -> Unit) {
-    val look = LocalLook.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).tappable(depth = .985f, onClick = act).padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value, color = look.soft, fontSize = 15.sp, maxLines = 1)
-        Icon(Glyphs.onward, null, Modifier.size(15.dp).scale(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 1f), tint = look.faint)
     }
 }

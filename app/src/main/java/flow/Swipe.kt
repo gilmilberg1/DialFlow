@@ -20,7 +20,6 @@ import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -96,9 +95,6 @@ class RowPull(private val slop: Float, private val from: Float = 0f) {
     }
 }
 
-/** How strongly the whole row is colored, from the first movement to the armed point. No step anywhere on the way. */
-fun tint(progress: Float): Float = progress.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-
 /** Where a row stands now, in pixels of the glass. Read only while drawing, so a pull never composes anything. */
 @Stable
 class Slide {
@@ -109,18 +105,43 @@ class Slide {
     internal var home: Job? = null
 }
 
-/** Signs and names of the actions, ready to draw. One set serves every row, so that nothing is prepared when a pull begins. */
-class Signs(val icons: Map<Action, Painter>, val names: Map<Action, TextLayoutResult>)
+/** From the capsule at rest, 0, to the bubble with its bridge, 1, after [way] dp. It follows the finger and has no step. */
+fun swell(way: Float) = (abs(way) / 44f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+
+/** How much of its color the travelling row has taken after [way] dp. 1 is what the drawing shows, the armed point lies a little beyond. */
+fun tint(way: Float) = (abs(way) / 59f).coerceIn(0f, 1.35f)
+
+/**
+ * A strip with a round end, joined by a soft neck. The strip is 2 [q] high and ends at [tail], the round end has the radius
+ * [r] around [x]. Where both are equally high this is a plain capsule, so the shape grows out of it without a jump.
+ */
+fun Path.bridge(tail: Float, x: Float, y: Float, q: Float, r: Float, f: Float) {
+    val side = if (x > tail) 1f else -1f
+    val d = sqrt(((r + f) * (r + f) - (q + f) * (q + f)).coerceAtLeast(0f))
+    val angle = Math.toDegrees(atan2(q + f, d).toDouble()).toFloat()
+    // Written for a round end on the right, and mirrored for the other side.
+    fun arc(at: Float, high: Float, radius: Float, start: Float, sweep: Float) =
+        arcTo(Rect(Offset(x + side * at, high), radius), if (side > 0) start else 180f - start, side * sweep, false)
+    val end = side * (tail - x) + q
+    rewind()
+    moveTo(x + side * end, y - q)
+    lineTo(x - side * d, y - q)
+    arc(-d, y - q - f, f, 90f, angle - 90f)
+    arc(0f, y, r, 180f + angle, 360f - 2 * angle)
+    arc(-d, y + q + f, f, -angle, angle - 90f)
+    lineTo(x + side * end, y + q)
+    arc(end, y, q, 90f, 180f)
+    close()
+}
+
+/** The signs of the actions, ready to draw. One set serves every row, so that nothing is prepared when a pull begins. */
+class Signs(val icons: Map<Action, Painter>)
 val LocalSigns = staticCompositionLocalOf<Signs?> { null }
 
 @Composable
 fun rememberSigns(): Signs {
-    val actions = listOf(Action.Call, Action.Chat, Action.Sms)
-    val icons = actions.associateWith { rememberVectorPainter(it.glyph()) }
-    val names = actions.associateWith { stringResource(it.label) }
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.sp)
-    return remember(names, measurer, style, LocalDensity.current) { Signs(icons, names.mapValues { measurer.measure(it.value, style, maxLines = 1, softWrap = false) }) }
+    val icons = listOf(Action.Call, Action.Chat, Action.Sms).associateWith { rememberVectorPainter(it.glyph()) }
+    return remember(icons) { Signs(icons) }
 }
 
 /** Reads the finger. It sits on the place of the row and not on the row itself, which moves. */
@@ -183,7 +204,7 @@ fun Modifier.pulls(slide: Slide, swipe: Swipe?): Modifier {
                 if (pull.pulling) {
                     slide.armed = null
                     val v = speed.calculateVelocity().x.let { if (it.isNaN()) 0f else it }
-                    val wide = size.width.toFloat()
+                    val wide = size.width + 40 * this@awaitEachGesture.density
                     val way = chosen
                     slide.home = scope.launch {
                         // What was chosen leaves in its own direction, at least as fast as the finger. Then the row comes back calmly.
@@ -217,58 +238,132 @@ fun Modifier.offers(swipe: Swipe?): Modifier {
     }
 }
 
+/** What lies beside a row. It decides where a pulled row goes: over the edge of the glass, or away inside its own space. */
+enum class Beside { Glass, Letters, Card }
+
+/** What the parts of a row do while it travels. All of it happens while drawing. */
+class Travel(val moves: Modifier, val body: Modifier, val text: Modifier, val call: Modifier, val disc: () -> Float)
+
+private const val THIN = 6.4f
+
 /**
- * A row stuck to the finger. The space it leaves shows the action's color with its sign and name, and the whole length of
- * the row takes the same color little by little, until at the armed point both are one. Everything happens while drawing:
- * a pull composes nothing and measures nothing. [row] gets what moves it.
+ * A row stuck to the finger. At rest it is a capsule. As the pull begins its strip gets thinner and the end with the picture
+ * stays behind as a bubble on a bridge, a second bubble with the sign of the action opens where the row was, and the color
+ * runs along the whole length. Letting go turns it back into the capsule. A pull composes nothing and measures nothing.
+ * [face] says whether the row begins with a picture, [press] is the color of a touch.
  */
 @Composable
-fun Pulled(swipe: Swipe?, modifier: Modifier = Modifier, row: @Composable (Modifier) -> Unit) {
+fun Pulled(swipe: Swipe?, modifier: Modifier = Modifier, beside: Beside = Beside.Glass, face: Boolean = true, press: () -> Color = { Color.Transparent }, row: @Composable (Travel) -> Unit) {
     val slide = remember { Slide() }
     val signs = LocalSigns.current ?: rememberSigns()
     val look = LocalLook.current
     val left = swipe?.left
-    val moves = remember(slide) { Modifier.graphicsLayer { translationX = slide.shift } }
-    Box(modifier.fillMaxWidth().pulls(slide, swipe).graphicsLayer { clip = slide.shift != 0f; shape = rowShape }.drawWithCache {
-        class Side(val action: Action, val right: Boolean) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val touch by rememberUpdatedState(press)
+    val screen = LocalDensity.current.density
+    val travel = remember(slide, look, left, rtl, face, screen) {
+        val paint = Paint()
+        Travel(
+            moves = Modifier.graphicsLayer { translationX = slide.shift },
+            body = Modifier.drawWithCache {
+                val r = size.height / 2
+                val fill = if (look.dark) listOf(lerp(look.card, Color.White, .055f), look.card) else listOf(Color.White, Color(0xfffaf9f6))
+                val white = Brush.verticalGradient(fill)
+                val rim = Stroke(1.dp.toPx())
+                val edge = if (look.dark) look.edge.copy(alpha = .7f) else look.edge
+                val soft = Paint().asFrameworkPaint().apply {
+                    isAntiAlias = true
+                    color = fill[1].toArgb()
+                    setShadowLayer(7.dp.toPx(), 0f, 2.4.dp.toPx(), look.shadow.copy(alpha = if (look.dark) .45f else .13f).toArgb())
+                }
+                // Rich beside the sign, softer at the other end. Laid over the white, so one brush serves every strength.
+                fun color(action: Action, right: Boolean) = look.tone(action).let { (if (right) 0f else size.width).let { x ->
+                    Brush.horizontalGradient(listOf(it.top.copy(alpha = .46f), it.glow.copy(alpha = .30f)), startX = x, endX = size.width - x) } }
+                val tints = left?.let { color(Action.Call, true) to color(it, false) }
+                val path = Path()
+                val head = if (rtl) size.width - r else r
+                val tail = if (rtl) 0f else size.width
+                onDrawBehind {
+                    val shift = slide.shift
+                    if (shift == 0f) {
+                        // The blurred shadow of a round rectangle is one the graphics chip keeps ready, so many rows cost little.
+                        drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, soft) }
+                        drawRoundRect(white, cornerRadius = CornerRadius(r))
+                        drawRoundRect(edge, cornerRadius = CornerRadius(r), style = rim)
+                        val c = touch()
+                        if (c.alpha > 0f) drawRoundRect(c, cornerRadius = CornerRadius(r))
+                    } else {
+                        val way = shift / density
+                        val q = r - THIN.dp.toPx() * swell(way)
+                        path.bridge(tail, if (face) head else if (rtl) size.width - q else q, r, q, if (face) r else q, 27.dp.toPx())
+                        drawIntoCanvas {
+                            it.nativeCanvas.drawRoundRect(0f, r - q, size.width, r + q, q, q, soft)
+                            if (face) it.nativeCanvas.drawCircle(head, r, r, soft)
+                        }
+                        drawPath(path, white)
+                        if (tints != null) drawPath(path, if (shift > 0) tints.first else tints.second, alpha = tint(way).coerceAtMost(1f))
+                        if (tints != null && tint(way) > 1f) drawPath(path, if (shift > 0) tints.first else tints.second, alpha = tint(way) - 1f)
+                        drawPath(path, edge, style = rim)
+                    }
+                }
+            },
+            // Grey and red turn to ink on the color.
+            text = Modifier.drawWithContent {
+                val t = tint(slide.shift / density).coerceAtMost(1f)
+                if (t == 0f) return@drawWithContent drawContent()
+                val ink = look.ink
+                paint.colorFilter = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(1 - t, 0f, 0f, 0f, ink.red * 255 * t, 0f, 1 - t, 0f, 0f, ink.green * 255 * t,
+                    0f, 0f, 1 - t, 0f, ink.blue * 255 * t, 0f, 0f, 0f, 1f, 0f)))
+                drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), paint); drawContent(); it.restore() }
+            },
+            // Pulled towards the call, the button of the row gives way to the sign that opens beside it.
+            call = Modifier.graphicsLayer { alpha = if ((slide.shift > 0) == rtl && slide.shift != 0f) (1f - abs(slide.shift) / density / 22f).coerceAtLeast(0f) else 1f },
+            disc = { 1f - swell(slide.shift / screen) }
+        )
+    }
+    Box(modifier.fillMaxWidth().pulls(slide, swipe).drawWithCache {
+        val r = size.height / 2
+        class Lane(action: Action, val right: Boolean) {
             val tone = look.tone(action)
-            // Rich where the sign stands, lighter under the name.
-            val near = if (look.dark) tone.low else lerp(tone.top, tone.low, .55f)
-            val far = if (look.dark) lerp(tone.low, look.canvas, .35f) else lerp(tone.top, tone.glow, .5f)
-            val brush = (if (right) 0f else size.width).let { Brush.horizontalGradient(0f to near, .85f to far, startX = it, endX = size.width - it) }
-            val ink = lerp(tone.low, Color.Black, .22f).let(ColorFilter::tint)
+            val near = lerp(tone.top, tone.low, if (look.dark) .6f else .38f)
+            val far = if (look.dark) lerp(tone.low, look.canvas, .2f) else lerp(tone.top, tone.glow, .6f)
+            val brush = (if (right) 0f else size.width).let { Brush.horizontalGradient(0f to near, .9f to far, startX = it, endX = size.width - it) }
+            val icon = signs.icons.getValue(action)
+            val side = (if (action == Action.Chat) 29 else 27).dp.toPx()
         }
-        val sides = if (left == null) null else Side(Action.Call, true) to Side(left, false)
-        val light = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (look.dark) .10f else .26f), Color.Transparent), 0f, size.height * .6f)
-        val round = CornerRadius(18.dp.toPx())
-        val firm = (ROW_ARM_DP - 8f).dp.toPx()
-        val spot = 44.dp.toPx()
-        onDrawBehind {
+        val lanes = left?.let { Lane(Action.Call, true) to Lane(it, false) }
+        val light = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (look.dark) .12f else .34f), Color.Transparent), 0f, size.height * .62f)
+        val white = ColorFilter.tint(Color.White)
+        val path = Path()
+        // The space a row may use when something stands beside it: its own round end there, and no end towards the glass.
+        val space = if (beside == Beside.Glass) null else Path().apply {
+            val far = if (beside == Beside.Letters) 60.dp.toPx() else 0f
+            addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r)))
+            if (far > 0f) addRect(if (rtl) Rect(r, -far, size.width + far, size.height + far) else Rect(-far, -far, size.width - r, size.height + far))
+        }
+        onDrawWithContent {
             val shift = slide.shift
-            if (shift == 0f || sides == null) return@onDrawBehind
-            val side = if (shift > 0) sides.first else sides.second
-            val wide = abs(shift).coerceAtMost(size.width)
-            val from = if (side.right) 0f else size.width - wide
-            val p = wide / firm
-            drawRoundRect(side.brush, cornerRadius = round, alpha = tint(p))
-            drawRoundRect(side.brush, Offset(from, 0f), Size(wide, size.height), round, alpha = (p * 4).coerceAtMost(1f))
-            drawRoundRect(light, cornerRadius = round, alpha = tint(p))
-            // The sign stands in the middle of the space that is free, up to its place.
-            val grown = ((wide - 18.dp.toPx()) / 38.dp.toPx()).coerceIn(0f, 1f)
-            if (grown == 0f) return@onDrawBehind
-            val name = signs.names.getValue(side.action)
-            val x = minOf(spot, wide / 2).let { if (side.right) it else size.width - it }
-            val disc = 16.5.dp.toPx()
-            val high = 2 * disc + 2.dp.toPx() + name.size.height
-            val top = (size.height - high) / 2
-            scale(.6f + .4f * grown + .14f * slide.pop.value, Offset(x, size.height / 2)) {
-                drawCircle(Color.White, disc, Offset(x, top + disc), .94f * grown)
-                val icon = 19.dp.toPx()
-                translate(x - icon / 2, top + disc - icon / 2) { with(signs.icons.getValue(side.action)) { draw(Size(icon, icon), grown, side.ink) } }
-                drawText(name, side.tone.tipInk, Offset(x - name.size.width / 2f, top + 2 * disc + 2.dp.toPx()), grown)
+            if (shift == 0f || lanes == null) return@onDrawWithContent drawContent()
+            fun paint() {
+                val lane = if (shift > 0) lanes.first else lanes.second
+                val way = shift / density
+                val m = swell(way)
+                val q = r - THIN.dp.toPx() * m
+                val round = r - 2.dp.toPx() * m
+                if (lane.right) path.bridge(size.width, round, r, q, round, 27.dp.toPx()) else path.bridge(0f, size.width - r, r, q, r, 27.dp.toPx())
+                drawPath(path, lane.brush, alpha = (abs(way) / 6f).coerceAtMost(1f))
+                drawPath(path, light)
+                // The sign stands in the middle of the space that is free, up to the middle of its bubble, and is never larger than it.
+                val free = abs(shift)
+                val grown = ((free - 14.dp.toPx()) / 36.dp.toPx()).coerceIn(0f, 1f)
+                if (grown > 0f) {
+                    val x = minOf(round, free / 2).let { if (lane.right) it else size.width - it }
+                    val side = lane.side * (.45f + .55f * grown + .16f * slide.pop.value)
+                    translate(x - side / 2, r - side / 2) { with(lane.icon) { draw(Size(side, side), grown, white) } }
+                }
+                drawContent()
             }
+            if (space == null) paint() else clipPath(space) { paint() }
         }
-    }) { row(moves) }
+    }) { row(travel) }
 }
-
-private val rowShape = RoundedCornerShape(18.dp)

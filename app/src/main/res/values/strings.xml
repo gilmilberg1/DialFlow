@@ -130,7 +130,7 @@
   <string name="save_number">Save the number</string>
   <string name="contact_new">New contact</string>
   <string name="no_missed">No missed calls</string>
-  <string name="show_which">Which calls to show</string>
+  <string name="all_answered">Every call was answered</string>
   <string name="past">Previous calls</string>
   <string name="past_more">All previous calls</string>
   <plurals name="missed_calls">

@@ -71,14 +71,25 @@ The label stands above the picture, because a thumb covers the place below it; i
 
 Every color of an action comes from its `Tone`. WhatsApp green, call blue, message purple, more actions gray.
 
-## Pulling a row
-Every list of people or numbers. **The row is stuck to the finger**, one to one in both directions and without a limit, and the color belongs to its whole length (the owner, 2026-12-30: first a small tile, then a color on its own curve were rejected; the second did not feel smooth).
+## The bar for everything
+The owner, 2026-12-30, about a plain segmented control above the calls: a beautiful bar, a stunning transition, an amazing design, that is how this app is made. So nothing ships that looks like a stock control, and nothing appears, leaves or changes with a cut. Beautiful here still means thin, light and calm.
 
-The space the row leaves shows the action's color with the sign in its middle, up to 44 dp from the edge. At the same time the whole length takes the same color (`tint`), and at the armed point, 84 dp, both are one. There is no step on the way: one pulse and a small jump of the sign mark the point. Back below 70 dp it lets go.
+**The strait** above the calls (`Strait.kt`) is the pattern for choosing between two views of one list. A slim strip of glass, 34 dp high, holds one raised drop of 42 dp that belongs to the chosen side and melts into the strip through a soft neck. On its way the front of the drop leaves first and the back follows (`drop`), it narrows in the middle, and its color leads from mint through pearl to a soft red. It follows a finger one to one and a tap with a calm spring (.78, 170). The list is part of the same movement: the calls that will leave fade with the drop, then the missed ones glide together (`glides`). With nothing missed, soft rings open around a handset.
+
+**The small parts** in Controls.kt and People.kt: `Mark` for chosen or not (a glass bubble that fills with mint while the check mark is written), `Tag` for a group (mint spreads through the capsule from the mark), `MenuRow` for something to do (a sign in a bubble, words that roll over when they change, optionally a value). The history in a card is a thread with one bead for each call. What appears after a card has opened expands softly. Do not use Material's radio button, checkbox or divider.
+
+## Pulling a row
+Every list of people or numbers. **The row is stuck to the finger**, one to one in both directions and without a limit, and the color belongs to its whole length (the owner, 2026-12-30: a small tile and a color on its own curve were both rejected; the second did not feel smooth).
+
+**A capsule at rest, a bubble on a bridge in the pull** (the owner's final word, 2026-12-30; docs/design/rows, 1 for rest and 3 for the pull). At rest every row is a white capsule of its own, 58 dp high and 67 dp from the next, with the picture as its round end and no divider. As the pull begins, `swell` thins the strip to 45 dp within 44 dp of travel while the end with the picture stays: that is the bubble, joined by a neck of two arcs of 27 dp (`Path.bridge`). With equal heights that outline is the capsule itself, so there is no step between the two. Picture, name and time keep their places in both.
+
+Behind it the row's own outline opens in the action's color, with the white sign in a bubble of its own at the uncovered end, no disc and no label. The traveling row takes the light tint of the color along its whole length (`tint`), and its text turns to ink. Pulled towards the call its own handset gives way to the sign. At 84 dp one pulse and a small jump of the sign mark the point, back below 70 dp it lets go. In the calls a row leaves over the edge of the glass, beside the letters it slides away inside its own space (`Beside`).
+
+The resting shadow is that of a plain round rectangle, the cheap kind, because every visible row draws it while the list scrolls. The bridge is built only while a row moves.
 
 Letting go reads the finger's speed. Armed, or flicked (1000 dp/s after 32 dp, clearly level), the row leaves in its direction and comes back calmly. Thrown backwards nothing happens. Otherwise it goes home at the finger's speed and never past its place. A row on its way home can be caught.
 
-Right is blue with the handset, left green with WhatsApp or purple with the message, rich where the sign stands and lighter under the name, a soft light along the top. Everything happens in the draw phase (`Slide` is read nowhere else): a pull composes and measures nothing, and `Signs` are prepared once for all rows.
+Right is blue with the handset, left green with WhatsApp or purple with the message, rich where the sign stands and lighter at the other end, a soft light along the top. Dark is derived, not drawn. Everything happens in the draw phase (`Slide` is read nowhere else): a pull composes and measures nothing, and `Signs` are prepared once for all rows.
 
 ## Motion
 Presses respond with a spring to 94 %. Pages enter from the side of their item in the bar (320 ms, a fifth of the width) and push the old one out. **The bar is alive:** one spring (damping .82, stiffness 260) carries the dip along the arc to the chosen item, the surface reshapes around it on every frame, and the light travels inside it. The large circle rides in the dip all the way, so the dip is never empty. It works like a lens: what it passes shows in it, large and green. The small circles melt into it as it arrives and come back as it leaves. No item owns the dip. A change of theme dissolves: the last picture of the old theme fades over the new one in 360 ms. Sheets of the settings page rise from the bottom; the cards of a person arrive from 88 % with a spring over a blurred page. The bar shows a real blurred copy of the page under it on Android 12 and later, and a nearly solid surface before that.

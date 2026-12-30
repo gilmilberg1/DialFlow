@@ -136,14 +136,18 @@ step "Other screens"
 tap "אנשי קשר" 4; shot 11-contacts
 row 18-row אבא
 tap "שיחות"; shot 12-calls-explained
-sh pm grant $pkg android.permission.READ_CALL_LOG; start 5
+# An open page notices a permission given from outside only when it comes back, so the app starts anew, on the favorites.
+sh pm grant $pkg android.permission.READ_CALL_LOG; sh am force-stop $pkg; start 6
 # A call missed while the app is open: the bar marks it until the calls page was seen.
 now=$(($(date +%s) * 1000 + 3000)); call 0545550103 3 0 0 1; sleep 5; shot 20-missed-mark
 tap "שיחות" 3; shot 12-calls
 row 18-call אבא
 tap "פרטי איש קשר אבא" 3; shot 20-card-from-call; sh input keyevent BACK; sleep 2
 tap "פרטי איש קשר 0545550199" 3; shot 20-card-of-number; sh input keyevent BACK; sleep 2
-tap "לא נענו" 2; shot 20-missed-only; tap "הכל" 2
+tap "לא נענו" 2; shot 20-missed-only; tap "הכול" 2
+# The way itself, with the system's animations ten times slower, and the drop under a finger half way.
+sh settings put global animator_duration_scale 10; sleep 1; tap "לא נענו" 1.2; shot 24-strait-way; sleep 6; sh settings put global animator_duration_scale 1; sleep 1
+read -r x y <<< "$(find "לא נענו")"; sh "input motionevent DOWN $x $y; input motionevent MOVE $((x + 60)) $y; input motionevent MOVE $((x + 170)) $y"; sleep 1.5; shot 24-strait-held; sh "input motionevent MOVE $((x + 340)) $y; input motionevent UP $((x + 340)) $y"; sleep 2; shot 24-strait-back
 tap "חייגן"; shot 13-keypad
 tap "הגדרות"; shot 14-settings
 tap "מועדפים"; tap "עריכה"; shot 15-arrange; tap "סיום"
@@ -224,7 +228,7 @@ if [[ $part == drag || $part == all ]]; then
 step "Rows"
 # Here everyone but one has WhatsApp, so the left side is green.
 tap "אנשי קשר" 3; row 18-chat יעל
-tap יעל 3; shot 19-card; read -r x y <<< "$(find שיחה)"; drag 19-card-number 640 $((y + 420)) -1 0 100; cancel_at 640 $((y + 420)); sh input keyevent BACK; sleep 2
+tap יעל 3; shot 19-card; sh input swipe 540 1600 540 700 600; sleep 2; shot 19-card-end; sh input swipe 540 700 540 1700 400; sleep 2; read -r x y <<< "$(find שיחה)"; drag 19-card-number 640 $((y + 420)) -1 0 100; cancel_at 640 $((y + 420)); sh input keyevent BACK; sleep 2
 sh cmd uimode night yes; sleep 3; read -r x y <<< "$(find יעל)"; drag 18-chat-dark 660 "$y" -1 0 100; cancel_at 660 "$y"; sh cmd uimode night no; sleep 2
 tap "מועדפים" 3
 step "Drag"

@@ -5,17 +5,23 @@ import android.content.ClipboardManager
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Intents.Insert
 import android.widget.Toast
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.core.net.toUri
@@ -59,6 +65,7 @@ private fun Context.copy(number: String) {
     if (android.os.Build.VERSION.SDK_INT < 33) say(R.string.copied)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonCard(model: Model, p: Person, dismiss: () -> Unit, send: (Action, Person?, String?) -> Unit) {
     val db = model.db
@@ -81,40 +88,43 @@ private fun PersonCard(model: Model, p: Person, dismiss: () -> Unit, send: (Acti
             p.lines.forEach { line ->
                 // A number is a row like any other: it is called with a tap and pulled to both sides.
                 val pull = swipe(line.chat) { send(it, p, line.raw) }
-                Pulled(pull) { moves ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).then(moves).offers(pull)
+                Pulled(pull, Modifier.padding(vertical = 4.dp), Beside.Card, face = false) { travel ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).then(travel.moves).then(travel.body).offers(pull)
                         .tappable(depth = .985f, hold = stringResource(R.string.copy) to { context.copy(line.raw) }) { send(Action.Call, p, line.raw) }
-                        .padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (several) RadioButton(line == own, { scope.launch { db.remember(p.key, line.raw) } })
-                        Column(Modifier.weight(1f)) {
+                        .padding(start = if (several) 6.dp else 20.dp, end = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (several) Box(Modifier.size(48.dp).selectable(line == own, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { scope.launch { db.remember(p.key, line.raw) } }.semantics { contentDescription = line.raw }, contentAlignment = Alignment.Center) { Mark(line == own) }
+                        Column(Modifier.weight(1f).then(travel.text)) {
                             Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
                             Text(line.label, style = MaterialTheme.typography.bodySmall, color = LocalLook.current.muted)
                         }
-                        Icon(Glyphs.receiver, null, Modifier.padding(horizontal = 6.dp).size(19.dp), tint = LocalLook.current.tone(Action.Call).ink)
+                        RoundCall(p.name, travel, null)
                     }
                 }
             }
-            if (several) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(answer == ASK, { scope.launch { db.remember(p.key, ASK) } })
+            if (several) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(answer == ASK, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { scope.launch { db.remember(p.key, ASK) } }
+                .padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Mark(answer == ASK) }
                 Text(stringResource(R.string.ask), style = MaterialTheme.typography.bodyLarge)
             }
-            if (star) {
-                Section(stringResource(R.string.groups))
-                groups.forEach { g ->
-                    val link = Member(p.key, g.id)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(link in members, { scope.launch { if (it) db.join(link) else db.leave(link) } })
-                        Text(g.titleText(), style = MaterialTheme.typography.bodyLarge)
+            // Groups belong to favorites, so they open and close with the star.
+            AnimatedVisibility(star && groups.isNotEmpty(), enter = expandVertically(spring(.9f, 300f)) + fadeIn(tween(220, 80)), exit = shrinkVertically(spring(1f, 360f)) + fadeOut(tween(140))) {
+                Column {
+                    Section(stringResource(R.string.groups))
+                    FlowRow(Modifier.padding(horizontal = 6.dp), Arrangement.spacedBy(8.dp)) {
+                        groups.forEach { g ->
+                            val link = Member(p.key, g.id)
+                            Tag(g.titleText(), link in members) { scope.launch { if (it) db.join(link) else db.leave(link) } }
+                        }
                     }
                 }
             }
             SimRow(model.sims, p)
             Past(model.history, p.lines.map { it.raw })
-            HorizontalDivider(Modifier.padding(vertical = 6.dp, horizontal = 10.dp), color = LocalLook.current.line)
-            MenuRow(stringResource(if (star) R.string.remove else R.string.add)) {
+            Spacer(Modifier.height(8.dp))
+            MenuRow(stringResource(if (star) R.string.remove else R.string.add), Glyphs.star, if (star) LocalLook.current.star else LocalLook.current.faint) {
                 scope.launch { if (star) db.unfavorite(p.key, p.starred) else db.add(listOf(p.key)) }
             }
-            MenuRow(stringResource(R.string.editor)) { if (!context.launchSafe(Intent(Intent.ACTION_EDIT, p.key.toUri()))) context.say(R.string.unavailable) }
+            MenuRow(stringResource(R.string.editor), Glyphs.pencil) { if (!context.launchSafe(Intent(Intent.ACTION_EDIT, p.key.toUri()))) context.say(R.string.unavailable) }
         }
     }
 }
@@ -132,9 +142,9 @@ private fun NumberCard(history: History, number: String, dismiss: () -> Unit, se
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
             Actions(chats, send)
             Spacer(Modifier.height(12.dp))
-            MenuRow(stringResource(R.string.save_new)) { dismiss(); context.newContact(number = number) }
-            MenuRow(stringResource(R.string.save_to)) { dismiss(); context.addToContact(number) }
-            MenuRow(stringResource(R.string.copy)) { dismiss(); context.copy(number) }
+            MenuRow(stringResource(R.string.save_new), Glyphs.enrol) { dismiss(); context.newContact(number = number) }
+            MenuRow(stringResource(R.string.save_to), Glyphs.person) { dismiss(); context.addToContact(number) }
+            MenuRow(stringResource(R.string.copy), Glyphs.copy) { dismiss(); context.copy(number) }
             Past(history, listOf(number))
         }
     }
@@ -151,20 +161,39 @@ private fun Past(history: History, numbers: List<String>) {
         value = try { history.all().filter { tail(it.number) in own } } catch (_: RuntimeException) { emptyList() }
     }
     var more by remember { mutableStateOf(false) }
-    if (calls.isEmpty()) return
-    Section(stringResource(R.string.past))
-    Column(Modifier.animateContentSize()) {
-        calls.take(if (more) 60 else 4).forEach { call ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(horizontal = 10.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                Icon(if (call.kind == Kind.Out) Glyphs.outgoing else Glyphs.incoming, null, Modifier.size(12.dp),
-                    tint = when (call.kind) { Kind.Missed -> look.missed; Kind.Out -> look.accent; Kind.In -> look.tone(Action.Call).ink })
-                Text(stringResource(call.kind.label), color = if (call.kind == Kind.Missed) look.missed else look.ink, fontSize = 15.sp)
-                Text(stamp(context, call.time, false), Modifier.weight(1f), color = look.muted, fontSize = 13.sp, maxLines = 1)
-                if (call.seconds > 0) Text("\u2066" + android.text.format.DateUtils.formatElapsedTime(call.seconds) + "\u2069", color = look.soft, fontSize = 13.sp)
+    // The log is read after the card has opened, so its place opens softly.
+    AnimatedVisibility(calls.isNotEmpty(), enter = expandVertically(spring(.95f, 260f)) + fadeIn(tween(260, 100)), exit = fadeOut()) {
+        Column {
+            Section(stringResource(R.string.past))
+            val shown = calls.take(if (more) 60 else 4)
+            // A thread through time: one bead for each call, in the color of its kind.
+            Column(Modifier.animateContentSize(spring(.9f, 240f))) {
+                shown.forEachIndexed { i, call -> key(call.time) {
+                    val tone = when (call.kind) { Kind.Missed -> look.missed; Kind.Out -> look.accent; Kind.In -> look.tone(Action.Call).ink }
+                    val arrive = remember { Animatable(0f) }
+                    LaunchedEffect(Unit) { arrive.animateTo(1f, tween(280, (i % 4) * 45 + 60)) }
+                    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).graphicsLayer { alpha = arrive.value; translationY = 8.dp.toPx() * (1 - arrive.value) }.drawBehind {
+                        val x = 26.dp.toPx().let { if (rtl) size.width - it else it }
+                        val gap = 15.dp.toPx()
+                        val mid = size.height / 2
+                        if (i > 0) drawLine(look.track, Offset(x, 0f), Offset(x, mid - gap), 1.dp.toPx())
+                        if (i < shown.lastIndex) drawLine(look.track, Offset(x, mid + gap), Offset(x, size.height), 1.dp.toPx())
+                    }.padding(start = 12.dp, end = 12.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                        Box(Modifier.size(28.dp).background(tone.copy(alpha = if (look.dark) .2f else .10f), CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(if (call.kind == Kind.Out) Glyphs.outgoing else Glyphs.incoming, null, Modifier.size(12.dp), tint = tone)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(call.kind.label), color = if (call.kind == Kind.Missed) look.missed else look.ink, fontSize = 15.sp, lineHeight = 19.sp)
+                            Text(stamp(context, call.time, false), color = look.muted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1)
+                        }
+                        if (call.seconds > 0) Text("\u2066" + android.text.format.DateUtils.formatElapsedTime(call.seconds) + "\u2069", color = look.soft, fontSize = 14.sp)
+                    }
+                } }
             }
+            AnimatedVisibility(!more && calls.size > 4, exit = shrinkVertically() + fadeOut(tween(120))) { TextAction(stringResource(R.string.past_more), Glyphs.clock) { more = true } }
         }
     }
-    if (!more && calls.size > 4) TextAction(stringResource(R.string.past_more), Glyphs.clock) { more = true }
 }
 
 @Composable
@@ -177,6 +206,6 @@ private fun CardTitle(title: String, close: () -> Unit, face: @Composable () -> 
     }
     Column(Modifier.align(Alignment.Center).padding(top = 18.dp, start = 48.dp, end = 48.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         face()
-        Text(title, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(title, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }

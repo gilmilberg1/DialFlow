@@ -179,6 +179,12 @@ object Glyphs {
         moveTo(2.4f, 20.4f); curveTo(2.4f, 16.4f, 5.2f, 14.4f, 9.6f, 14.4f); quadTo(11.8f, 14.4f, 13.4f, 15f)
         moveTo(13.4f, 21.4f); lineTo(14f, 18.7f); lineTo(19.2f, 13.5f); quadTo(20.2f, 12.7f, 21.2f, 13.6f); quadTo(22f, 14.6f, 21.3f, 15.6f); lineTo(16.1f, 20.8f); close()
     } } }
+    /** One sheet over another. */
+    val copy by lazy { glyph("copy") { line(1.4f) {
+        moveTo(10.4f, 8f); lineTo(18.4f, 8f); quadTo(20.6f, 8f, 20.6f, 10.2f); lineTo(20.6f, 18.8f); quadTo(20.6f, 21f, 18.4f, 21f)
+        lineTo(10.4f, 21f); quadTo(8.2f, 21f, 8.2f, 18.8f); lineTo(8.2f, 10.2f); quadTo(8.2f, 8f, 10.4f, 8f); close()
+        moveTo(5.4f, 16f); quadTo(3.4f, 15.8f, 3.4f, 13.8f); lineTo(3.4f, 5.4f); quadTo(3.4f, 3.2f, 5.6f, 3.2f); lineTo(13.6f, 3.2f); quadTo(15.6f, 3.2f, 15.8f, 5.2f)
+    } } }
     val person by lazy { glyph("person") { line {
         disc(12f, 7.8f, 4.4f); moveTo(4f, 21f); curveTo(4f, 16.6f, 7.2f, 14.6f, 12f, 14.6f); curveTo(16.8f, 14.6f, 20f, 16.6f, 20f, 21f); close()
     } } }

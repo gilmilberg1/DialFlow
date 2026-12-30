@@ -20,7 +20,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+        with: { distribution: temurin, java-version: 21 }
+      # Keyed by the libraries alone. With the build file in the key every new version downloaded everything again.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-apk-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
       # The release build goes first, so that a delivery does not wait for the builds that only the emulator needs.
       - run: ./gradlew assembleRelease && mkdir out && cp app/build/outputs/apk/release/app-release.apk out/
       # Put [deliver] in a commit message to pass this build to the downloads branch for signing. See SIGNING.md.
@@ -54,7 +62,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
+      # Keyed by the libraries alone. With the build file in the key every new version downloaded everything again.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ matrix.name }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
       # The Android versions that Robolectric runs on are large and come from Maven at test time. Its server refuses now and then.
       - uses: actions/cache@v4
         if: matrix.name == 'tests'
@@ -130,8 +145,9 @@ jobs:
         run: free -m; pgrep -af qemu-system | cut -c1-80 || echo "emulator is gone"; tail -40 emulator.log; sudo dmesg | tail -15
       # Put [captures] in a commit message to refresh docs/screenshots/device on that branch.
       - name: Save captures in the branch
-        if: ${{ always() && startsWith(github.ref_name, 'claude/') && contains(github.event.head_commit.message, '[captures]') }}
+        if: ${{ !cancelled() && startsWith(github.ref_name, 'claude/') && contains(github.event.head_commit.message, '[captures]') }}
         run: |
+          ls shots/*.png > /dev/null || exit 0
           python3 -m pip install -q pillow
           export OUT="docs/screenshots/device/${{ matrix.folder }}"
           rm -rf "$OUT" && mkdir -p "$OUT"

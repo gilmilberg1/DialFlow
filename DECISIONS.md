@@ -92,7 +92,8 @@ The owner called the old page "the lowest level" and supplied four images. Where
 - The owner: rows in the lists and in the recent calls are pulled too. Right calls, left opens WhatsApp, and without WhatsApp left is a message. The sides are those of the glass. In the favorites ring left stays a message, that difference is wanted.
 - One component does it for every list: `ListRow(swipe = ...)` with `Swipe.kt`. A new list of people or numbers gets it as well, without being asked.
 - Nobody can know whether a number outside the contacts has WhatsApp, so left is a message there. For a contact the chat goes to the number of that call if WhatsApp has it, otherwise to the one it has.
-- The first clear movement decides between row and page. A slanted one belongs to nobody. It arms at 84 dp, lets go below 70 dp, and speed never counts. Pulls that begin in the system's own edge zone are left to the way back.
+- The first clear movement decides between row and page. A slanted one belongs to nobody. It arms at 84 dp, lets go below 70 dp, and a clear quick flick is enough (0.5.1). Pulls that begin in the system's own edge zone are left to the way back.
+- **Shape (2026-12-30).** The owner saw three drawings and chose: at rest separate capsules, in the pull the bubble with the bridge, on release a capsule again. Do not bring back dividers or flat rows.
 - The owner should not have to ask for gestures or motion that the app already has elsewhere. Carry them to every screen they fit.
 
 ## The six gaps (2026-12-30)
@@ -100,6 +101,7 @@ The owner approved building all six from HANDOFF.md, in that order and in small 
 - **The picture opens the card**, in every list. The rest of a call row still calls. Card.kt holds the card of a person and the card of a number outside the contacts, and every page opens them through `rememberCards`.
 - Saving, adding to a contact and creating one hand over to the phone's own contact editor. DialFlow asks for no permission to write contacts and never writes any.
 - The card of an unknown number offers WhatsApp where it is installed, as a choice. Pulling its row left stays a message.
+- All or missed is chosen with the strait, not with the settings control (the owner asked for a beautiful bar with a stunning transition). The count on it is of every missed call in the log, the mark on the bottom bar only of the unseen ones.
 - No plus sign for a new contact: a person with a pencil.
 - **Missed calls.** The calls page shows all or only the missed ones. The bar marks callers nobody has seen: missed according to the phone's own log, newer than the last look at the calls page (`SEEN`), and not called back since. DialFlow cannot mark a call as seen for the phone, only a default dialer may, so it keeps its own moment. The call log is therefore read whenever the app is open and access was given, once for all pages (`LocalLog`).
 - **History** stands in the cards, with the length of each call. It is read when a card opens and kept nowhere.
