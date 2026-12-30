@@ -32,10 +32,14 @@ awake() { sh dumpsys power | grep -q 'mWakefulness=Awake'; }
 holder() { sh cmd role get-role-holders android.app.role.DIALER | tr -d '\r'; }
 scene() { sh logcat -d -s DialFlowCall:D | grep -o "scene=.*" | tail -1 | tr -d '\r'; }
 until_scene() { for _ in $(seq 20); do scene | grep -q "$1" && return 0; sleep .5; done; echo "app says $(scene)"; return 1; }
+drawn() { local n; for n in $(seq 30); do sh logcat -d -s DialFlowCall:D | grep -o "drawn=[A-Za-z]*" | tail -1 | grep -q "=$1$" && { sleep 1; return 0; }; sleep .5; done; echo "drawn: $(sh logcat -d -s DialFlowCall:D | grep "drawn=" | tail -2)"; return 1; }
+# The modem sometimes swallows a caller who comes right after a change of the running call.
+second() { sleep 3; for _ in 1 2 3; do gsm call "$1"; until_phone "ACTIVE RINGING" && return 0; done; return 1; }
 expect() { local name=$1; shift; if "$@"; then ok "$name"; else fail "$name"; fi; }
 find() {
-  sh uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-  timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c '
+  # Not on the shared storage, which does not exist before the first unlock.
+  sh uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true
+  timeout 20 adb exec-out cat /data/local/tmp/ui.xml | python3 -I -c '
 import re,sys
 t=re.sub("[\u2066\u2069]", "", sys.stdin.read())
 for want in sys.argv[1:]:
@@ -109,7 +113,7 @@ expect "in use: the notification names the caller" noticed "אמא"
 pick
 expect "in use: answered from the notification" until_phone ACTIVE
 expect "in use: the call screen opens" until_front CallActivity
-sleep 4; shot 11-active
+expect "in use: the running call is drawn" drawn Talking; shot 11-active
 
 step "Buttons of a running call"
 sh input tap $mute; sleep 1.5; expect "mute" until_scene "muted=true"
@@ -121,27 +125,28 @@ sh input tap $hold; expect "hold" until_phone ON_HOLD; sleep 2.5; shot 14-hold
 sh input tap $hold; expect "resume" until_phone ACTIVE
 
 step "Second call"
-gsm call $dan; expect "second call rings" until_phone "ACTIVE RINGING"; sleep 4; shot 20-second
+expect "second call rings" second $dan; sleep 4; shot 20-second
 swipe $fx $fy2 $((fx + 300)) $((fy2 + 10)); expect "second call answered by pulling right" until_phone "ACTIVE ON_HOLD"; sleep 3; shot 21-two
 sh input tap $hold; sleep 3; expect "swap keeps both" until_phone "ACTIVE ON_HOLD"; shot 22-swapped
 sh input tap $red; sleep 3; expect "hanging up leaves the other" some_call; shot 23-one-left
-sh input tap $red; expect "both ended" until_phone ""; sleep .5; shot 24-ended
+sh "input tap $red; input tap $red"; expect "both ended" until_phone ""; drawn Ended || true; shot 24-ended
+sleep 2; expect "a second tap on hang up calls nobody" until_phone ""
 sleep 5; expect "the end leaves by itself" not_in_front CallActivity
 
 step "End and answer"
 gsm call $mum; until_phone RINGING || true; sleep 2; pick; until_phone ACTIVE || true; sleep 2
-gsm call $dan; until_phone "ACTIVE RINGING" || true; sleep 3.5; sh input tap $(px 378) $(px 1324); expect "end and answer" until_phone ACTIVE
+second $dan || true; sleep 3.5; sh input tap $(px 378) $(px 1324); expect "end and answer" until_phone ACTIVE
 sleep 2; expect "end and answer: the second one talks" noticed "דניאל"
 finish $dan; finish $mum; until_phone "" || true; sleep 5
 
 step "Dark"
 sh cmd uimode night yes; sleep 1; gsm call $mum; until_phone RINGING || true; sleep 2
-body; sleep 6; shot 30-dark-incoming
+body; drawn Incoming || true; shot 30-dark-incoming
 swipe $fx $fy $((fx + 300)) $((fy + 10)); expect "dark: answered by pulling" until_phone ACTIVE; sleep 3.5; shot 31-dark-active
 finish $mum; sh cmd uimode night no; sleep 5
 
 step "Moving"
-moving; sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; sleep 2; body; sleep 5
+moving; sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; sleep 2; body; drawn Incoming || true; sleep 2
 timeout 40 adb shell screenrecord --size 720x1560 --bit-rate 8000000 --time-limit 16 /sdcard/call.mp4 < /dev/null & rec=$!
 sleep 3; swipe $fx $fy $((fx + 300)) $((fy + 10)) 1500; expect "moving: answered by pulling" until_phone ACTIVE; sleep 7; finish $mum
 wait $rec || true; adb pull /sdcard/call.mp4 "$out/call.mp4" > /dev/null || true; sleep 3; still

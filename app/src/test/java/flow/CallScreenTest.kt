@@ -92,6 +92,12 @@ class CallScreenTest {
         assertEquals(listOf("answer 1", "decline 1", "chat 1"), log)
     }
 
+    @Test fun theLastBitOfAPullCountsWhenThePhoneWasTooBusyToReportIt() {
+        show(Board(listOf(leg("1", LegState.Ringing)), sound))
+        ui.onNodeWithContentDescription(text(R.string.pull_hint)).performTouchInput { down(center); moveTo(center + Offset(0f, 70f), delayMillis = 200); updatePointerTo(0, center + Offset(2f, 125f)); up() }
+        assertEquals(listOf("decline 1"), log)
+    }
+
     @Test fun coveredButtonsDoNothingAndPullingStillAnswers() {
         covered = true
         show(Board(listOf(leg("1", LegState.Ringing)), sound))
@@ -134,7 +140,7 @@ class CallScreenTest {
         press(R.string.answer); press(R.string.decline)
         assertEquals(listOf("endAndAnswer 2", "answer 2", "decline 2"), log)
         log.clear()
-        board = Board(listOf(leg("1", LegState.Held), leg("2", LegState.Active, "דניאל")), sound); ui.waitForIdle()
+        board = Board(listOf(leg("1", LegState.Held), leg("2", LegState.Active, "דניאל")), sound); ui.waitForIdle(); android.os.SystemClock.sleep(1000)
         ui.onNodeWithText(text(R.string.swap)).performClick(); ui.onNodeWithText(text(R.string.merge)).performClick(); press(R.string.hang_up)
         assertEquals(listOf("swap", "merge", "hangUp 2"), log)
     }
@@ -144,6 +150,18 @@ class CallScreenTest {
         ui.onNodeWithText(text(R.string.lasted, "\u206603:26\u2069")).assertExists()
         press(R.string.redial)
         assertEquals(listOf("redial 1"), log)
+    }
+
+    @Test fun aSecondTapOnHangUpNeitherCallsAgainNorEndsTheOtherCall() {
+        show(Board(listOf(leg("1", LegState.Active), leg("2", LegState.Held, "דניאל")), sound))
+        press(R.string.hang_up)
+        board = board.drop("1", 207_000); ui.waitForIdle(); press(R.string.hang_up)
+        assertEquals("the other one stays", listOf("hangUp 1"), log)
+        android.os.SystemClock.sleep(1000); press(R.string.hang_up)
+        board = board.drop("2", 208_000); ui.waitForIdle(); press(R.string.redial)
+        assertEquals("nobody is called again", listOf("hangUp 1", "hangUp 2"), log)
+        android.os.SystemClock.sleep(1000); press(R.string.redial)
+        assertEquals("redial 2", log.last())
     }
 
     @Test fun twoSimsAndNoChoice() {

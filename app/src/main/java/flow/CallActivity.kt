@@ -59,6 +59,8 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
             val options by remember { prefs }.collectAsStateWithLifecycle(Options())
             val board by Desk.board.collectAsStateWithLifecycle()
             val dark = when (options.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+            // For the emulator walk: what has really reached the screen, and when.
+            LaunchedEffect(board.scene) { withFrameNanos {}; withFrameNanos { android.util.Log.d("DialFlowCall", "drawn=${board.scene} after ${SystemClock.uptimeMillis() - Desk.added} ms") } }
             val view = LocalView.current
             SideEffect { WindowCompat.getInsetsController(window, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
             CompositionLocalProvider(LocalStill provides still) {
@@ -148,6 +150,7 @@ class PlainCallActivity : ComponentActivity() {
         }.also { page.addView(it) }
         val dark = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
         page.setBackgroundColor(if (dark) 0xff121514.toInt() else 0xfff5f4ef.toInt())
+        WindowCompat.getInsetsController(window, page).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         val state = text(18f); val name = text(34f)
         listOf(state, name).forEach { it.setTextColor(if (dark) 0xfff2f5f3.toInt() else 0xff0f1214.toInt()) }
         val answer = button(0xff219f50.toInt()); val end = button(0xffd32f2f.toInt()); val speaker = button(null)

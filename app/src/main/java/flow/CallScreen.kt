@@ -464,12 +464,10 @@ private fun OtherCard(leg: Leg, y: Float, now: () -> Long, touch: () -> Unit) {
 /** Time since [since], renewed on the second. */
 @Composable
 internal fun running(since: Long, now: () -> Long): String {
-    val still = LocalStill.current
     val text by produceState(clock(((now() - since) / 1000).coerceAtLeast(0)), since) {
         while (true) {
             val ms = (now() - since).coerceAtLeast(0)
             value = clock(ms / 1000)
-            if (still) return@produceState
             delay(1000 - ms % 1000 + 8)
         }
     }
@@ -706,8 +704,12 @@ private fun Modifier.answering(leg: Leg, covered: Boolean, paper: Paper, show: (
                     val event = awaitPointerEvent()
                     val change = event.changes.find { it.id == first.id } ?: break
                     val ms = change.uptimeMillis - first.uptimeMillis
-                    if (!change.pressed) { way = finger.release(ms); change.consume(); break }
                     val d = change.position - start
+                    if (!change.pressed) {
+                        // Where the finger left the glass counts. A busy phone may not have reported the last bit of the way before.
+                        finger.move(d.x / density, d.y / density, ms)
+                        way = finger.release(ms); change.consume(); break
+                    }
                     val reveal = finger.move(d.x / density, d.y / density, ms, event.changes.count { it.pressed })
                     showing(reveal, reveal?.armed == true && !armed)
                     armed = reveal?.armed == true
@@ -738,6 +740,11 @@ private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, ov
     val shown = remember(leg.id) { android.os.SystemClock.uptimeMillis() }
     val guard = remember(leg.id) { PocketGuard(shown) }
     guard.covered = covered
+    // The red circle turns into the green one that calls again, or into the red one of the other call. A second tap that was
+    // meant for the call that has just ended must do neither.
+    val duty = when { incoming -> null; closed -> "again"; else -> board.ends?.id }
+    val duties = remember { intArrayOf(0) }
+    val turned = remember(duty) { PocketGuard(android.os.SystemClock.uptimeMillis(), if (duties[0]++ == 0) 0L else PocketGuard.TURN_MS) }
     Appear(!incoming, from = 20f) {
         SideAction(208f, shift, CallGlyphs.message, stringResource(R.string.sms), leg.number.isNotEmpty() && leg.shown == Shown.Number) { beside.message(leg) }
         if (keys) SideAction(546f, shift, CallGlyphs.hide, stringResource(R.string.hide_keys), true, hide)
@@ -754,7 +761,7 @@ private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, ov
     val redials = !closed || (leg.number.isNotEmpty() && leg.shown == Shown.Number)
     if (redials) {
         val fill = androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.lerp(tint.red, tint.redSoft, rings.value), tint.go, over.value * (1f - rings.value))
-        BigCircle({ Offset(paper.cx - 185.5f * rings.value, shift + 1179f + 1.5f * rings.value) }, { 1f }, 58.5f - 10.5f * rings.value, fill, if (closed) CallGlyphs.handset else CallGlyphs.down, 62f - 6f * rings.value, text, true, clock, if (incoming) guard else null, incoming) {
+        BigCircle({ Offset(paper.cx - 185.5f * rings.value, shift + 1179f + 1.5f * rings.value) }, { 1f }, 58.5f - 10.5f * rings.value, fill, if (closed) CallGlyphs.handset else CallGlyphs.down, 62f - 6f * rings.value, text, true, clock, if (incoming) guard else turned, incoming) {
             when { incoming -> hand.decline(leg.id); closed -> beside.redial(leg); else -> (live.ends ?: leg).let { hand.hangUp(it.id) } }
         }
         Word(text, 23.5f, tint.soft, Modifier.at(paper.k) { Offset(paper.cx - 185.5f * rings.value, shift + 1265f) }.clearAndSetSemantics {})

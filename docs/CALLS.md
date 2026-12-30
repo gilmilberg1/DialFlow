@@ -36,6 +36,8 @@ A missed incoming call is the worst failure. Therefore:
 - The service and its screens are aware of direct boot, for a call between a restart and the first unlock. Nothing is read from storage then.
 - Emergency numbers, service codes and short numbers are handed to the phone's own dialer by name (`ownDialer`), as before.
 - In a pocket: with the sensor beside the earpiece covered, the two round buttons take no touch and the screen says to pull the picture. Pulling always stays possible, because a sensor can be stuck. A touch that began before the screen was up for half a second is ignored. Declining takes 104 dp and a clearly vertical pull, everything else 84 dp.
+- The red button takes no touch for 0.9 s after it has got another meaning (call again, or the other call), so a double tap neither calls somebody nor ends the wrong call.
+- Where the finger leaves the glass counts for a pull, because a busy phone may skip the last movements.
 
 ## States
 Choosing (two SIMs, no standing choice: a sheet asks, closing it ends the call), Dialing, Ringing, Active, Held, Ending, Ended. Whoever rings comes first on the screen. `Board.drop` decides whether an end is shown: not for missed and declined callers, not while another call goes on. "End and answer" waits until the line is free, three seconds at most, then answers anyway.

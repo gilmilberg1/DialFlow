@@ -167,9 +167,13 @@ class CallPull(slop: Float, private val chats: Boolean, private val texts: Boole
  * Then a touch on the two buttons does nothing and the screen says to pull the picture instead. That way always stays
  * open, because a phone whose sensor is stuck must still be able to answer.
  */
-class PocketGuard(private val shown: Long) {
+class PocketGuard(private val shown: Long, private val fresh: Long = FRESH_MS) {
     var covered = false
     /** A screen that has just jumped in front of a typing finger does not take that finger's touch as an answer. */
-    fun takes(downAt: Long) = !covered && downAt - shown >= FRESH_MS
-    companion object { const val FRESH_MS = 500L }
+    fun takes(downAt: Long) = !covered && downAt - shown >= fresh
+    companion object {
+        const val FRESH_MS = 500L
+        /** For a button that has just got another meaning under the finger. */
+        const val TURN_MS = 900L
+    }
 }

@@ -41,7 +41,7 @@
   <string name="speaker">רמקול</string>
   <string name="speaker_on">רמקול פועל</string>
   <string name="mute">השתקת מיקרופון</string>
-  <string name="muted">המיקרופון מושתק</string>
+  <string name="muted">מושתק</string>
   <string name="bluetooth">בלוטות\'</string>
   <string name="hold">המתנה</string>
   <string name="resume">חזרה לשיחה</string>
