@@ -25,3 +25,9 @@ Same moment, same people, same window shape (384 x 683 dp): the owner's concept 
 
 ## Not judged here
 Motion. The emulator renders about 5 frames per second, so smoothness, haptics and thumb comfort need a phone.
+
+## 0.5.3, rows and the strait (2026-12-30)
+Emulator captures beside docs/design/rows: `comparison/rows-drawing-beside-app.jpg` and `comparison/all-to-missed.jpg`. Same states: at rest, half way to the call, to WhatsApp and to a message.
+- Capsule, bubble, neck, open color, tint and sign follow the drawing. Dark is derived.
+- Known difference: the picture is 48 dp instead of 50 and the text starts where the capsule has it, because the owner asked that nothing moves between rest and pull.
+- The strait has no drawing. It was built from the dip of the bottom bar and the bridge.

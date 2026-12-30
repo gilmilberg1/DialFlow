@@ -272,7 +272,7 @@ fun Newest(log: Log, people: List<Person>, cards: Cards, send: (Action, Person?,
 
 @Composable
 private fun DayTitle(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp), color = LocalLook.current.muted,
-    fontSize = 14.sp, style = MaterialTheme.typography.titleSmall)
+    fontSize = 14.sp)
 
 /** The hour for the last two days, the date and the hour before that. */
 fun stamp(context: Context, time: Long, near: Boolean): String {
