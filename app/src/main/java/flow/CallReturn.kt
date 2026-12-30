@@ -35,6 +35,7 @@ object Handed {
     fun digitsOf(raw: String) = raw.filter { it.isDigit() || it in "+*#" }.take(64)
 
     /** Moves to the page that was asked for. */
+    @android.annotation.SuppressLint("MissingPermission") // Android allows the call to the phone app, and only the phone app gets here.
     @Composable
     fun Lead(shown: Page, go: (Page) -> Unit) {
         val wish by page.collectAsStateWithLifecycle()
