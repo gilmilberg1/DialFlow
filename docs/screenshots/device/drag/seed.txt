@@ -1,11 +1,7 @@
 
 flow.SeedContacts:.
 
-<<<<<<< HEAD
 Time: 2.639
-=======
-Time: 2.601
->>>>>>> 2a66e00ef7dfbd67a1d966716b1d346a040828d5
 
 OK (1 test)
 

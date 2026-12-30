@@ -1,5 +1,4 @@
 --------- beginning of main
-<<<<<<< HEAD
 12-30 08:07:02.675 D/DialFlow( 4142): grid scrolls false at 0, 0
 12-30 08:07:21.184 D/DialFlow( 4142): page down, consumed false
 12-30 08:07:29.158 D/DialFlow( 4142): page up, consumed false
@@ -46,10 +45,3 @@
 12-30 08:11:28.216 D/DialFlow( 4696): grid scrolls false at 0, 0
 12-30 08:11:29.991 D/DialFlow( 4696): grid scrolls false at 0, 0
 12-30 08:11:40.156 D/DialFlow( 6547): grid scrolls false at 0, 0
-=======
-12-30 08:18:04.783 D/DialFlow( 3990): grid scrolls false at 0, 0
-12-30 08:18:24.235 D/DialFlow( 3990): page down, consumed false
-12-30 08:18:32.309 D/DialFlow( 3990): page up, consumed false
-12-30 08:18:33.543 D/DialFlow( 3990): page down, consumed false
-12-30 08:18:41.449 D/DialFlow( 3990): page up, consumed false
->>>>>>> 2a66e00ef7dfbd67a1d966716b1d346a040828d5
