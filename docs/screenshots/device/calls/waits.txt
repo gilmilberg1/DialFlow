@@ -1,3 +1,0 @@
-screen after 6803 ms
-screen after 1783 ms
-screen after 2071 ms
