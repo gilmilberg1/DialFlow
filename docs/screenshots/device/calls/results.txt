@@ -1,6 +1,9 @@
 PASS off: DialFlow offers no phone app
 PASS off: a call reaches Telecom
 PASS off: our service stays out
+PASS blocked: DialFlow is not the phone app
+PASS blocked: the steps are shown
+PASS blocked: the steps are still there on the way back
 PASS on: Android made DialFlow the phone app through its own question
 PASS in use: the call does not take the screen
 PASS in use: the notification names the caller
