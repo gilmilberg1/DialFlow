@@ -118,7 +118,9 @@ class CallActivity : ComponentActivity(), SensorEventListener, Beside {
     }
     override fun redial(leg: Leg) {
         Desk.board.update { it.clear() }
-        leaveFor(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", android.telephony.PhoneNumberUtils.stripSeparators(leg.number), null)))
+        val line = Uri.fromParts("tel", android.telephony.PhoneNumberUtils.stripSeparators(leg.number), null)
+        // Without the right to call, the number at least stands ready on the keypad.
+        if (!leaveFor(Intent(Intent.ACTION_CALL, line))) leaveFor(Intent(Intent.ACTION_DIAL, line))
     }
     override fun close() {
         Desk.board.update { it.clear() }

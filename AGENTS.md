@@ -11,6 +11,7 @@ Read HANDOFF.md first, then only what the task needs: DESIGN_SYSTEM.md for anyth
 - Take every color from Look.kt. No dynamic color, no rectangular contact tiles, no effects beyond the images. Never draw a cross in any artwork.
 - Only GestureReducer decides what a release does. Nothing may dispatch from drawing, animation or preview code.
 - The call log is read only while the app is open, after the owner of the phone allows it there: for the calls, the mark on the bar and the history in a card. Never store, log or send it.
+- **The full dialer answers real calls, so a missed one is the worst failure.** Follow the safety rules in docs/CALLS.md. While its switch is off, nothing of it may run and the app behaves as before.
 - Tests use synthetic contacts and calls and never place a call or send a message. scripts/device-check.sh refuses physical devices.
 - English for code comments and technical documents. Every user-facing string in values and values-iw.
 - Report what actually ran. Say what was not checked on a real phone.

@@ -29,7 +29,7 @@ import kotlin.math.*
 import kotlinx.coroutines.*
 
 /** What a call screen asks for besides the call itself. Each of these leaves the screen. */
-interface Beside {
+interface Turn {
     /** WhatsApp with the caller. A call that still rings is declined first. */
     fun chat(leg: Leg) {}
     fun message(leg: Leg) {}
@@ -115,7 +115,7 @@ private class Plan(paper: Paper, scene: Scene, two: Boolean, keys: Boolean, foot
 }
 
 @Composable
-fun CallScreen(board: Board, hand: Hand? = null, beside: Beside = object : Beside {}, covered: Boolean = false, vibrate: Boolean = true, keysOpen: Boolean = false, now: () -> Long = System::currentTimeMillis) {
+fun CallScreen(board: Board, hand: Hand? = null, beside: Turn = object : Turn {}, covered: Boolean = false, vibrate: Boolean = true, keysOpen: Boolean = false, now: () -> Long = System::currentTimeMillis) {
     val desk = hand ?: Nobody
     val look = LocalLook.current
     val tint = if (look.dark) NightCall else DayCall
@@ -143,7 +143,7 @@ fun CallScreen(board: Board, hand: Hand? = null, beside: Beside = object : Besid
 }
 
 @Composable
-private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Beside, clock: State<Float>, covered: Boolean, vibrate: Boolean, keysOpen: Boolean, foot: Float, now: () -> Long) {
+private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: State<Float>, covered: Boolean, vibrate: Boolean, keysOpen: Boolean, foot: Float, now: () -> Long) {
     val paper = LocalPaper.current
     val tint = LocalTint.current
     val still = LocalStill.current
@@ -724,7 +724,7 @@ private fun Modifier.answering(leg: Leg, covered: Boolean, paper: Paper, show: (
 
 /** The bottom of the screen. Answering lets the two circles of a caller become the one that hangs up. */
 @Composable
-private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, over: State<Float>, clock: State<Float>, covered: Boolean, keys: Boolean, hand: Hand, beside: Beside, hide: () -> Unit) {
+private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, over: State<Float>, clock: State<Float>, covered: Boolean, keys: Boolean, hand: Hand, beside: Turn, hide: () -> Unit) {
     val paper = LocalPaper.current
     val tint = LocalTint.current
     val scratch = remember { Path() }

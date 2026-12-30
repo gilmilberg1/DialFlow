@@ -10,4 +10,4 @@
 | Galaxy S25 FE acceptance | Open. Needs the owner's phone, see TEST_PLAN.md |
 | Merge to main | Open. Needs the owner's approval |
 
-Afterwards: baseline profile for the first launch, R8, performance numbers on hardware. Default dialer role and cloud sync stay out of scope.
+Afterwards: baseline profile for the first launch, R8, performance numbers on hardware. Cloud sync stays out of scope. The default dialer role came in as a switch, see docs/CALLS.md.

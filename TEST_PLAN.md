@@ -36,6 +36,7 @@ Target Samsung Galaxy S25 FE. Android version, One UI version and build ID unkno
 | Swipe diagonally, retreat, scroll by labels, use two fingers and TalkBack | No unintended action, one haptic when armed, usable custom actions |
 | Deny calling then retry, test a device without telephony | Explicit dialer handoff or readable error |
 | Only with user consent call a consenting recipient | Exactly one call, Samsung UI and Android SIM selection, unchanged default dialer |
+| Full dialer switched on: the test calls of docs/CALLS.md, in their order | Every call rings, shows and can be ended, and the switch gives the role back |
 | Open SMS, WhatsApp, Business and missing-app fallback | Intended compose destination, no message sent automatically |
 | 5,000 synthetic contacts on test phone | Measure post-debounce search against 300 ms target and inspect frame pacing |
 | Background and idle battery | No sustained work, polling, wake locks or network activity |

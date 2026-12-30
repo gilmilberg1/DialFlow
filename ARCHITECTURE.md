@@ -23,3 +23,6 @@ Model.arranging is the switch for the arrange screen, Model.group the filter cho
 
 ## Recent calls
 Model owns a History. DeviceHistory reads up to 400 rows of CallLog.Calls on IO while the page is open, and an observer refreshes it. `fold` joins repeated calls with one number on one day, `directoryOf` finds the person and the exact stored line by the last nine digits. A tap goes through ActionHost like every other call, including the confirmation setting.
+
+## Full dialer
+Off by default: the door Android needs for the phone role (`flow.PhoneDoor`) is a disabled alias, and the service is bound only by the holder of the role. Telecom binds CallService, which turns calls into an immutable `Board`. CallScreen draws a Board and answers through `Hand`, it knows nothing of Telecom. docs/CALLS.md has the rest.

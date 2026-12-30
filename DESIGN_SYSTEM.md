@@ -13,6 +13,7 @@ The settings page has its own four images in [docs/design/settings](docs/design/
 | Tile.kt | Pointer stream of one favorite |
 | Stage.kt | Ring, bridge, snap, label, lifted picture and all their geometry (`aim`, `bridge`, `tipCorner`) |
 | Calls.kt | Recent calls |
+| CallScreen.kt, CallArt.kt | The screens of a call, in units of the 756 px drawings of [docs/design/calls](docs/design/calls), see docs/CALLS.md |
 | Controls.kt | `Segments`, `Stops`, `Toggle`, `Field`, `Pick`, `Block` and the bottom sheet `Tray`, which blurs the page through `LocalVeil` |
 | Settings.kt | Settings page: live preview, gesture dial, country, groups and their sheets |
 | People.kt | `Avatar`, contacts list, letter rail, a person's sheets, notices |

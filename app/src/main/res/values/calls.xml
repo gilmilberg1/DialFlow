@@ -34,7 +34,7 @@
   <string name="redial">Call again</string>
   <string name="quick_chat">Quick WhatsApp</string>
   <string name="reply">Reply by message</string>
-  <string name="pull_hint">Pull the picture for a quick action</string>
+  <string name="pull_hint">Pull the picture to act</string>
   <string name="covered">The top of the screen is covered. Pull the picture to answer</string>
   <string name="call_keys">Keys</string>
   <string name="hide_keys">Hide keys</string>
