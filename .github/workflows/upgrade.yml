@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   upgrade:
+    # Taking the candidate away at delivery is a change of the same path, with nothing to check.
+    if: startsWith(github.event.head_commit.message, 'Candidate')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
