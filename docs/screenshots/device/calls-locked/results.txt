@@ -1,4 +1,5 @@
 PASS locked: the call screen opens by itself
+FAIL locked: nothing covers the screen
 PASS locked: the screen is lit
 PASS a short pull does nothing
 PASS a slanted pull does nothing
@@ -9,6 +10,9 @@ PASS locked: answered with the button
 PASS the other side hangs up
 PASS a caller who gives up leaves
 PASS given up: no screen stays
+PASS silenced: the phone stays dark
+PASS silenced: it still rings
+PASS silenced: the call screen is there again
 PASS no contacts, no notifications: the screen still opens
 PASS no lookup: answered
 PASS killed: it still rings
