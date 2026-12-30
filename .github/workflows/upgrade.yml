@@ -1,0 +1,47 @@
+# Checks a signed file before it goes to the link: installed over the version that is there now, what the owner has
+# arranged stays, nothing new is asked, and the phone app stays the phone's own. Then one call with the full dialer on.
+# Emulator, invented contacts, calls simulated by its modem. Nobody is called.
+name: Check a candidate
+on:
+  push:
+    branches: [downloads]
+    paths: [incoming/candidate.apk]
+permissions:
+  contents: read
+concurrency:
+  group: candidate
+  cancel-in-progress: true
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPECTED: f433722b9365cce55d06a2f4f4fd84f8e27b88e19af2f05dcb13cb812137e366
+      IMAGE: system-images;android-35;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signature
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs incoming/candidate.apk | grep -qi "certificate SHA-256 digest: $EXPECTED"
+          "$tools/zipalign" -c -P 16 -v 4 incoming/candidate.apk | tail -1
+          for f in DialFlow.apk incoming/candidate.apk; do "$tools/aapt" dump badging "$f" | head -1; done
+          sha256sum incoming/candidate.apk
+      - name: Start emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd" && mkdir -p "$ANDROID_AVD_HOME"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | avdmanager create avd -n check -k "$IMAGE" -d pixel_7
+          nohup emulator -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu lavapipe -memory 4096 -cores 4 > emulator.log 2>&1 &
+          sleep 15; pgrep -f qemu-system > /dev/null || { cat emulator.log; exit 1; }
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done' || { tail -50 emulator.log; exit 1; }
+      - name: Install over the present version
+        run: bash .github/upgrade.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: candidate, path: shots, retention-days: 7 }
