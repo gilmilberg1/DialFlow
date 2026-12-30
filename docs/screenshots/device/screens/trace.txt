@@ -1,47 +1,44 @@
 --------- beginning of main
-12-30 09:36:29.714 D/DialFlow( 3993): grid scrolls false at 0, 0
-12-30 09:36:51.718 D/DialFlow( 3993): page down, consumed false
-12-30 09:37:01.581 D/DialFlow( 3993): page up, consumed false
-12-30 09:37:02.930 D/DialFlow( 3993): page down, consumed false
-12-30 09:37:11.847 D/DialFlow( 3993): page up, consumed false
-12-30 09:37:21.640 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:37:38.284 D/DialFlow( 4799): page down, consumed false
-12-30 09:37:46.583 D/DialFlow( 4799): page up, consumed false
-12-30 09:37:47.824 D/DialFlow( 4799): page down, consumed false
-12-30 09:37:56.077 D/DialFlow( 4799): page up, consumed false
-12-30 09:37:59.376 D/DialFlow( 4799): page down, consumed false
-12-30 09:37:59.377 D/DialFlow( 4799): page up, consumed false
-12-30 09:38:07.222 D/DialFlow( 4799): page down, consumed false
-12-30 09:38:07.223 D/DialFlow( 4799): page up, consumed false
-12-30 09:38:14.845 D/DialFlow( 4799): page down, consumed false
-12-30 09:38:14.846 D/DialFlow( 4799): page up, consumed false
-12-30 09:38:19.255 D/DialFlow( 4799): page down, consumed false
-12-30 09:38:19.256 D/DialFlow( 4799): page up, consumed false
-12-30 09:38:24.409 D/DialFlow( 4799): page down, consumed false
-12-30 09:38:24.410 D/DialFlow( 4799): page up, consumed false
-12-30 09:38:35.913 D/DialFlow( 4799): page down, consumed false
-12-30 09:38:37.864 D/DialFlow( 4799): page up, consumed false
-12-30 09:38:50.271 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:38:53.855 D/DialFlow( 4799): page down, consumed false
-12-30 09:38:53.856 D/DialFlow( 4799): page up, consumed false
-12-30 09:38:57.977 D/DialFlow( 4799): page down, consumed false
-12-30 09:38:57.978 D/DialFlow( 4799): page up, consumed false
-12-30 09:39:01.117 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:39:09.618 D/DialFlow( 4799): page down, consumed false
-12-30 09:39:18.012 D/DialFlow( 4799): page up, consumed false
-12-30 09:39:19.247 D/DialFlow( 4799): page down, consumed false
-12-30 09:39:27.545 D/DialFlow( 4799): page up, consumed false
-12-30 09:39:30.890 D/DialFlow( 4799): page down, consumed false
-12-30 09:39:34.732 D/DialFlow( 4799): page up, consumed false
-12-30 09:39:44.167 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:40:23.348 D/DialFlow( 4799): page down, consumed false
-12-30 09:40:23.348 D/DialFlow( 4799): page up, consumed false
-12-30 09:40:38.237 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:40:48.174 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:41:03.244 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:41:05.668 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:41:08.408 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:41:11.268 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:41:14.541 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:41:15.975 D/DialFlow( 4799): grid scrolls false at 0, 0
-12-30 09:41:28.450 D/DialFlow( 6558): grid scrolls false at 0, 0
+12-30 10:35:16.281 D/DialFlow( 3929): grid scrolls false at 0, 0
+12-30 10:35:37.348 D/DialFlow( 3929): page down, consumed false
+12-30 10:35:47.068 D/DialFlow( 3929): page up, consumed false
+12-30 10:35:48.384 D/DialFlow( 3929): page down, consumed false
+12-30 10:35:57.399 D/DialFlow( 3929): page up, consumed false
+12-30 10:36:07.345 D/DialFlow( 4670): grid scrolls false at 0, 0
+12-30 10:36:23.582 D/DialFlow( 4670): page down, consumed false
+12-30 10:36:31.907 D/DialFlow( 4670): page up, consumed false
+12-30 10:36:33.213 D/DialFlow( 4670): page down, consumed false
+12-30 10:36:41.508 D/DialFlow( 4670): page up, consumed false
+12-30 10:36:44.802 D/DialFlow( 4670): page down, consumed false
+12-30 10:36:44.803 D/DialFlow( 4670): page up, consumed false
+12-30 10:36:52.923 D/DialFlow( 4670): page down, consumed false
+12-30 10:36:52.924 D/DialFlow( 4670): page up, consumed false
+12-30 10:37:00.565 D/DialFlow( 4670): page down, consumed false
+12-30 10:37:00.566 D/DialFlow( 4670): page up, consumed false
+12-30 10:37:04.984 D/DialFlow( 4670): page down, consumed false
+12-30 10:37:04.984 D/DialFlow( 4670): page up, consumed false
+12-30 10:37:10.139 D/DialFlow( 4670): page down, consumed false
+12-30 10:37:10.139 D/DialFlow( 4670): page up, consumed false
+12-30 10:37:21.644 D/DialFlow( 4670): page down, consumed false
+12-30 10:37:23.609 D/DialFlow( 4670): page up, consumed false
+12-30 10:37:39.909 D/DialFlow( 4670): page down, consumed false
+12-30 10:37:39.910 D/DialFlow( 4670): page up, consumed false
+12-30 10:37:44.027 D/DialFlow( 4670): page down, consumed false
+12-30 10:37:44.028 D/DialFlow( 4670): page up, consumed false
+12-30 10:37:47.035 D/DialFlow( 4670): grid scrolls false at 0, 0
+12-30 10:37:55.540 D/DialFlow( 4670): page down, consumed false
+12-30 10:38:03.822 D/DialFlow( 4670): page up, consumed false
+12-30 10:38:05.084 D/DialFlow( 4670): page down, consumed false
+12-30 10:38:13.345 D/DialFlow( 4670): page up, consumed false
+12-30 10:38:16.684 D/DialFlow( 4670): page down, consumed false
+12-30 10:38:20.507 D/DialFlow( 4670): page up, consumed false
+12-30 10:38:27.856 D/DialFlow( 4670): grid scrolls false at 0, 0
+12-30 10:39:11.753 D/DialFlow( 4670): page down, consumed false
+12-30 10:39:11.754 D/DialFlow( 4670): page up, consumed false
+12-30 10:39:34.651 D/DialFlow( 4670): grid scrolls false at 0, 0
+12-30 10:39:50.643 D/DialFlow( 4670): grid scrolls false at 0, 0
+12-30 10:39:54.166 D/DialFlow( 4670): grid scrolls false at 0, 0
+12-30 10:39:57.336 D/DialFlow( 4670): grid scrolls false at 0, 0
+12-30 10:40:00.665 D/DialFlow( 4670): grid scrolls false at 0, 0
+12-30 10:40:02.329 D/DialFlow( 4670): grid scrolls false at 0, 0
+12-30 10:40:13.214 D/DialFlow( 6433): grid scrolls false at 0, 0
