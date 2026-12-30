@@ -4,20 +4,21 @@ PASS off: our service stays out
 PASS on: Android made DialFlow the phone app through its own question
 PASS in use: the call does not take the screen
 PASS in use: the notification names the caller
-FAIL in use: answered from the notification
-FAIL in use: the call screen opens
-FAIL mute
+PASS in use: answered from the notification
+PASS in use: the call screen opens
+PASS mute
 PASS speaker
-FAIL hold
-FAIL resume
+PASS hold
+PASS resume
 FAIL second call rings
 FAIL second call answered by pulling right
 FAIL swap keeps both
 FAIL hanging up leaves the other
-FAIL both ended
-PASS the end leaves by itself
+PASS both ended
+FAIL the end leaves by itself
 FAIL end and answer
 FAIL end and answer: the second one talks
-FAIL dark: answered by pulling
+PASS dark: answered by pulling
+FAIL moving: answered by pulling
 PASS off: the phone's own dialer is back with one tap
 PASS off again: our service stays out
