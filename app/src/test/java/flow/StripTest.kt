@@ -94,7 +94,8 @@ class StripTest {
         assertEquals(1, log.size); log.clear()
         ui.onNodeWithTag("face").performTouchInput { down(center); repeat(12) { moveBy(Offset(20f, 0f)) }; up() }
         settled(Page.Favorites)
-        pull(60f, -400f, from = Offset(190f, 700f)); settled(Page.Favorites)
+        pull(60f, -400f, from = Offset(190f, 700f)); ui.waitForIdle()
+        assertEquals(Page.Favorites, here)
         assertTrue("${scroll.value}", scroll.value > 200)
         assertEquals(emptyList<String>(), log)
     }

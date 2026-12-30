@@ -103,7 +103,12 @@ internal suspend fun PointerInputScope.slides(strip: Strip, edges: () -> ClosedF
             val event = awaitPointerEvent(if (dragging) PointerEventPass.Initial else PointerEventPass.Main)
             val down = event.changes.filter { it.pressed }
             // The phone taking the gesture away arrives as fingers that went up and are used up already.
-            if (down.isEmpty()) { ended = !dragging || event.changes.none { it.isConsumed }; break }
+            if (down.isEmpty()) {
+                ended = event.changes.none { it.isConsumed }
+                // A finger that rests before it lets go has thrown nothing. Resting sends no events, so the end tells.
+                speed.addPosition(event.changes[0].uptimeMillis, Offset(raw * size.width, 0f))
+                break
+            }
             val middle = down.fold(Offset.Zero) { sum, it -> sum + it.position } / down.size.toFloat()
             if (down.size != fingers) {
                 // Another finger moves the middle, not the screen.
