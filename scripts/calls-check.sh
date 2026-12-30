@@ -45,6 +45,8 @@ all_gone() {
 expect() { local name=$1; shift; if "$@"; then ok "$name"; else fail "$name"; fi; }
 find() {
   # Not on the shared storage, which does not exist before the first unlock.
+  # The old dump goes first, because one that is asked for while something moves fails and would leave it there.
+  sh rm -f /data/local/tmp/ui.xml > /dev/null 2>&1 || true
   sh uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true
   timeout 20 adb exec-out cat /data/local/tmp/ui.xml | python3 -I -c '
 import re,sys
@@ -94,8 +96,9 @@ own=$(holder); echo "phone app before: $own"
 mum=0545550104; dan=0545550106
 to_switch() { # Opens the settings page at the switch.
   sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 6
-  find "חייגן מלא" > /dev/null 2>&1 || tap "הגדרות"
-  for _ in 1 2 3 4; do find "חייגן מלא" > /dev/null 2>&1 && break; sh input swipe 540 1700 540 900 500; sleep 1; done
+  local n; for n in 1 2 3; do find "חייגן מלא" > /dev/null 2>&1 && break; tap "הגדרות" 2> /dev/null && break; sleep 2; done
+  for n in 1 2 3 4 5 6; do find "חייגן מלא" > /dev/null 2>&1 && break; sh input swipe 540 1700 540 900 500; sleep 1.5; done
+  find "חייגן מלא" > /dev/null 2>&1 || shot fail-no-switch
   sh input swipe 540 1500 540 1200 500; sleep 1.5
 }
 
