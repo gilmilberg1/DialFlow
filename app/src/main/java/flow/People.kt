@@ -282,20 +282,19 @@ fun ListRow(title: String, last: Boolean, active: Boolean = false, open: (() -> 
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val fill by animateColorAsState(if (pressed || active) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
+    // Read while drawing, so that a press composes nothing on its way.
+    val fill = animateColorAsState(if (pressed || active) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
     Column {
-        Pulled(swipe) { moves, yields ->
-            // Read here and not above: on the color of a pull the quiet tones change.
-            val now = LocalLook.current
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 66.dp).then(moves).gives(source, .985f).background(fill, RoundedCornerShape(18.dp)).offers(swipe)
+        Pulled(swipe) { moves ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 66.dp).then(moves).gives(source, .985f).drawBehind { drawRoundRect(fill.value, cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx())) }.offers(swipe)
                 .then(if (open == null) Modifier else Modifier.clickable(source, null, role = Role.Button, onClick = open)).padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(50.dp).then(if (meet == null) Modifier else Modifier.tappable(stringResource(R.string.details) + " " + title, onClick = meet))) { face() }
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(title, color = if (tint == look.missed) now.missed else tint, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, color = tint, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     below?.invoke()
                 }
-                Box(yields) { trailing() }
+                trailing()
             }
         }
         if (!last) HorizontalDivider(Modifier.padding(start = 80.dp, end = 16.dp), color = look.line)

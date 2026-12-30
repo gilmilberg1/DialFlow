@@ -113,7 +113,7 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), missed: Int = 0, body: @Composa
         val veil = remember { mutableIntStateOf(0) }
         val far by animateFloatAsState(if (veil.intValue > 0) 1f else 0f, tween(260), label = "far")
         SystemIcons(light = shown)
-        CompositionLocalProvider(LocalStage provides stage, LocalGo provides go, LocalVeil provides veil) {
+        CompositionLocalProvider(LocalStage provides stage, LocalGo provides go, LocalVeil provides veil, LocalSigns provides rememberSigns()) {
             BoxWithConstraints(Modifier.fillMaxSize().drawWithContent {
                 whole.record { this@drawWithContent.drawContent() }
                 drawLayer(whole)

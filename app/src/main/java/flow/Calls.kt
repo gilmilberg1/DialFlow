@@ -203,7 +203,6 @@ private fun CallRow(call: Recent, match: Pair<Person, Line>?, last: Boolean, dat
                 Icon(Glyphs.person, null, Modifier.size(24.dp), tint = look.muted)
             }
         }, below = {
-            val look = LocalLook.current
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (call.kind == Kind.Out) Glyphs.outgoing else Glyphs.incoming, null, Modifier.size(12.dp),
                     tint = when (call.kind) { Kind.Missed -> look.missed; Kind.Out -> look.accent; Kind.In -> look.tone(Action.Call).ink })

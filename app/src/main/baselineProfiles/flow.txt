@@ -1,0 +1,3 @@
+# The app's own code is compiled ahead of time instead of being interpreted the first times. The libraries bring their own rules.
+HSPLflow/**;->**(**)**
+Lflow/**;

@@ -81,7 +81,7 @@ private fun PersonCard(model: Model, p: Person, dismiss: () -> Unit, send: (Acti
             p.lines.forEach { line ->
                 // A number is a row like any other: it is called with a tap and pulled to both sides.
                 val pull = swipe(line.chat) { send(it, p, line.raw) }
-                Pulled(pull) { moves, yields ->
+                Pulled(pull) { moves ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).then(moves).offers(pull)
                         .tappable(depth = .985f, hold = stringResource(R.string.copy) to { context.copy(line.raw) }) { send(Action.Call, p, line.raw) }
                         .padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -90,7 +90,7 @@ private fun PersonCard(model: Model, p: Person, dismiss: () -> Unit, send: (Acti
                             Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
                             Text(line.label, style = MaterialTheme.typography.bodySmall, color = LocalLook.current.muted)
                         }
-                        Icon(Glyphs.receiver, null, yields.padding(horizontal = 6.dp).size(19.dp), tint = LocalLook.current.tone(Action.Call).ink)
+                        Icon(Glyphs.receiver, null, Modifier.padding(horizontal = 6.dp).size(19.dp), tint = LocalLook.current.tone(Action.Call).ink)
                     }
                 }
             }

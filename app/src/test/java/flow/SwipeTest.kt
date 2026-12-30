@@ -1,5 +1,6 @@
 package flow
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -43,26 +44,40 @@ class RowPullTest {
         // Begun sideways, ended slanted: nobody is called.
         assertNull(pull(12f to 1f, 90f to 95f).armed)
     }
-    @Test fun theColorRunsAheadAndFillsTheWholeRow() {
-        var last = 0f
-        for (step in 0..20) spread(step / 20f, 0f).let { assertTrue(it >= last); last = it }
-        assertEquals(0f, spread(0f, 0f))
-        assertTrue("half way it covers more than the finger went", spread(.5f, 0f) > .3f)
-        assertTrue("the end belongs to the armed point", spread(1f, 0f) in .8f..<.9f)
-        for (step in 0..20) assertEquals(1f, spread(step / 20f, 1f))
-        // Towards the face the content only gives a little, so picture and name stay in sight. The other way it makes room.
-        val slide = Slide().apply { shift = 200f }
-        assertTrue(slide.content(true, 10f) in 5f..10f)
-        assertEquals(200f, slide.content(false, 10f))
-        slide.shift = -200f
-        assertEquals(-200f, slide.content(true, 10f))
-        assertTrue(slide.content(false, 10f) in -10f..-5f)
+    @Test fun theRowIsStuckToTheFinger() {
+        for (way in listOf(1f, -1f)) {
+            val pull = RowPull(8f)
+            pull.move(way * 6, 0f); assertEquals(0f, pull.shift)
+            // One to one from the first step to far beyond the armed point, and also through the middle and back.
+            for (x in listOf(9f, 30f, 60f, 83f, 84f, 85f, 140f, 260f, 40f, 0f, -50f)) {
+                pull.move(way * x, 0f)
+                assertEquals(way * (x - 8), pull.shift, .001f)
+            }
+        }
     }
-    @Test fun theRowFollowsAndThenResists() {
-        assertEquals(0f, pull(6f to 0f).shift)
-        assertEquals(32f, pull(40f to 0f).shift)
-        assertEquals(-32f, pull(-40f to 0f).shift)
-        assertEquals(ROW_ARM_DP - 8f + 15f, pull(ROW_ARM_DP + 50f to 0f).shift, .01f)
+    @Test fun theColorGrowsWithoutAStep() {
+        var last = 0f
+        for (step in 0..100) tint(step / 100f).let { assertTrue(it >= last && it - last < .02f); last = it }
+        assertEquals("at the armed point the whole row is colored", 1f, tint(1f))
+        assertEquals(1f, tint(3f))
+    }
+    @Test fun aFlickIsEnoughAndABackwardOneTakesItBack() {
+        fun after(vararg path: Pair<Float, Float>, speed: Float) = pull(*path).release(speed)
+        assertEquals(Motion.Right, after(20f to 1f, 40f to 2f, speed = 1500f))
+        assertEquals(Motion.Left, after(-20f to 1f, -40f to 2f, speed = -1500f))
+        assertNull("slow and short", after(40f to 2f, speed = 500f))
+        assertNull("hardly any way", after(20f to 0f, speed = 3000f))
+        assertNull("slanted", after(20f to 10f, 40f to 26f, speed = 3000f))
+        assertNull("a scroll", after(4f to 12f, 90f to 30f, speed = 3000f))
+        assertNull("other way", after(40f to 0f, speed = -1500f))
+        assertEquals(Motion.Right, after(100f to 0f, speed = 0f))
+        assertNull("far enough, but thrown back", after(100f to 0f, speed = -900f))
+    }
+    @Test fun aRowCaughtOnItsWayHomeGoesOnFromThere() {
+        val pull = RowPull(8f, 50f)
+        assertEquals(50f, pull.shift)
+        pull.move(9f, 0f); assertEquals(51f, pull.shift)
+        pull.move(40f, 0f); assertEquals(Motion.Right, pull.armed)
     }
 }
 
@@ -138,6 +153,53 @@ class SwipeTest {
         ui.onNode(hasSetTextAction()).performTextInput("Be")
         ui.waitUntil(10000) { ui.onAllNodesWithText("Alma").fetchSemanticsNodes().isEmpty() }
         drag(ui.onNodeWithText("Ben"), 110f); assertEquals(listOf(Triple(Action.Call, "b", null)), take())
+    }
+    @Test fun theRowOnTheGlassFollowsEveryStep() {
+        show(Page.Contacts)
+        visible("Alma")
+        val dp = ui.density.density
+        val alma = ui.onNodeWithText("Alma")
+        fun name() = ui.onNodeWithText("Alma", useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
+        val home = name()
+        for (way in listOf(1, -1)) {
+            alma.performTouchInput { down(center) }
+            var slop = 0f
+            for (step in 1..30) {
+                alma.performTouchInput { moveBy(Offset(way * 3 * dp, 0f), 16) }
+                ui.waitForIdle()
+                val gone = name() - home
+                if (gone == 0f) continue
+                if (slop == 0f) slop = way * 3 * dp * step - gone
+                assertEquals("step $step", way * 3 * dp * step - slop, gone, 1f)
+            }
+            assertTrue("$slop", kotlin.math.abs(slop) < 20 * dp)
+            // Taken back slowly, so nothing is chosen.
+            for (step in 1..30) alma.performTouchInput { moveBy(Offset(way * -3 * dp, 0f), 16) }
+            alma.performTouchInput { up() }
+            ui.waitForIdle()
+            assertEquals(home, name(), .5f)
+        }
+        assertEquals(emptyList<Any>(), take())
+        // Short and quick.
+        alma.performTouchInput { down(center); repeat(5) { moveBy(Offset(10 * dp, 0f), 6) }; up() }
+        ui.waitForIdle()
+        assertEquals(listOf(Triple(Action.Call, "a", null)), take())
+        assertEquals("the row came back", home, name(), .5f)
+    }
+    @Test fun aPullComposesNothing() {
+        var made = 0
+        ui.setContent { FlowTheme(false) {
+            val pull = remember { swipe(true) { got += Triple(it, null, null) } }
+            Pulled(pull) { moves ->
+            SideEffect { made++ }
+            androidx.compose.material3.Text("Row", moves.fillMaxWidth())
+        } } }
+        ui.waitForIdle()
+        val before = made
+        drag(ui.onNodeWithText("Row"), 110f)
+        drag(ui.onNodeWithText("Row"), -110f)
+        assertEquals(listOf(Action.Call, Action.Chat), take().map { it.first })
+        assertEquals(before, made)
     }
     @Test fun recentCalls() {
         show(Page.Calls)
