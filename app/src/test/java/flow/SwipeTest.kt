@@ -42,6 +42,21 @@ class RowPullTest {
         // Begun sideways, ended slanted: nobody is called.
         assertNull(pull(12f to 1f, 90f to 95f).armed)
     }
+    @Test fun theColorRunsAheadAndFillsTheWholeRow() {
+        var last = 0f
+        for (step in 0..20) spread(step / 20f, 0f).let { assertTrue(it >= last); last = it }
+        assertEquals(0f, spread(0f, 0f))
+        assertTrue("half way it covers more than the finger went", spread(.5f, 0f) > .3f)
+        assertTrue("the end belongs to the armed point", spread(1f, 0f) in .8f..<.9f)
+        for (step in 0..20) assertEquals(1f, spread(step / 20f, 1f))
+        // Towards the face the content only gives a little, so picture and name stay in sight. The other way it makes room.
+        val slide = Slide().apply { shift = 200f }
+        assertTrue(slide.content(true, 10f) in 5f..10f)
+        assertEquals(200f, slide.content(false, 10f))
+        slide.shift = -200f
+        assertEquals(-200f, slide.content(true, 10f))
+        assertTrue(slide.content(false, 10f) in -10f..-5f)
+    }
     @Test fun theRowFollowsAndThenResists() {
         assertEquals(0f, pull(6f to 0f).shift)
         assertEquals(32f, pull(40f to 0f).shift)

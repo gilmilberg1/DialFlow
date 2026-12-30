@@ -219,17 +219,15 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 p.lines.forEach { line ->
                     // A number is a row like any other: it is called with a tap and pulled to both sides.
                     val pull = swipe(line.chat) { send(it, p, line.raw) }
-                    val slide = remember { Slide() }
-                    Box(Modifier.pulls(slide, pull)) {
-                        Behind(slide, pull)
-                        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).graphicsLayer { translationX = slide.shift }.offers(pull)
+                    Pulled(pull) { moves, yields ->
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).then(moves).offers(pull)
                             .tappable(depth = .985f) { send(Action.Call, p, line.raw) }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (several) RadioButton(line == own, { scope.launch { db.remember(p.key, line.raw) } })
                             Column(Modifier.weight(1f)) {
                                 Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
                                 Text(line.label, style = MaterialTheme.typography.bodySmall, color = LocalLook.current.muted)
                             }
-                            Icon(Glyphs.receiver, null, Modifier.padding(horizontal = 6.dp).size(19.dp), tint = LocalLook.current.tone(Action.Call).ink)
+                            Icon(Glyphs.receiver, null, yields.padding(horizontal = 6.dp).size(19.dp), tint = LocalLook.current.tone(Action.Call).ink)
                         }
                     }
                 }
@@ -342,22 +340,22 @@ fun ListRow(title: String, last: Boolean, active: Boolean = false, open: (() -> 
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val fill by animateColorAsState(if (pressed || active) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
-    val slide = remember { Slide() }
-    Column(Modifier.padding(horizontal = 8.dp)) {
-        Box(Modifier.pulls(slide, swipe)) {
-            if (swipe != null) Behind(slide, swipe)
-            Row(Modifier.fillMaxWidth().heightIn(min = 66.dp).graphicsLayer { translationX = slide.shift }.gives(source, .985f).background(fill, RoundedCornerShape(18.dp)).offers(swipe)
+    Column {
+        Pulled(swipe) { moves, yields ->
+            // Read here and not above: on the color of a pull the quiet tones change.
+            val now = LocalLook.current
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 66.dp).then(moves).gives(source, .985f).background(fill, RoundedCornerShape(18.dp)).offers(swipe)
                 .then(if (open == null) Modifier else Modifier.clickable(source, null, role = Role.Button, onClick = open)).padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(50.dp)) { face() }
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(title, color = tint, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, color = if (tint == look.missed) now.missed else tint, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     below?.invoke()
                 }
-                trailing()
+                Box(yields) { trailing() }
             }
         }
-        if (!last) HorizontalDivider(Modifier.padding(start = 72.dp, end = 8.dp), color = look.line)
+        if (!last) HorizontalDivider(Modifier.padding(start = 80.dp, end = 16.dp), color = look.line)
     }
 }
 
