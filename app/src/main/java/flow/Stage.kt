@@ -319,16 +319,16 @@ class Stage(private val scope: CoroutineScope) {
 
 private const val GIVE = .1f
 
-/** The search field and title step back while the ring or a target of the upper rows lies on them. */
+/** The search field and title step back while the ring or a target of the upper rows lies on them. What stands [under] the favorites does the same for the lower rows. */
 @Composable
-fun Modifier.clears(stage: Stage): Modifier {
+fun Modifier.clears(stage: Stage, under: Boolean = false): Modifier {
     val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
     return onPlaced { at[0] = it }.graphicsLayer {
         val session = stage.session
-        val low = at[0]?.takeIf { it.isAttached }?.let { it.localToRoot(Offset(0f, it.size.height.toFloat())).y }
+        val low = at[0]?.takeIf { it.isAttached }?.let { it.localToRoot(Offset(0f, if (under) 0f else it.size.height.toFloat())).y }
         if (session == null || low == null || stage.lifted) return@graphicsLayer
-        var covered = if (session.origin.y - 132 * density < low) stage.calm else 0f
-        ways.forEach { way -> stage.aims[way]?.let { if (it.target.y - 36 * density < low) covered = max(covered, stage.morph(way) * stage.presence.value) } }
+        var covered = if (if (under) session.origin.y + 132 * density > low else session.origin.y - 132 * density < low) stage.calm else 0f
+        ways.forEach { way -> stage.aims[way]?.let { if (if (under) it.target.y + 36 * density > low else it.target.y - 36 * density < low) covered = max(covered, stage.morph(way) * stage.presence.value) } }
         alpha = 1f - .82f * covered
     }
 }

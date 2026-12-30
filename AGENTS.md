@@ -9,7 +9,7 @@ Read HANDOFF.md first, then only what the task needs: DESIGN_SYSTEM.md for anyth
 - The settings page follows its own four images in [docs/design/settings](docs/design/settings).
 - Take every color from Look.kt. No dynamic color, no rectangular contact tiles, no effects beyond the images. Never draw a cross in any artwork.
 - Only GestureReducer decides what a release does. Nothing may dispatch from drawing, animation or preview code.
-- The call log is read only on its own page, after the owner of the phone allows it there. Never store, log or send it.
+- The call log is read only on its own page and under the favorites, while they are open, after the owner of the phone allows it there. Never store, log or send it.
 - Tests use synthetic contacts and calls and never place a call or send a message. scripts/device-check.sh refuses physical devices.
 - English for code comments and technical documents. Every user-facing string in values and values-iw.
 - Report what actually ran. Say what was not checked on a real phone.

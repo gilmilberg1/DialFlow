@@ -65,7 +65,7 @@ Settled while building:
 - Reordering writes the existing `position` column through `Library.reorder`, which the favorites import never rewrites. With a group shown, only that group's people trade places. Screen readers get "move earlier" and "move later" on every person, the arrange screen has arrows.
 - The background blur of image 3 is not built. Fading the neighbors reads the same and costs nothing on slower phones.
 
-READ_CALL_LOG is asked for only from the button on the recent calls page. Calls are read on demand while that page is open, never stored or logged. Google Play restricts this permission to default dialers and a few approved uses, so a Play release would need a decision about this page.
+READ_CALL_LOG is asked for only from the button on the recent calls page and from the line under the favorites, never by itself. Calls are read on demand while one of the two is open, never stored or logged. Google Play restricts this permission to default dialers and a few approved uses, so a Play release would need a decision about this page.
 
 ## One question about the number (2026-12-29)
 From the owner's phone: the choice of a number opened on every call, for one number stored in two spellings. "It has to be one time, only the first time."
@@ -83,3 +83,7 @@ The owner called the old page "the lowest level" and supplied four images. Where
 - Members of a group are edited in its sheet and written with the save button. Only favorites can be added, because groups filter the favorites page. Deleting a group asks first.
 - Countries come from the phone number library, names from the phone. The stored value is still the two letter region.
 - All preference keys are unchanged.
+
+## Calls under the favorites, and the full dialer (2026-12-30)
+- The owner asked for the recent calls below the favorites as well, on the same scrolling page, after a line with a heading. It shows the newest eight, folded as on the calls page, and a way to the whole list. It is one item under the grid, so carrying a favorite never scrolls into it.
+- The owner decided that Samsung's dialer stays the default. A full default dialer comes later as a switch in the settings, off by default. Do not build it before the owner says so.

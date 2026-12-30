@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.*
 import java.util.*
@@ -73,78 +74,138 @@ private fun dayOf(time: Long) = Calendar.getInstance().run { timeInMillis = time
 /** Number to contact line, so that a call shows the person's picture and calls the very same line. */
 fun directoryOf(people: List<Person>) = buildMap { people.forEach { p -> p.lines.forEach { l -> tail(l.raw).takeIf { it.isNotEmpty() }?.let { putIfAbsent(it, p to l) } } } }
 
+/** What a page knows of the call log. [calls] is null until it was read once. */
+@Stable
+class Log(allowed: Boolean) {
+    var allowed by mutableStateOf(allowed)
+    /** The phone asked and the answer was no. */
+    var asked by mutableStateOf(false)
+    var failed by mutableStateOf(false)
+    var turn by mutableIntStateOf(0)
+    var calls by mutableStateOf<List<Recent>?>(null)
+    var ask: () -> Unit = {}
+}
+
+/** Reads the call log while the page that shows it is open, and again when it changes. */
 @Composable
-fun Recents(model: Model, send: (Action, Person?, String?) -> Unit) {
+fun rememberLog(history: History): Log {
     val context = LocalContext.current
-    val look = LocalLook.current
-    val history = model.history
-    val state by model.address.collectAsStateWithLifecycle()
-    var allowed by remember { mutableStateOf(history.allowed()) }
-    var turn by remember { mutableIntStateOf(0) }
-    var asked by remember { mutableStateOf(false) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = history.allowed(); asked = true }
+    val log = remember(history) { Log(history.allowed()) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { log.allowed = history.allowed(); log.asked = true }
+    log.ask = { permission.launch(Manifest.permission.READ_CALL_LOG) }
     LifecycleResumeEffect(history) {
-        allowed = history.allowed()
-        turn++
+        log.allowed = history.allowed()
+        log.turn++
         onPauseOrDispose {}
     }
-    DisposableEffect(allowed) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) { override fun onChange(selfChange: Boolean) { turn++ } }
-        if (allowed) runCatching { context.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, observer) }
+    DisposableEffect(log.allowed) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) { override fun onChange(selfChange: Boolean) { log.turn++ } }
+        if (log.allowed) runCatching { context.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, observer) }
         onDispose { context.contentResolver.unregisterContentObserver(observer) }
     }
-    var failed by remember { mutableStateOf(false) }
-    val calls by produceState<List<Recent>?>(null, allowed, turn) {
-        if (!allowed) return@produceState
-        if (value != null) delay(150)
-        value = try { history.load().let { withContext(Dispatchers.Default) { fold(it) } }.also { failed = false } }
-            catch (e: CancellationException) { throw e }
-            catch (_: RuntimeException) { failed = true; value ?: emptyList() }
+    LaunchedEffect(log, log.allowed, log.turn) {
+        if (!log.allowed) return@LaunchedEffect
+        if (log.calls != null) delay(150)
+        try { log.calls = history.load().let { withContext(Dispatchers.Default) { fold(it) } }; log.failed = false }
+        catch (e: CancellationException) { throw e }
+        catch (_: RuntimeException) { log.failed = true; if (log.calls == null) log.calls = emptyList() }
     }
+    return log
+}
+
+@Composable
+fun Recents(model: Model, send: (Action, Person?, String?) -> Unit) {
+    val look = LocalLook.current
+    val state by model.address.collectAsStateWithLifecycle()
+    val log = rememberLog(model.history)
     val known = remember(state.people) { directoryOf(state.people) }
     Column(Modifier.fillMaxSize().singleTouch()) {
         Spacer(Modifier.height(12.dp))
         TitleRow(stringResource(R.string.recent_calls))
         Spacer(Modifier.height(8.dp))
-        val rows = calls
+        val rows = log.calls
         when {
-            !allowed -> Notice(Glyphs.clock, stringResource(R.string.why_calls), stringResource(R.string.allow_calls), asked) { permission.launch(Manifest.permission.READ_CALL_LOG) }
+            !log.allowed -> Notice(Glyphs.clock, stringResource(R.string.why_calls), stringResource(R.string.allow_calls), log.asked) { log.ask() }
             rows == null -> Unit
-            failed && rows.isEmpty() -> Notice(Glyphs.clock, stringResource(R.string.calls_error), stringResource(R.string.retry)) { turn++ }
+            log.failed && rows.isEmpty() -> Notice(Glyphs.clock, stringResource(R.string.calls_error), stringResource(R.string.retry)) { log.turn++ }
             rows.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = LocalBottom.current), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.no_calls), color = look.muted)
             }
-            else -> {
-                val today = dayOf(System.currentTimeMillis())
-                val before = dayOf(System.currentTimeMillis() - 86_400_000L)
-                fun part(call: Recent) = when (dayOf(call.time)) { today -> R.string.today; before -> R.string.yesterday; else -> R.string.older }
-                LazyColumn(Modifier.weight(1f).fadesUnder(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = LocalBottom.current)) {
-                    itemsIndexed(rows, key = { i, call -> "${call.time}-$i" }) { i, call ->
-                        val section = part(call)
-                        if (i == 0 || part(rows[i - 1]) != section) DayTitle(stringResource(section))
-                        val match = known[tail(call.number)]
-                        val hidden = call.number.none(Char::isDigit)
-                        val name = match?.first?.name ?: call.name ?: if (hidden) stringResource(R.string.private_number) else "\u2066${call.number}\u2069"
-                        val act = { if (match != null) send(Action.Call, match.first, match.second.raw) else send(Action.Call, null, call.number) }
-                        val last = i == rows.lastIndex || part(rows[i + 1]) != section
-                        ListRow(if (call.count > 1) "$name (${call.count})" else name, last, open = if (hidden) null else act, tint = if (call.kind == Kind.Missed) look.missed else look.ink,
-                            face = {
-                                if (match != null) Avatar(match.first)
-                                else Box(Modifier.fillMaxSize().background(look.field, CircleShape), contentAlignment = Alignment.Center) {
-                                    Icon(Glyphs.person, null, Modifier.size(24.dp), tint = look.muted)
-                                }
-                            }, below = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(if (call.kind == Kind.Out) Glyphs.outgoing else Glyphs.incoming, null, Modifier.size(12.dp),
-                                        tint = when (call.kind) { Kind.Missed -> look.missed; Kind.Out -> look.accent; Kind.In -> look.tone(Action.Call).ink })
-                                    Text(stringResource(call.kind.label) + ", " + stamp(context, call.time, section != R.string.older), Modifier.padding(start = 6.dp),
-                                        color = look.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
-                                }
-                            }) {
-                            if (!hidden) Icon(Glyphs.receiver, null, Modifier.padding(horizontal = 12.dp).size(20.dp), tint = look.tone(Action.Call).ink)
-                        }
-                    }
+            else -> LazyColumn(Modifier.weight(1f).fadesUnder(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = LocalBottom.current)) {
+                itemsIndexed(rows, key = { i, call -> "${call.time}-$i" }) { i, call ->
+                    val section = part(call.time)
+                    if (i == 0 || part(rows[i - 1].time) != section) DayTitle(stringResource(section))
+                    CallRow(call, known[tail(call.number)], i == rows.lastIndex || part(rows[i + 1].time) != section, false, send)
                 }
+            }
+        }
+    }
+}
+
+private fun part(time: Long) = when (dayOf(time)) {
+    dayOf(System.currentTimeMillis()) -> R.string.today
+    dayOf(System.currentTimeMillis() - 86_400_000L) -> R.string.yesterday
+    else -> R.string.older
+}
+
+/** One call. A tap calls the same line again. [dated] names yesterday, where no heading does. */
+@Composable
+private fun CallRow(call: Recent, match: Pair<Person, Line>?, last: Boolean, dated: Boolean, send: (Action, Person?, String?) -> Unit) {
+    val look = LocalLook.current
+    val context = LocalContext.current
+    val section = part(call.time)
+    val hidden = call.number.none(Char::isDigit)
+    val name = match?.first?.name ?: call.name ?: if (hidden) stringResource(R.string.private_number) else "\u2066${call.number}\u2069"
+    val act = { if (match != null) send(Action.Call, match.first, match.second.raw) else send(Action.Call, null, call.number) }
+    val day = if (dated && section == R.string.yesterday) stringResource(section) + ", " else ""
+    ListRow(if (call.count > 1) "$name (${call.count})" else name, last, open = if (hidden) null else act, tint = if (call.kind == Kind.Missed) look.missed else look.ink,
+        face = {
+            if (match != null) Avatar(match.first)
+            else Box(Modifier.fillMaxSize().background(look.field, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Glyphs.person, null, Modifier.size(24.dp), tint = look.muted)
+            }
+        }, below = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (call.kind == Kind.Out) Glyphs.outgoing else Glyphs.incoming, null, Modifier.size(12.dp),
+                    tint = when (call.kind) { Kind.Missed -> look.missed; Kind.Out -> look.accent; Kind.In -> look.tone(Action.Call).ink })
+                Text(stringResource(call.kind.label) + ", " + day + stamp(context, call.time, section != R.string.older), Modifier.padding(start = 6.dp),
+                    color = look.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
+            }
+        }) {
+        if (!hidden) Icon(Glyphs.receiver, null, Modifier.padding(horizontal = 12.dp).size(20.dp), tint = look.tone(Action.Call).ink)
+    }
+}
+
+/** How many calls stand under the favorites. The rest is one tap away. */
+const val NEWEST = 8
+
+/** The newest calls under the favorites, on the same page. Without access to the call log one quiet line offers it. */
+@Composable
+fun Newest(log: Log, people: List<Person>, send: (Action, Person?, String?) -> Unit) {
+    val look = LocalLook.current
+    val go = LocalGo.current
+    val known = remember(people) { directoryOf(people) }
+    val rows = log.calls
+    if (log.allowed && rows == null) return
+    Column(Modifier.fillMaxWidth().clears(LocalStage.current, under = true)) {
+        HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = look.line)
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.recent_calls), Modifier.weight(1f).semantics { heading() }, fontSize = 19.sp, lineHeight = 26.sp)
+            if (log.allowed && !rows.isNullOrEmpty()) TextAction(stringResource(R.string.all_calls)) { go(Page.Calls) }
+        }
+        when {
+            // Once the phone no longer asks, the calls page explains and leads to its settings.
+            !log.allowed -> Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tappable(depth = .985f) { if (log.asked) go(Page.Calls) else log.ask() }.padding(horizontal = 20.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Icon(Glyphs.clock, null, Modifier.size(20.dp), tint = look.star)
+                Column {
+                    Text(stringResource(R.string.show_calls), fontSize = 15.sp, lineHeight = 20.sp)
+                    Text(stringResource(R.string.calls_stay), color = look.muted, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+            }
+            rows.isNullOrEmpty() -> Text(stringResource(if (log.failed) R.string.calls_error else R.string.no_calls), Modifier.padding(horizontal = 20.dp, vertical = 10.dp), color = look.muted, fontSize = 15.sp)
+            else -> Column(Modifier.padding(horizontal = 4.dp)) {
+                rows.take(NEWEST).let { few -> few.forEachIndexed { i, call -> key(call.time, i) { CallRow(call, known[tail(call.number)], i == few.lastIndex, true, send) } } }
             }
         }
     }

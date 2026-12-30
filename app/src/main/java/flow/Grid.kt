@@ -60,10 +60,12 @@ class Shuffle(val grid: LazyGridState, val scope: CoroutineScope, private val sa
         val now = order ?: return
         val box = frame?.takeIf { it.isAttached } ?: return
         val at = box.windowless(root)
-        push = when { at.y < calm.start -> -1; at.y > calm.endInclusive -> 1; else -> 0 }
         val info = grid.layoutInfo
+        // Down only as far as the last favorite. What stands below the favorites is no place for them.
+        val end = info.visibleItemsInfo.any { it.index == now.lastIndex && it.offset.y + it.size.height + info.beforeContentPadding <= calm.endInclusive }
+        push = when { at.y < calm.start -> -1; at.y > calm.endInclusive && !end -> 1; else -> 0 }
         val y = at.y - info.beforeContentPadding
-        val line = info.visibleItemsInfo.minByOrNull { item ->
+        val line = info.visibleItemsInfo.filter { it.index < now.size }.minByOrNull { item ->
             if (y >= item.offset.y && y < item.offset.y + item.size.height) 0f
             else minOf(kotlin.math.abs(y - item.offset.y), kotlin.math.abs(y - item.offset.y - item.size.height))
         } ?: return
@@ -112,7 +114,8 @@ class Shuffle(val grid: LazyGridState, val scope: CoroutineScope, private val sa
 private fun LayoutCoordinates.windowless(root: Offset) = root - localToRoot(Offset.Zero)
 
 @Composable
-fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modifier: Modifier, save: (List<String>) -> Unit, perform: (Action, Person) -> Unit) {
+fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modifier: Modifier, save: (List<String>) -> Unit,
+                  below: (@Composable () -> Unit)? = null, perform: (Action, Person) -> Unit) {
     val state = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val stage = LocalStage.current
@@ -201,6 +204,7 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
                     } else Tile(p, options, face, shuffle, { named.value }) { perform(it, p) }
                 }
             }
+            if (below != null) item("below", { GridItemSpan(maxLineSpan) }, "below") { below() }
         }
     }
 }

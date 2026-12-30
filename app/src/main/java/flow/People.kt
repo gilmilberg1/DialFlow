@@ -159,7 +159,8 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         }
         if (grid) {
             if (stars.isEmpty()) Notice(Glyphs.star, stringResource(R.string.welcome), stringResource(R.string.add)) { adding = true }
-            else FavoritesGrid(filtered, options, arranging, Modifier.weight(1f), { keys -> scope.launch { db.reorder(keys) } }) { action, p ->
+            else FavoritesGrid(filtered, options, arranging, Modifier.weight(1f), { keys -> scope.launch { db.reorder(keys) } },
+                if (arranging) null else rememberLog(model.history).let { log -> { Newest(log, people, send) } }) { action, p ->
                 when (action) {
                     Action.None -> Unit
                     Action.Menu -> menu = p.key

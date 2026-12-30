@@ -1,5 +1,6 @@
 package flow
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.*
@@ -392,6 +393,42 @@ class UiTest {
         ui.onNodeWithText("Test 2").performClick()
         ui.onNodeWithText("0545550199", substring = true).performClick()
         assertEquals(listOf("id2" to "1232", null to "0545550199"), dialed)
+    }
+    @Test fun newestCallsStandUnderTheFavorites() {
+        val now = System.currentTimeMillis()
+        val history = object : History {
+            var open = false
+            override fun allowed() = open
+            override suspend fun load() = listOf(Recent("1232", null, Kind.Missed, now)) + (1..20).map { Recent("05455502${it + 10}", null, Kind.Out, now - it * 1000L) }
+        }
+        model = Model(app, model.directory, model.db, history)
+        model.address.value = AddressState(people)
+        runBlocking { model.db.add(people.take(4).map { it.key }) }
+        val dialed = mutableListOf<Pair<String?, String?>>()
+        val part = mutableStateOf(0)
+        ui.setContent { Shell(false) { page -> if (shown) key(part.value) {
+            if (page == Page.Calls) Text("the whole list") else People(model, page, Options()) { _, p, n -> dialed += p?.key to n }
+        } } }
+        visible("Test 1")
+        // Without access there is one quiet line and no question by itself.
+        visible("Show recent calls here")
+        ui.onNodeWithText("All calls").assertDoesNotExist()
+        history.open = true
+        part.value++
+        visible("Recent calls")
+        ui.waitUntil(10000) { ui.onAllNodesWithText("Test 2").fetchSemanticsNodes().size == 2 }
+        val grid = ui.onNode(hasScrollToIndexAction())
+        grid.performTouchInput { swipeUp() }
+        ui.waitForIdle()
+        ui.onAllNodesWithText("0545550", substring = true).assertCountEquals(NEWEST - 1)
+        // The last row clears the bar, and a scroll calls nobody.
+        val last = ui.onNodeWithText("0545550217", substring = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(last.bottom < ui.onNodeWithTag("node-Favorites", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(dialed.isEmpty())
+        ui.onNodeWithText("0545550217", substring = true).performClick()
+        assertEquals(listOf<Pair<String?, String?>>(null to "0545550217"), dialed)
+        ui.onNodeWithText("All calls").performSemanticsAction(SemanticsActions.OnClick)
+        visible("the whole list")
     }
     @Test fun physicalGesturesAndScroll() {
         show(true)

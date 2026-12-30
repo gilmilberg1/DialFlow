@@ -162,6 +162,8 @@ if [[ $part == concept || $part == all ]]; then
 step "Bar"
 sh pm grant $pkg android.permission.READ_CALL_LOG; start 3
 shot 30-bar-favorites
+sh input swipe 540 1600 540 500 700; sleep 2; shot 35-calls-under-favorites
+for i in 1 2; do sh input swipe 540 1600 540 400 300; sleep 1; done; sleep 1; shot 36-calls-end; for i in 1 2 3; do sh input swipe 540 700 540 1800 300; sleep 1; done
 tap "אנשי קשר" 3; shot 30-bar-contacts
 tap "שיחות" 3; shot 30-bar-calls
 tap "חייגן" 3; shot 30-bar-keypad
