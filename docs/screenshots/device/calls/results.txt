@@ -5,11 +5,18 @@ PASS blocked: DialFlow is not the phone app
 PASS blocked: the steps are shown
 PASS blocked: the steps are still there on the way back
 PASS on: Android made DialFlow the phone app through its own question
-PASS in use: the call does not take the screen
-PASS in use: the notification names the caller
-PASS in use: answered from the notification
+PASS home: the call screen opens by itself
+PASS home: it is drawn
+FAIL home: nothing covers the screen
+PASS home: the notification names the caller
+PASS left while it rings: the caller stands at the top
+PASS left while it rings: nobody is pulled back
+PASS the bubble leads back
+FAIL back: nothing covers the screen
+PASS left while it rings: answered from the top
 PASS in use: the call screen opens
 PASS in use: the running call is drawn
+FAIL running: nothing covers the screen
 PASS mute
 PASS speaker
 PASS hold
@@ -19,17 +26,29 @@ PASS a second tap on hang up calls nobody
 PASS the end leaves by itself
 PASS a call out
 PASS second call rings
+FAIL second call: nothing covers the screen
 PASS second call answered by pulling right
 PASS swap keeps both
 PASS swap: the first one talks
 PASS hanging up leaves the other
 PASS both ended
 PASS away from the call: the second one rings
-PASS away from the call: the screen stays
+PASS away from the call: the screen comes
+FAIL away from the call: nothing covers it
 PASS away from the call: answered at the top
+PASS another app: the call screen opens
+FAIL another app: nothing covers the screen
+PASS another app: answered
+PASS another app: it is there again after the call
+PASS inside DialFlow: the call screen opens
+FAIL inside DialFlow: nothing covers the screen
+PASS inside DialFlow: back after the caller gave up
+PASS screen refused: the caller stands at the top
+PASS screen refused: declined at the top
 PASS end and answer: the second one rings
 PASS end and answer
 PASS end and answer: the second one talks
+FAIL dark: nothing covers the screen
 PASS dark: answered by pulling
 PASS moving: answered by pulling
 PASS off: the phone's own dialer is back with one tap
