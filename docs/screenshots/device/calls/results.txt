@@ -1,3 +1,33 @@
 PASS off: DialFlow offers no phone app
 PASS off: a call reaches Telecom
 PASS off: our service stays out
+PASS on: Android made DialFlow the phone app through its own question
+PASS in use: the call does not take the screen
+PASS in use: the notification names the caller
+PASS in use: answered from the notification
+PASS in use: the call screen opens
+PASS in use: the running call is drawn
+PASS mute
+PASS speaker
+PASS hold
+PASS resume
+PASS hung up
+PASS a second tap on hang up calls nobody
+PASS the end leaves by itself
+PASS a call out
+PASS second call rings
+PASS second call answered by pulling right
+PASS swap keeps both
+PASS swap: the first one talks
+PASS hanging up leaves the other
+PASS both ended
+PASS away from the call: the second one rings
+PASS away from the call: the screen stays
+PASS away from the call: answered at the top
+PASS end and answer: the second one rings
+PASS end and answer
+PASS end and answer: the second one talks
+PASS dark: answered by pulling
+PASS moving: answered by pulling
+PASS off: the phone's own dialer is back with one tap
+PASS off again: our service stays out
