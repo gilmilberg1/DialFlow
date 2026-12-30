@@ -104,6 +104,8 @@ fun FullDialer() {
     // Whoever is on the line would lose the screen, so nothing changes during a call.
     val board by Desk.board.collectAsStateWithLifecycle()
     val free = !board.live
+    // The owner of the phone knows its dialer by the name of its maker.
+    val maker = stringResource(if (Build.MANUFACTURER.equals("samsung", true)) R.string.maker_samsung else R.string.maker_any)
     fun turnOff() { scope.launch { on = false; if (!role.giveBack()) { on = role.ours(); asking = Asking.Off } } }
 
     val source = remember { MutableInteractionSource() }
@@ -112,7 +114,7 @@ fun FullDialer() {
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 6.dp)) {
                 Text(stringResource(R.string.full_dialer), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-                Text(stringResource(if (free) R.string.full_dialer_line else R.string.full_busy), color = look.muted, fontSize = 12.5.sp, lineHeight = 17.sp)
+                Text(if (free) stringResource(R.string.full_dialer_line, maker) else stringResource(R.string.full_busy), color = look.muted, fontSize = 12.5.sp, lineHeight = 17.sp)
             }
             Toggle(on)
         }
@@ -122,8 +124,8 @@ fun FullDialer() {
             Icon(CallGlyphs.info, null, Modifier.padding(top = 2.dp).size(16.dp), tint = if (look.dark) Color(0xffe0ac66) else Color(0xffb9803a))
             Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
                 val ink = if (look.dark) Color(0xffe5d5b8) else Color(0xff5d4a2f)
-                Text(stringResource(R.string.full_dialer_warn), color = ink, fontSize = 13.sp, lineHeight = 18.sp)
-                Text(stringResource(R.string.full_dialer_back), color = if (look.dark) Color(0xfff3e6cd) else Color(0xff4a3a22), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.full_dialer_warn, maker), color = ink, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(stringResource(R.string.full_dialer_back, maker), color = if (look.dark) Color(0xfff3e6cd) else Color(0xff4a3a22), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
             }
         }
         AnimatedVisibility(on && !heard) {
@@ -136,7 +138,8 @@ fun FullDialer() {
     when (asking) {
         null -> Unit
         Asking.On -> Tray(stringResource(R.string.full_on_title), { asking = null }) { leave ->
-            listOf(R.string.full_on_1, R.string.full_on_2, R.string.full_on_3, R.string.full_dialer_warn).forEach { Step(stringResource(it)) }
+            listOf(R.string.full_on_1, R.string.full_on_2, R.string.full_on_3).forEach { Step(stringResource(it)) }
+            Step(stringResource(R.string.full_dialer_warn, maker))
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
                 Block(stringResource(R.string.full_on_go), Modifier.weight(1f), look.leaf) {
                     waiting = true

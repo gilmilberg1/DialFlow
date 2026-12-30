@@ -1,13 +1,13 @@
 <resources>
   <!-- The full dialer: the switch, the call screens and the call notification. -->
   <string name="full_dialer">חייגן מלא</string>
-  <string name="full_dialer_line">מסכי השיחה של DialFlow במקום אלה של הטלפון</string>
-  <string name="full_dialer_warn">כשהמתג פועל, הקלטת שיחות ואפשרויות אחרות של החייגן של הטלפון עלולות להפסיק לעבוד.</string>
-  <string name="full_dialer_back">אפשר לחזור לחייגן של הטלפון בכל רגע, מכאן.</string>
+  <string name="full_dialer_line">מסכי השיחה של DialFlow במקום אלה של %1$s</string>
+  <string name="full_dialer_warn">כשהמתג פועל, הקלטת שיחות ואפשרויות אחרות של %1$s עלולות להפסיק לעבוד.</string>
+  <string name="full_dialer_back">אפשר לחזור לחייגן של %1$s בכל רגע, מכאן.</string>
   <string name="full_on_title">להפעיל את החייגן המלא?</string>
   <string name="full_on_1">שיחות נכנסות ויוצאות ייפתחו ב-DialFlow.</string>
   <string name="full_on_2">הטלפון ישאל אם לבחור ב-DialFlow כאפליקציית הטלפון. האישור גם מאפשר לה להציג מי מתקשר.</string>
-  <string name="full_on_3">אחר כך הוא יבקש לאשר התראות, כדי ששיחה תופיע למעלה גם כשהטלפון בשימוש.</string>
+  <string name="full_on_3">אם צריך, הוא יבקש גם לאשר התראות, כדי ששיחה תופיע למעלה כשהטלפון בשימוש.</string>
   <string name="full_on_go">הפעלה</string>
   <string name="full_refused_title">הטלפון לא עבר</string>
   <string name="full_refused">אם הופיעה הודעה על הגדרה מוגבלת: פותחים את דף פרטי האפליקציה, מקישים על שלוש הנקודות למעלה, בוחרים ״אישור הגדרות מוגבלות״ ומפעילים שוב את המתג.</string>
@@ -71,4 +71,6 @@
   <string name="unknown_number">מספר לא ידוע</string>
   <string name="payphone">טלפון ציבורי</string>
   <string name="back_to_call">חזרה לשיחה</string>
+  <string name="maker_samsung">סמסונג</string>
+  <string name="maker_any">הטלפון</string>
 </resources>

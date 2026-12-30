@@ -15,6 +15,8 @@ object Desk {
     val board = MutableStateFlow(Board())
     /** Present while Android has the service bound. Without it a button has nobody to ask and does nothing. */
     @Volatile var hand: Hand? = null
+    /** When the newest call came. */
+    @Volatile var added = 0L
     /** The call screen is in front. */
     val open = MutableStateFlow(false)
 }
@@ -95,6 +97,7 @@ class CallService : InCallService(), Hand {
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
         Desk.hand = this
+        Desk.added = SystemClock.uptimeMillis()
         val id = "call${++last}-${SystemClock.elapsedRealtime()}"
         calls[id] = call
         step("listen") { call.registerCallback(events) }

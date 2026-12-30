@@ -1,1 +1,5 @@
+<<<<<<< HEAD
     topResumedActivity=ActivityRecord{3553aab u0 app.dialflow.android/flow.MainActivity t9}
+=======
+    topResumedActivity=ActivityRecord{7ea3f50 u0 app.dialflow.android/flow.MainActivity t9}
+>>>>>>> 2a66e00ef7dfbd67a1d966716b1d346a040828d5

@@ -51,6 +51,8 @@ class CallActivity : ComponentActivity(), SensorEventListener, Beside {
             // A missed or declined caller leaves at once. One with an end to show closes through the screen itself.
             if (board.legs.isEmpty()) { delay(260); if (Desk.board.value.legs.isEmpty()) finishAndRemoveTask() }
         } }
+        // For the emulator walk: how long a caller waited for the screen.
+        window.decorView.post { android.util.Log.d("DialFlowCall", "screen after ${SystemClock.uptimeMillis() - Desk.added} ms") }
         val still = Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()
         val prefs = if (unlocked) options.catch { emit(Options()) } else flowOf(Options())
         setContent {
@@ -138,11 +140,14 @@ class PlainCallActivity : ComponentActivity() {
         val page = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(space, space, space, space); fitsSystemWindows = true }
         fun text(size: Float) = android.widget.TextView(this).apply { textSize = size; gravity = android.view.Gravity.CENTER; setPadding(0, space / 3, 0, space / 3) }.also { page.addView(it) }
         fun button(color: Int?) = android.widget.Button(this).apply {
-            textSize = 22f; minHeight = space * 3
+            textSize = 22f; minHeight = space * 3; isAllCaps = false
             if (color != null) { backgroundTintList = android.content.res.ColorStateList.valueOf(color); setTextColor(android.graphics.Color.WHITE) }
             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = space / 2 }
         }.also { page.addView(it) }
+        val dark = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        page.setBackgroundColor(if (dark) 0xff121514.toInt() else 0xfff5f4ef.toInt())
         val state = text(18f); val name = text(34f)
+        listOf(state, name).forEach { it.setTextColor(if (dark) 0xfff2f5f3.toInt() else 0xff0f1214.toInt()) }
         val answer = button(0xff219f50.toInt()); val end = button(0xffd32f2f.toInt()); val speaker = button(null)
         answer.setText(R.string.answer)
         setContentView(page)

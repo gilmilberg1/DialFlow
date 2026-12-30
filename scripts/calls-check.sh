@@ -51,6 +51,9 @@ px() { echo $(($1 * 1080 / 756)); }
 answer="$(px 563) $(px 1474)"; red="$(px 378) $(px 1474)"; hide="$(px 546) $(px 1545)"
 keys="$(px 215) $(px 924)"; speaker="$(px 378) $(px 924)"; mute="$(px 541) $(px 924)"; hold="$(px 378) $(px 1114)"
 fx=$(px 378); fy=$(px 525); fy2=$(px 578)
+# The notification at the top is a window of its own that the page dump does not show.
+pick() { sh input tap 767 450; }; body() { sh input tap 620 330; }
+still() { sh settings put global animator_duration_scale 0; }; moving() { sh settings put global animator_duration_scale 1; }
 swipe() { sh input swipe "$1" "$2" "$3" "$4" "${5:-350}"; }
 finish() { gsm cancel "$1" || true; }
 
@@ -97,11 +100,13 @@ else fail "on: role through the question"; sh pm enable $pkg/flow.PhoneDoor; sh 
 shot 05-switch-on
 
 step "Incoming on a phone in use"
+# This renderer draws a few pictures a second. The states are checked standing still, the movement on its own below.
+still
 sh input keyevent HOME; sleep 1.5; sh logcat -c
 gsm call $mum; until_phone RINGING || true; sleep 2.5; shot 10-heads-up
 expect "in use: the call does not take the screen" not_in_front CallActivity
 expect "in use: the notification names the caller" noticed "אמא"
-tap "Answer" "מענה" "Answer call" || true
+pick
 expect "in use: answered from the notification" until_phone ACTIVE
 expect "in use: the call screen opens" until_front CallActivity
 sleep 4; shot 11-active
@@ -124,16 +129,22 @@ sh input tap $red; expect "both ended" until_phone ""; sleep .5; shot 24-ended
 sleep 5; expect "the end leaves by itself" not_in_front CallActivity
 
 step "End and answer"
-gsm call $mum; until_phone RINGING || true; sleep 2; tap "Answer" "מענה" || true; until_phone ACTIVE || true; sleep 2
+gsm call $mum; until_phone RINGING || true; sleep 2; pick; until_phone ACTIVE || true; sleep 2
 gsm call $dan; until_phone "ACTIVE RINGING" || true; sleep 3.5; sh input tap $(px 378) $(px 1324); expect "end and answer" until_phone ACTIVE
 sleep 2; expect "end and answer: the second one talks" noticed "דניאל"
 finish $dan; finish $mum; until_phone "" || true; sleep 5
 
 step "Dark"
 sh cmd uimode night yes; sleep 1; gsm call $mum; until_phone RINGING || true; sleep 2
-tap "אמא" || true; sleep 4; shot 30-dark-incoming
+body; sleep 6; shot 30-dark-incoming
 swipe $fx $fy $((fx + 300)) $((fy + 10)); expect "dark: answered by pulling" until_phone ACTIVE; sleep 3.5; shot 31-dark-active
 finish $mum; sh cmd uimode night no; sleep 5
+
+step "Moving"
+moving; sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; sleep 2; body; sleep 5
+timeout 40 adb shell screenrecord --size 720x1560 --bit-rate 8000000 --time-limit 16 /sdcard/call.mp4 < /dev/null & rec=$!
+sleep 3; swipe $fx $fy $((fx + 300)) $((fy + 10)) 1500; expect "moving: answered by pulling" until_phone ACTIVE; sleep 7; finish $mum
+wait $rec || true; adb pull /sdcard/call.mp4 "$out/call.mp4" > /dev/null || true; sleep 3; still
 
 step "Turning it off"
 to_switch; tap "חייגן מלא"; sleep 5; shot 40-off-again
@@ -145,12 +156,12 @@ fi
 if [[ $part == locked ]]; then
 sh pm enable $pkg/flow.PhoneDoor > /dev/null; sh cmd role add-role-holder android.app.role.DIALER $pkg; sh pm grant $pkg android.permission.POST_NOTIFICATIONS
 [[ "$(holder)" == "$pkg" ]] || { echo "no role" >&2; exit 1; }
-sh locksettings set-pin 1234; sh settings put global stay_on_while_plugged_in 0
+still; sh locksettings set-pin 1234; sh settings put global stay_on_while_plugged_in 0
 sleepy() { sh input keyevent SLEEP; sleep 2; }
 
 step "Locked"
 sleepy; gsm call $mum; until_phone RINGING || true
-expect "locked: the call screen opens by itself" until_front CallActivity; sleep 5; shot 50-locked-incoming
+expect "locked: the call screen opens by itself" until_front CallActivity; sleep 7; shot 50-locked-incoming
 expect "locked: the screen is lit" awake
 swipe $fx $fy $((fx + 150)) $((fy + 5)); sleep 1; expect "a short pull does nothing" until_phone RINGING
 swipe $fx $fy $((fx + 220)) $((fy + 230)); sleep 1; expect "a slanted pull does nothing" until_phone RINGING
@@ -159,7 +170,7 @@ sh "input motionevent MOVE $((fx + 60)) $fy; input motionevent MOVE $fx $fy; inp
 swipe $fx $fy $((fx + 10)) $((fy + 360)); expect "locked: declined by pulling down" until_phone ""
 sleep 1.5; expect "declined: the screen leaves" not_in_front CallActivity
 finish $mum; sleepy
-gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; sleep 3; sh input tap $answer; expect "locked: answered with the button" until_phone ACTIVE; sleep 3; shot 52-locked-active
+gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; sleep 5; sh input tap $answer; expect "locked: answered with the button" until_phone ACTIVE; sleep 3; shot 52-locked-active
 finish $mum; expect "the other side hangs up" until_phone ""; shot 53-ended; sleep 4.5; sleepy
 gsm call $mum; until_phone RINGING || true; sleep 3; finish $mum; expect "a caller who gives up leaves" until_phone ""; sleep 1.5
 expect "given up: no screen stays" not_in_front CallActivity
@@ -167,9 +178,9 @@ expect "given up: no screen stays" not_in_front CallActivity
 step "Nothing to look up"
 sleepy; sh pm revoke $pkg android.permission.READ_CONTACTS; sh pm revoke $pkg android.permission.POST_NOTIFICATIONS; sleep 1
 echo "still the phone app: $(holder)"
-gsm call $dan; until_phone RINGING || true; expect "no contacts, no notifications: the screen still opens" until_front CallActivity; sleep 4; shot 60-number-only
+gsm call $dan; until_phone RINGING || true; expect "no contacts, no notifications: the screen still opens" until_front CallActivity; sleep 8; shot 60-number-only
 sh input tap $answer; expect "no lookup: answered" until_phone ACTIVE; finish $dan; sleep 6
-sh pm grant $pkg android.permission.READ_CONTACTS; sh pm grant $pkg android.permission.POST_NOTIFICATIONS
+sh pm grant $pkg android.permission.READ_CONTACTS; sh pm grant $pkg android.permission.POST_NOTIFICATIONS; sleep 1
 
 step "Killed while it rings"
 sleepy; gsm call $mum; until_phone RINGING || true; sleep 3; sh "kill -9 \$(pidof $pkg)" || true; sleep 5
@@ -185,17 +196,18 @@ expect "before unlock: the call screen opens" in_front CallActivity
 sh input tap $answer; expect "before unlock: answered" until_phone ACTIVE; sleep 1.5; shot 71-before-unlock-active; finish $mum; sleep 6
 
 step "Crash in the middle of a call"
-sleepy; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; sleep 2; sh input tap $answer; until_phone ACTIVE || true
+sleepy; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; sleep 6; sh input tap $answer; until_phone ACTIVE || true
 sh am crash $pkg; sleep 6
 expect "crash: the call goes on" until_phone ACTIVE; echo "after the crash in front: $(front)"; shot 61-after-crash
 sh dumpsys telecom | grep -iE "InCallService|mInCallServices|bound" | cut -c1-200 | head -8 || true
 finish $mum; sleep 4; sleepy
-gsm call $dan; until_phone RINGING || true; expect "after a crash the plain screen comes" until_front PlainCallActivity; sleep 2.5; shot 62-plain
+gsm call $dan; until_phone RINGING || true; expect "after a crash the plain screen comes" until_front PlainCallActivity; sleep 6; shot 62-plain
 tap "מענה" "Answer" || true; expect "plain screen: answered" until_phone ACTIVE; sleep 1.5; shot 63-plain-active
 tap "נתק" "Hang up" || true; expect "plain screen: hung up" until_phone ""; finish $dan
 fi
 
 sh logcat -d -s AndroidRuntime:E > "$out/crashes.txt"
 if [[ $part == calls ]] && grep -q "$pkg" "$out/crashes.txt"; then cat "$out/crashes.txt"; bad=1; fi
+sh logcat -d -s DialFlowCall:D | grep -o "screen after.*" | tee "$out/waits.txt" || true
 echo; cat "$out/results.txt"
 exit $bad

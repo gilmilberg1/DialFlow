@@ -123,7 +123,12 @@ fun CallScreen(board: Board, hand: Hand? = null, beside: Beside = object : Besid
     val side = LocalLayoutDirection.current
     val density = LocalDensity.current
     val clock = remember { mutableFloatStateOf(.9f) }
-    if (!still) LaunchedEffect(Unit) { val start = withFrameNanos { it }; while (true) withFrameNanos { clock.floatValue = .9f + (it - start) / 1e9f } }
+    if (!still) LaunchedEffect(Unit) {
+        // The calm movements need no more than 60 pictures a second, also on a screen that can show 120.
+        val start = withFrameNanos { it }
+        var last = 0L
+        while (true) withFrameNanos { if (it - last > 14_000_000) { last = it; clock.floatValue = .9f + (it - start) / 1e9f } }
+    }
     val foot = WindowInsets.navigationBars.getBottom(density)
     BoxWithConstraints(Modifier.fillMaxSize().background(look.canvas)) {
         val paper = remember(constraints) { Paper.of(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()) }
@@ -187,7 +192,8 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Beside, clock: St
 
     val closing = remember(leg.id) { Animatable(0f) }
     if (scene == Scene.Ended) LaunchedEffect(leg.id) {
-        if (still) closing.snapTo(.65f) else { closing.animateTo(1f, tween(END_MS, easing = LinearEasing)); beside.close() }
+        if (still) { closing.snapTo(.65f); delay(END_MS.toLong()) } else closing.animateTo(1f, tween(END_MS, easing = LinearEasing))
+        beside.close()
     }
 
     val scratch = remember { Path() }
@@ -623,7 +629,7 @@ private fun Ways(leg: Leg, y: Float, reveal: Reveal?, shown: State<Float>) {
             val own = toward(m)
             val icons: @Composable () -> Unit = { Icon(icon, null, Modifier.size(u(30f)), tint = androidx.compose.ui.graphics.lerp(sign, Color.White, own)) }
             if (after) icons()
-            Word(label, 22.5f, androidx.compose.ui.graphics.lerp(ink, Color.White, own), lines = if (narrow) 2 else 1, wide = if (narrow) 84f else 260f, align = if (narrow) TextAlign.Start else TextAlign.Center)
+            Word(label, 22.5f, androidx.compose.ui.graphics.lerp(ink, Color.White, own), lines = if (narrow) 2 else 1, wide = if (narrow) 100f else 260f, align = if (narrow) TextAlign.Start else TextAlign.Center)
             if (!after) icons()
         }
     }

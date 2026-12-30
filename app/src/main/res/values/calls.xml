@@ -1,13 +1,13 @@
 <resources>
   <!-- The full dialer: the switch, the call screens and the call notification. -->
   <string name="full_dialer">Full dialer</string>
-  <string name="full_dialer_line">DialFlow\'s call screens instead of the phone\'s own</string>
-  <string name="full_dialer_warn">While this is on, call recording and other features of the phone\'s own dialer may stop working.</string>
-  <string name="full_dialer_back">You can go back to the phone\'s own dialer at any moment, from here.</string>
+  <string name="full_dialer_line">DialFlow\'s call screens instead of those of %1$s</string>
+  <string name="full_dialer_warn">While this is on, call recording and other features of %1$s may stop working.</string>
+  <string name="full_dialer_back">You can go back to the dialer of %1$s at any moment, from here.</string>
   <string name="full_on_title">Turn on the full dialer?</string>
   <string name="full_on_1">Incoming and outgoing calls open in DialFlow.</string>
   <string name="full_on_2">The phone will now ask you to choose DialFlow as the phone app. That also lets it show who is calling.</string>
-  <string name="full_on_3">Then it asks to allow notifications, so that a call can show at the top while you use the phone.</string>
+  <string name="full_on_3">If needed it also asks to allow notifications, so that a call can show at the top while you use the phone.</string>
   <string name="full_on_go">Turn on</string>
   <string name="full_refused_title">The phone did not switch</string>
   <string name="full_refused">If it spoke of a restricted setting: open the app\'s info page, tap the three dots at the top, choose “Allow restricted settings”, and turn the switch on again.</string>
@@ -71,4 +71,6 @@
   <string name="unknown_number">Unknown number</string>
   <string name="payphone">Payphone</string>
   <string name="back_to_call">Back to the call</string>
+  <string name="maker_samsung">Samsung</string>
+  <string name="maker_any">the phone</string>
 </resources>
