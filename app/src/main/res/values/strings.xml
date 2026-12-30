@@ -45,6 +45,7 @@
   <string name="editor">Edit in Contacts</string>
   <string name="paste">Paste</string>
   <string name="erase">Backspace</string>
+  <string name="erase_all">Erase all</string>
   <string name="columns">Columns</string>
   <string name="size">Photo size</string>
   <string name="font">Name size</string>

@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.res.stringResource
@@ -24,9 +25,13 @@ private val codes = buildMap<Char, Char> {
 fun t9(name: String) = buildString { name.uppercase().forEach { ch -> codes[ch]?.let { append(it) } } }
 
 @Composable
-fun Keypad(people: List<Person>, open: (Person) -> Unit, send: (Action, Person?, String?) -> Unit) {
+fun Keypad(people: List<Person>, open: (Person) -> Unit, history: History? = null, send: (Action, Person?, String?) -> Unit) {
     var digits by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val vibrate = LocalVibrate.current
+    fun tick() { if (vibrate) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     val matches by produceState(emptyList<Person>(), digits, people) {
         val input = digits
         value = emptyList()
@@ -60,7 +65,10 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, send: (Action, Person?,
                     }
                     Text("\u200e$digits", Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                         style = MaterialTheme.typography.headlineMedium, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Box(Modifier.size(48.dp).tappable(stringResource(R.string.erase)) { digits = digits.dropLast(1) }, contentAlignment = Alignment.Center) {
+                    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val erase = stringResource(R.string.erase)
+                    Box(Modifier.size(48.dp).gives(source).combinedClickable(source, null, role = Role.Button, onLongClickLabel = stringResource(R.string.erase_all),
+                        onLongClick = { digits = "" }) { tick(); digits = digits.dropLast(1) }.semantics { contentDescription = erase }, contentAlignment = Alignment.Center) {
                         Icon(Glyphs.erase, null, Modifier.size(24.dp), tint = look.muted)
                     }
                 }
@@ -72,7 +80,7 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, send: (Action, Person?,
                                 Column(Modifier.size(key).gives(source, .92f).soft(3.dp, CircleShape, look).background(look.card, CircleShape)
                                     .border(1.2.dp, look.edge, CircleShape).combinedClickable(source, null,
                                     onLongClick = if (c == '0') ({ if (digits.isEmpty()) digits = "+" }) else null,
-                                    onClick = { if (digits.length < 64) digits += c }),
+                                    onClick = { tick(); if (digits.length < 64) digits += c }),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                     Text(c.toString(), style = MaterialTheme.typography.headlineSmall, lineHeight = 28.sp)
                                     Text(if (c == '0') "+" else letters.getOrNull(c.digitToIntOrNull() ?: -1).orEmpty(),
@@ -82,10 +90,18 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, send: (Action, Person?,
                         }
                     }
                 }
-                val ready = digits.any(Char::isDigit)
+                // Without a number the button brings back the last one that was dialed. It never calls by itself.
+                val again = digits.isEmpty() && history?.allowed() == true
+                val ready = again || digits.any(Char::isDigit)
                 val label = stringResource(R.string.call)
                 val tone = look.tone(Action.Chat)
-                Box(Modifier.size(key).tappable(label, ready) { send(Action.Call, null, digits) }.soft(6.dp, CircleShape, look)
+                Box(Modifier.size(key).tappable(label, ready) {
+                    if (!again) send(Action.Call, null, digits)
+                    else scope.launch {
+                        val last = try { history!!.load().firstOrNull { it.kind == Kind.Out }?.number } catch (_: RuntimeException) { null }
+                        if (digits.isEmpty() && last != null) digits = last.filter { it.isDigit() || it in "+*#" }.take(64)
+                    }
+                }.soft(6.dp, CircleShape, look)
                     .background(Brush.verticalGradient(listOf(tone.top, tone.low)), CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Glyphs.phone, null, Modifier.size(28.dp), tint = Color.White.copy(alpha = if (ready) 1f else .75f))
                 }

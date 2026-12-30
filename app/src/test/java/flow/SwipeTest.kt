@@ -160,4 +160,27 @@ class SwipeTest {
         drag(alma, 110f); assertEquals(listOf(Triple(Action.Call, "a", null)), take())
         drag(alma, -110f); assertEquals(listOf(Triple(Action.Chat, "a", null)), take())
     }
+    @Test fun numbersOfAPerson() {
+        show(Page.Contacts)
+        visible("Alma")
+        ui.onNodeWithText("Alma").performClick()
+        visible("035550101")
+        val home = ui.onNodeWithText("035550101", substring = true)
+        drag(home, -110f); assertEquals(listOf(Triple(Action.Sms, "a", "035550101")), take())
+        drag(home, 110f); assertEquals(listOf(Triple(Action.Call, "a", "035550101")), take())
+        home.performClick(); assertEquals(listOf(Triple(Action.Call, "a", "035550101")), take())
+        drag(ui.onNodeWithText("0545550101", substring = true), -110f); assertEquals(listOf(Triple(Action.Chat, "a", "0545550101")), take())
+    }
+    @Test fun theKeypadBringsTheLastNumberBackAndErasesAll() {
+        show(Page.Keypad)
+        val call = app.getString(R.string.call)
+        // The only outgoing call in the log. The first press fills it in, the second one calls.
+        ui.onNodeWithContentDescription(call).performClick()
+        visible("0545550102")
+        assertEquals(emptyList<Any>(), take())
+        ui.onNode(hasContentDescription(call) and hasClickAction()).performClick()
+        assertEquals(listOf(Triple(Action.Call, null, "0545550102")), take())
+        ui.onNodeWithContentDescription(app.getString(R.string.erase)).performTouchInput { longClick() }
+        ui.waitUntil(10000) { ui.onAllNodesWithText("0545550102", substring = true).fetchSemanticsNodes().isEmpty() }
+    }
 }

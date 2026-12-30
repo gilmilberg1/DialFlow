@@ -1,10 +1,12 @@
 # DialFlow handoff
-Read this first. Updated 2026-12-29.
+Read this first. Updated 2026-12-30.
 
 ## State
 - Branch `claude/premium-design-drag-ydkes5`, from main 7476a0c. **main is untouched**, merging waits for the owner's approval.
 - **The owner brought a design of their own** (docs/design/concept) and it is built: curved bar with five items, action ring on hold, liquid bridge, snap with label, reordering after three seconds, recent calls, every other screen and the dark theme in the same language. DESIGN_SYSTEM.md has the measurements, DECISIONS.md, "The owner's concept", what was settled.
 - 0.3.2 added side columns that glide to the middle, the hint for reordering, trading places, WhatsApp only for people who have it, and the owner's icon. 0.3.4 asks for a number once. 0.4.0 is the settings page of docs/design/settings, 0.4.1 fits its controls to the images and turns the remaining dialogs into its sheets. 0.4.2 lets a change of theme dissolve. The motion section of the concept has been checked line by line: everything is built except the message card (called off) and the blur of neighboring pictures (they fade).
+- 0.4.3 shows the recent calls under the favorites. 0.4.4 pulls rows to both sides in every list (Swipe.kt). 0.4.5 does the same with the numbers of a person, which are also called with a tap, and the keypad vibrates, erases all on a hold and brings the last dialed number back.
+- After a sheet is closed its window catches fingers until its exit has ended. On the slow emulator that takes seconds, so the walk waits for the window (`back` in scripts/device-check.sh) instead of a fixed time.
 - The owner wants small, quick versions: deliver when unit tests, lint and the release build pass, let the emulator walk run after it, and report what it finds.
 - Codex's favorites import is preserved. Its only change is reading PHOTO_URI for sharper pictures.
 - Every push runs unit tests, lint, the release build and two emulator walks. See the latest run of "Android checks".

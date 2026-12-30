@@ -114,7 +114,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     BackHandler(adding) { finish() }
     Column(Modifier.fillMaxSize().singleTouch(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (page == Page.Keypad) {
-            Keypad(people, { detail = it.key }, send)
+            Keypad(people, { detail = it.key }, model.history, send)
             return@Column
         }
         val ready = !state.denied && !state.error
@@ -217,11 +217,19 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 val own = p.favored(answer)
                 if (several) Section(stringResource(R.string.preferred))
                 p.lines.forEach { line ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (several) RadioButton(line == own, { scope.launch { db.remember(p.key, line.raw) } })
-                        Column {
-                            Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
-                            Text(line.label, style = MaterialTheme.typography.bodySmall, color = LocalLook.current.muted)
+                    // A number is a row like any other: it is called with a tap and pulled to both sides.
+                    val pull = swipe(line.chat) { send(it, p, line.raw) }
+                    val slide = remember { Slide() }
+                    Box(Modifier.pulls(slide, pull)) {
+                        Behind(slide, pull)
+                        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).graphicsLayer { translationX = slide.shift }.offers(pull)
+                            .tappable(depth = .985f) { send(Action.Call, p, line.raw) }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (several) RadioButton(line == own, { scope.launch { db.remember(p.key, line.raw) } })
+                            Column(Modifier.weight(1f)) {
+                                Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
+                                Text(line.label, style = MaterialTheme.typography.bodySmall, color = LocalLook.current.muted)
+                            }
+                            Icon(Glyphs.receiver, null, Modifier.padding(horizontal = 6.dp).size(19.dp), tint = LocalLook.current.tone(Action.Call).ink)
                         }
                     }
                 }

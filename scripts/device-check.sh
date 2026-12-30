@@ -114,6 +114,12 @@ PY
   done
   exit 1
 }
+window() { timeout 20 adb shell dumpsys window | grep -m1 -o 'mCurrentFocus=Window{[0-9a-f]*'; }
+back() { # Closes a sheet and waits until its window is gone. Until then a finger still belongs to the sheet.
+  local since; since=$(date +%s%N); sh input keyevent BACK
+  for _ in $(seq 40); do [[ $(window) == "$1" ]] && { echo "sheet gone after $((($(date +%s%N) - since) / 1000000)) ms"; return; }; sleep .2; done
+  echo "the sheet stayed" >&2; exit 1
+}
 cancel_at() { sh "input motionevent MOVE $1 $2; input motionevent UP $1 $2"; sleep 1.2; }
 
 if [[ $part == screens || $part == all ]]; then
@@ -124,10 +130,10 @@ row() { # name, text of the row: both sides, half way and armed. Never released 
   drag "$1-right" 420 "$y" 1 0 50 100; cancel_at 420 "$y"
   drag "$1-left" 660 "$y" -1 0 50 100; cancel_at 660 "$y"
 }
-row 18-row אמא
+row 18-row אבא
 tap "שיחות"; shot 12-calls-explained
 sh pm grant $pkg android.permission.READ_CALL_LOG; start 3; tap "שיחות" 3; shot 12-calls
-row 18-call אמא
+row 18-call אבא
 tap "חייגן"; shot 13-keypad
 tap "הגדרות"; shot 14-settings
 tap "מועדפים"; tap "עריכה"; shot 15-arrange; tap "סיום"
@@ -207,14 +213,6 @@ if [[ $part == drag || $part == all ]]; then
 step "Drag"
 # The middle of the grid, as in the concept images.
 read -r x y <<< "$(find אמא)"
-# TEMPORARY DIAGNOSIS, to be removed: does the first drag after a closed sheet arrive?
-state() { timeout 20 adb shell uiautomator dump /sdcard/d.xml > /dev/null 2>&1; timeout 20 adb exec-out cat /sdcard/d.xml | python3 -I -c 'import re,sys; t=sys.stdin.read(); g=lambda n,k: (re.findall(k+"=\"([^\"]*)\"", n) or [""])[0]; print("DIAG", sys.argv[1], "menu" if "פרטי איש קשר" in t else "question" if "ביטול" in t else "plain", [(g(n,"content-desc") or g(n,"text"), g(n,"bounds")) for n in re.findall(r"<node [^>]*>", t) if "focused=\"true\"" in n or "אמא" in n])' "$1"; adb shell dumpsys window | grep -m1 mCurrentFocus | sed 's/^/DIAG /'; }
-pull() { sh input swipe "$x" "$y" "$x" $((y + $1 * 90 * dp / 1000)) 380; }
-state start; pull 1; sleep 3; shot e1; state e1-down
-sh input keyevent BACK; sleep 3; state e1-closed; pull -1; sleep .4; shot e2-early; sleep 2; shot e2; state e2-up
-sh input keyevent BACK; sleep 3; state e2-closed; pull 1; sleep 3; state e3-down
-sh input keyevent BACK; sleep 3; pull 1; sleep 3; shot e4; state e4-down
-exit 1
 hold 02-ring "$x" "$y"; cancel_at "$x" "$y"
 drag 03-up "$x" "$y" 0 -1 16 30 48 64 76 100
 sh input motionevent MOVE "$x" $((y - 40 * dp / 1000)); sleep 0.9; shot 04-retreat-40
@@ -239,10 +237,11 @@ sh cmd uimode night no; sleep 5
 
 step "Release"
 # WhatsApp is absent on the emulator, so an armed release must end in exactly the browser question.
+page=$(window)
 sh input swipe "$x" "$y" "$x" $((y - 90 * dp / 1000)) 380; sleep 1.5; shot 08-released-up; find ביטול > /dev/null
-sh input keyevent BACK; sleep 1
+back "$page"
 sh input swipe "$x" "$y" "$x" $((y + 90 * dp / 1000)) 380; sleep 3; shot 09-menu; find "פרטי איש קשר" > /dev/null
-sh input keyevent BACK; sleep 1
+back "$page"
 
 step "Reorder"
 read -r x5 y5 <<< "$(find יעל)"; read -r x2 y2 <<< "$(find אבא)"; sleep 1

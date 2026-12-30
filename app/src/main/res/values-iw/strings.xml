@@ -45,6 +45,7 @@
   <string name="editor">עריכה באנשי קשר</string>
   <string name="paste">הדבקה</string>
   <string name="erase">מחיקה</string>
+  <string name="erase_all">מחיקת הכול</string>
   <string name="columns">עמודות</string>
   <string name="size">גודל התמונה</string>
   <string name="font">גודל השם</string>
