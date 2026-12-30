@@ -5,7 +5,6 @@ import android.content.*
 import android.hardware.*
 import android.net.Uri
 import android.os.*
-import android.telecom.TelecomManager
 import android.view.WindowManager
 import androidx.activity.*
 import androidx.activity.compose.setContent
@@ -43,6 +42,7 @@ class CallActivity : ComponentActivity(), SensorEventListener, Beside {
         super.onCreate(savedInstanceState)
         if (Desk.board.value.legs.isEmpty()) return finishAndRemoveTask()
         standOver()
+        volumeControlStream = android.media.AudioManager.STREAM_VOICE_CALL
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) { if (Desk.board.value.live) moveTaskToBack(true) else close() }
         lifecycleScope.launch { Desk.board.collect { board ->

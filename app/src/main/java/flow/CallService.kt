@@ -255,8 +255,7 @@ class CallService : InCallService(), Hand {
             val plain = listOf(CallAudioState.ROUTE_EARPIECE to WayKind.Ear, CallAudioState.ROUTE_WIRED_HEADSET to WayKind.Wired, CallAudioState.ROUTE_SPEAKER to WayKind.Speaker)
                 .filter { state.supportedRouteMask and it.first != 0 }.map { Way("${it.first}", it.second) }
             val blue = if (Build.VERSION.SDK_INT >= 28) state.supportedBluetoothDevices.map { device ->
-                // The name needs a permission that is not worth asking for. Without it the devices are counted.
-                Way("bt:${device.address}", WayKind.Bluetooth, try { device.name.orEmpty() } catch (_: SecurityException) { "" })
+                Way("bt:${device.address}", WayKind.Bluetooth, nameOf(device))
             } else emptyList()
             val any = blue.ifEmpty { if (state.supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH != 0) listOf(Way("${CallAudioState.ROUTE_BLUETOOTH}", WayKind.Bluetooth)) else emptyList() }
             val now = if (state.route != CallAudioState.ROUTE_BLUETOOTH) "${state.route}"
@@ -264,6 +263,10 @@ class CallService : InCallService(), Hand {
             show(board.copy(sound = Sound(plain + any, now, state.isMuted)))
         }
     }
+
+    /** Before Android 14 the name needs a permission that is not worth asking for. Without it the button just says Bluetooth. */
+    @SuppressLint("MissingPermission")
+    private fun nameOf(device: android.bluetooth.BluetoothDevice) = try { device.name.orEmpty() } catch (_: SecurityException) { "" }
 
     @RequiresApi(34) override fun onAvailableCallEndpointsChanged(available: MutableList<CallEndpoint>) = step("sound") {
         ends = available

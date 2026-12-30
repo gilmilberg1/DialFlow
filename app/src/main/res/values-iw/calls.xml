@@ -17,6 +17,7 @@
   <string name="full_off_open">פתיחת ההגדרות</string>
   <string name="full_quiet">ההתראות כבויות. שיחה נכנסת תפתח מסך מלא במקום להופיע למעלה.</string>
   <string name="full_quiet_open">אישור התראות</string>
+  <string name="full_busy">אפשר לשנות אחרי שהשיחה תסתיים</string>
   <string name="channel_incoming">שיחות נכנסות</string>
   <string name="channel_ongoing">שיחה נוכחית</string>
   <string name="call_incoming">שיחה נכנסת</string>

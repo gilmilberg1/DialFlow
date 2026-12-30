@@ -209,11 +209,11 @@ fun DrawScope.ground(tint: CallTint, scratch: Path, paper: Paper, top: Float, op
     scratch.rewind()
     // The same seven points carry both shapes, so one flows into the other. The picture has a shallow valley between two shoulders.
     scratch.moveTo(x(0f), (paper.height + 6) * k); scratch.lineTo(x(0f), y(58f, 42f))
-    scratch.quadraticBezierTo(x(2f), y(56f, 4f), x(36f), y(47f, 0f))
+    scratch.quadraticTo(x(2f), y(56f, 4f), x(36f), y(47f, 0f))
     scratch.cubicTo(x(62f), y(41f, 0f), x(95f), y(33f, 17f), x(140f), y(24f, 27f))
     scratch.cubicTo(x(245f), y(-7f, 56f), x(511f), y(-7f, 56f), x(616f), y(24f, 27f))
     scratch.cubicTo(x(661f), y(33f, 17f), x(694f), y(41f, 0f), x(720f), y(47f, 0f))
-    scratch.quadraticBezierTo(x(754f), y(56f, 4f), x(756f), y(58f, 42f))
+    scratch.quadraticTo(x(754f), y(56f, 4f), x(756f), y(58f, 42f))
     scratch.lineTo(x(756f), (paper.height + 6) * k); scratch.close()
     halo(scratch, tint.sheet, Color(0xff1f2937).copy(alpha = if (tint.dark) .5f else .10f * mix(.4f, 1f)), (6 * k / density).dp, (1.5f * k / density).dp)
     drawPath(scratch, tint.sheet)

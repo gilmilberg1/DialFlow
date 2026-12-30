@@ -15,7 +15,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
  */
 class CallNotice(private val service: Service) {
     private val manager = service.getSystemService(NotificationManager::class.java)
-    private var shown: String? = null
+    private var shown = false
+    private var last: List<Any?>? = null
 
     init {
         try {
@@ -34,6 +35,10 @@ class CallNotice(private val service: Service) {
         val leg = board.front
         if (leg == null || !leg.state.live) return clear()
         val ringing = leg.state == LegState.Ringing
+        // A change of sound or of a button is no news here.
+        val news = listOf(leg.id, leg.state, leg.since, service.nameOf(leg), leg.who?.face, board.other?.id, board.other?.state)
+        if (news == last) return
+        last = news
         // Our own drawing of the notification may be refused. A plain one with the same buttons follows then.
         for (rich in listOf(true, false)) {
             try { return post(if (ringing) INCOMING else ONGOING, build(board, leg, ringing, rich)) }
@@ -50,7 +55,7 @@ class CallNotice(private val service: Service) {
         }
         // Only one of the two stands at a time.
         manager.cancel(if (id == INCOMING) ONGOING else INCOMING)
-        shown = "$id"
+        shown = true
     }
 
     private fun build(board: Board, leg: Leg, ringing: Boolean, rich: Boolean): Notification {
@@ -82,8 +87,9 @@ class CallNotice(private val service: Service) {
     }
 
     fun clear() {
-        if (shown == null) return
-        shown = null
+        last = null
+        if (!shown) return
+        shown = false
         service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
         manager.cancel(INCOMING)
         manager.cancel(ONGOING)

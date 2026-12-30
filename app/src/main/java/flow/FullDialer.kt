@@ -101,15 +101,18 @@ fun FullDialer() {
         if (!waiting) role.settle()
         onPauseOrDispose {}
     }
+    // Whoever is on the line would lose the screen, so nothing changes during a call.
+    val board by Desk.board.collectAsStateWithLifecycle()
+    val free = !board.live
     fun turnOff() { scope.launch { on = false; if (!role.giveBack()) { on = role.ours(); asking = Asking.Off } } }
 
     val source = remember { MutableInteractionSource() }
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(on, source, null, role = androidx.compose.ui.semantics.Role.Switch) { if (it) asking = Asking.On else turnOff() },
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(on, source, null, free, androidx.compose.ui.semantics.Role.Switch) { if (it) asking = Asking.On else turnOff() },
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 6.dp)) {
                 Text(stringResource(R.string.full_dialer), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-                Text(stringResource(R.string.full_dialer_line), color = look.muted, fontSize = 12.5.sp, lineHeight = 17.sp)
+                Text(stringResource(if (free) R.string.full_dialer_line else R.string.full_busy), color = look.muted, fontSize = 12.5.sp, lineHeight = 17.sp)
             }
             Toggle(on)
         }

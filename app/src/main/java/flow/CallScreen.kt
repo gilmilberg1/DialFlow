@@ -774,7 +774,7 @@ private fun BigCircle(spot: () -> Offset, size: () -> Float, radius: Float, fill
     val down = remember { longArrayOf(0L) }
     Box(Modifier.at(paper.k, spot).graphicsLayer { val s = size(); scaleX = s; scaleY = s; alpha = (s * 1.4f).coerceIn(0f, 1f) }.size(u(150f)).gives(source)
         // The guard looks at the moment the finger came down, before the click is decided.
-        .pointerInput(guard) { awaitEachGesture { down[0] = awaitFirstDown(false, PointerEventPass.Initial).uptimeMillis } }
+        .pointerInput(guard) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); down[0] = android.os.SystemClock.uptimeMillis() } }
         .clickable(source, null, enabled, role = androidx.compose.ui.semantics.Role.Button) {
             // A screen reader clicks without a finger. That is never an accident.
             val touched = down[0].also { down[0] = 0L }
