@@ -97,7 +97,8 @@ fun Modifier.pulls(slide: Slide, swipe: Swipe?): Modifier {
     if (swipe == null) return this
     return onPlaced { place[0] = it }.pointerInput(glass, direction) {
         awaitEachGesture {
-            val down = awaitFirstDown()
+            // The tap of the row has already claimed the touch. It gives way as soon as the pull takes the movement.
+            val down = awaitFirstDown(requireUnconsumed = false)
             val start = down.position
             // Along the edges of the glass a pull is the phone's own way back.
             val x = place[0]?.takeIf { it.isAttached }?.localToRoot(start)?.x ?: return@awaitEachGesture

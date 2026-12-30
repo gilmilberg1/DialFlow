@@ -71,6 +71,9 @@ The label stands above the picture, because a thumb covers the place below it; i
 
 Every color of an action comes from its `Tone`. WhatsApp green, call blue, message purple, more actions gray.
 
+## Pulling a row
+Every list of people or numbers. The row follows the finger one to one from its place and leaves a rounded strip in the pale tone of the action, with the sign and the name growing in the middle of it. At 84 dp the small circle fills with the action's solid color, one haptic pulse, and the row resists from there on. Back below 70 dp it lets go. On release the row glides home without overshoot. Right calls (blue), left is WhatsApp (green) or a message (purple).
+
 ## Motion
 Presses respond with a spring to 94 %. Pages enter from the side of their item in the bar (320 ms, a fifth of the width) and push the old one out. **The bar is alive:** one spring (damping .82, stiffness 260) carries the dip along the arc to the chosen item, the surface reshapes around it on every frame, and the light travels inside it. The large circle rides in the dip all the way, so the dip is never empty. It works like a lens: what it passes shows in it, large and green. The small circles melt into it as it arrives and come back as it leaves. No item owns the dip. A change of theme dissolves: the last picture of the old theme fades over the new one in 360 ms. Sheets of the settings page rise from the bottom; the cards of a person arrive from 88 % with a spring over a blurred page. The bar shows a real blurred copy of the page under it on Android 12 and later, and a nearly solid surface before that.
 

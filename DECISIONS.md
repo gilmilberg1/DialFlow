@@ -87,3 +87,10 @@ The owner called the old page "the lowest level" and supplied four images. Where
 ## Calls under the favorites, and the full dialer (2026-12-30)
 - The owner asked for the recent calls below the favorites as well, on the same scrolling page, after a line with a heading. It shows the newest eight, folded as on the calls page, and a way to the whole list. It is one item under the grid, so carrying a favorite never scrolls into it.
 - The owner decided that Samsung's dialer stays the default. A full default dialer comes later as a switch in the settings, off by default. Do not build it before the owner says so.
+
+## Pulling a row (2026-12-30)
+- The owner: rows in the lists and in the recent calls are pulled too. Right calls, left opens WhatsApp, and without WhatsApp left is a message. The sides are those of the glass. In the favorites ring left stays a message, that difference is wanted.
+- One component does it for every list: `ListRow(swipe = ...)` with `Swipe.kt`. A new list of people or numbers gets it as well, without being asked.
+- Nobody can know whether a number outside the contacts has WhatsApp, so left is a message there. For a contact the chat goes to the number of that call if WhatsApp has it, otherwise to the one it has.
+- The first clear movement decides between row and page. A slanted one belongs to nobody. It arms at 84 dp, lets go below 70 dp, and speed never counts. Pulls that begin in the system's own edge zone are left to the way back.
+- The owner should not have to ask for gestures or motion that the app already has elsewhere. Carry them to every screen they fit.
