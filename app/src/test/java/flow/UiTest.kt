@@ -417,8 +417,7 @@ class UiTest {
         part.value++
         visible("Recent calls")
         ui.waitUntil(10000) { ui.onAllNodesWithText("Test 2").fetchSemanticsNodes().size == 2 }
-        val grid = ui.onNode(hasScrollToIndexAction())
-        grid.performTouchInput { swipeUp() }
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(4)
         ui.waitForIdle()
         ui.onAllNodesWithText("0545550", substring = true).assertCountEquals(NEWEST - 1)
         // The last row clears the bar, and a scroll calls nobody.
