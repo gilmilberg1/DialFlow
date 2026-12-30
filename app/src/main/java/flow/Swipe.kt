@@ -184,7 +184,7 @@ fun Pulled(swipe: Swipe?, modifier: Modifier = Modifier, row: @Composable (Modif
         CompositionLocalProvider(LocalLook provides if (lit == 0f) look else look.copy(muted = lerp(look.muted, look.ink, lit), missed = lerp(look.missed, look.ink, lit),
             accent = lerp(look.accent, look.ink, lit))) {
             row(Modifier.graphicsLayer { translationX = slide.content(rtl, 10.dp.toPx()) },
-                Modifier.graphicsLayer { alpha = if (slide.shift != 0f && (slide.shift > 0) == rtl) (1f - 2.5f * slide.progress).coerceAtLeast(0f) else 1f })
+                Modifier.graphicsLayer { alpha = if (slide.shift != 0f && (slide.shift > 0) == rtl) (1f - 6f * slide.progress).coerceAtLeast(0f) else 1f })
         }
     }
 }
@@ -194,6 +194,7 @@ private fun BoxScope.Behind(slide: Slide, swipe: Swipe) {
     val open by remember(slide) { derivedStateOf { slide.shift != 0f } }
     if (!open) return
     val look = LocalLook.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val right by remember(slide) { derivedStateOf { slide.shift > 0f } }
     val action = swipe.at(if (right) Motion.Right else Motion.Left)
     val tone = look.tone(action)
@@ -230,8 +231,10 @@ private fun BoxScope.Behind(slide: Slide, swipe: Swipe) {
             }
         }) {
             Column(Modifier.align(if (right) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 6.dp).width(76.dp).graphicsLayer {
-                val grown = ((slide.progress - .1f) / .5f).coerceIn(0f, 1f)
+                val grown = ((slide.progress - .17f) / .45f).coerceIn(0f, 1f)
                 alpha = grown
+                // On the face's side the sign stands in the middle of the space that is free so far, never under the picture.
+                if (right != rtl) translationX = (44.dp.toPx() - ((abs(slide.shift) + 8.dp.toPx()) / 2).coerceAtMost(44.dp.toPx())) * if (right) -1 else 1
                 scaleX = .6f + .4f * grown + .08f * sin(PI.toFloat() * bloom.value)
                 scaleY = scaleX
             }, horizontalAlignment = Alignment.CenterHorizontally) {
