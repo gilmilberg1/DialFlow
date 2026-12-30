@@ -32,7 +32,7 @@ internal fun answerFrom(intent: Intent?) {
 }
 
 /** Shows [Desk.board] and nothing else. It can be closed, turned or killed without any effect on the call. */
-class CallActivity : ComponentActivity(), SensorEventListener, Beside {
+class CallActivity : ComponentActivity(), SensorEventListener, Turn {
     private var covered by mutableStateOf(false)
     private val sensors by lazy { getSystemService(SensorManager::class.java) }
     private var listening = false

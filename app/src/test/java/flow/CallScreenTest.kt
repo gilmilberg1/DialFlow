@@ -43,7 +43,7 @@ class CallScreenTest {
         override fun choose(id: String, sim: String?) { log += "choose $sim" }
         override fun sims(id: String) = listOf(Sim("a", "Partner"), Sim("b", "Cellcom"))
     }
-    private val beside = object : Beside {
+    private val beside = object : Turn {
         override fun chat(leg: Leg) { log += "chat ${leg.id}" }
         override fun message(leg: Leg) { log += "message ${leg.id}" }
         override fun favorites() { log += "favorites" }
