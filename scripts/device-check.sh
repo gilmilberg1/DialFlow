@@ -231,7 +231,7 @@ step "Concept moments"
 sh wm size 1080x1920; sleep 4
 # Back to the top, between two columns, in case the list was left scrolled.
 for i in 1 2 3; do sh input swipe 360 600 360 1500 300; sleep 1; done
-read -r x2 y2 <<< "$(find אמא)"
+tap "מועדפים" 2; read -r x2 y2 <<< "$(find אמא)"
 shot 20-concept-idle
 hold 20-concept-ring "$x2" "$y2" 2.4; cancel_at "$x2" "$y2"
 drag 20-concept-up "$x2" "$y2" 0 -1 30 46 90; cancel_at "$x2" "$y2"

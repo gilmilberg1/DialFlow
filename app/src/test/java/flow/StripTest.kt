@@ -67,12 +67,21 @@ class StripTest {
         ui.onRoot().performTouchInput { down(Offset(190f, 90f)); repeat(6) { moveBy(Offset(16f, 0f), 12) }; up() }
         settled(Page.Keypad)
     }
+    /** A phone that draws slowly hands over a whole swipe in two or three pieces. None of them may be lost. */
+    @Test fun aSwipeInFewPiecesCountsInFull() {
+        show()
+        settled(Page.Favorites)
+        ui.onRoot().performTouchInput { down(Offset(100f, 90f)); moveBy(Offset(110f, 0f), 300); updatePointerBy(0, Offset(110f, 0f)); advanceEventTime(300); up() }
+        settled(Page.Keypad)
+    }
     @Test fun theDipTravelsWithTheFinger() {
         show()
         settled(Page.Favorites)
+        val rest = lens()
+        ui.onRoot().performTouchInput { down(Offset(100f, 90f)); moveBy(Offset(24f, 0f)) }
+        ui.waitForIdle()
         val from = lens()
         var last = from
-        ui.onRoot().performTouchInput { down(Offset(100f, 90f)); moveBy(Offset(24f, 0f)) }
         repeat(4) {
             ui.onRoot().performTouchInput { moveBy(Offset(40f, 0f)) }
             ui.waitForIdle()
@@ -84,7 +93,7 @@ class StripTest {
         assertEquals(slot * 160f / 384f, from - last, 1.5f)
         ui.onRoot().performTouchInput { cancel() }
         settled(Page.Favorites)
-        assertEquals(from, lens(), 1f)
+        assertEquals(rest, lens(), 1f)
     }
     @Test fun rowsFacesAndScrollingKeepTheScreen() {
         show()

@@ -105,6 +105,8 @@ internal suspend fun PointerInputScope.slides(strip: Strip, edges: () -> ClosedF
             // The phone taking the gesture away arrives as fingers that went up and are used up already.
             if (down.isEmpty()) {
                 ended = event.changes.none { it.isConsumed }
+                // The last stretch of a quick finger may come only with its end.
+                if (dragging && ended && fingers == 1) { raw -= (event.changes[0].position.x - x) / size.width; strip.pull(raw) }
                 // A finger that rests before it lets go has thrown nothing. Resting sends no events, so the end tells.
                 speed.addPosition(event.changes[0].uptimeMillis, Offset(raw * size.width, 0f))
                 break
@@ -128,12 +130,15 @@ internal suspend fun PointerInputScope.slides(strip: Strip, edges: () -> ClosedF
                     dragging = true
                     strip.hold()
                     raw = strip.at
+                    // Only what it takes to tell a drag from a tap is held back. A fast finger is further than that already.
+                    x = origin.x + sign(d.x) * slop
                     begin()
                 } else {
                     if (fingers == 1 && abs(d.y) > viewConfiguration.touchSlop * 1.2f) alone = false
                     continue
                 }
-            } else raw -= (middle.x - x) / size.width
+            }
+            raw -= (middle.x - x) / size.width
             x = middle.x
             event.changes.forEach { it.consume() }
             strip.pull(raw)
