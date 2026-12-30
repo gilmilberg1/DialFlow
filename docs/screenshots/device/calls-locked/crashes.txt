@@ -1,14 +1,14 @@
 --------- beginning of crash
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: FATAL EXCEPTION: main
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: Process: app.dialflow.android, PID: 1631
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2257)
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mthrowRemoteServiceException(Unknown Source:0)
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2557)
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:107)
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
-12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: FATAL EXCEPTION: main
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: Process: app.dialflow.android, PID: 1614
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2257)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mthrowRemoteServiceException(Unknown Source:0)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2557)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:107)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-30 09:19:13.902  1614  1614 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
