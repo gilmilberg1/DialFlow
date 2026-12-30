@@ -75,7 +75,8 @@ sleep 5; shot 01-favorites
 
 # Screen fractions keep the script independent of the resolution.
 at() { echo "$((1080 * $1 / 1000)) $((2340 * $2 / 1000))"; }
-find() { # center of the node whose text or description equals $1
+look() { # center of the node whose text or description equals $1
+  sh rm -f /sdcard/ui.xml > /dev/null 2>&1 || true
   sh uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c '
 import re,sys
@@ -86,6 +87,9 @@ for n in re.findall(r"<node [^>]*>", re.sub("[\u2066\u2069]", "", sys.stdin.read
         print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 else: sys.exit("missing "+want)' "$1"
 }
+# A dump that comes while something still moves fails, so it is asked for again. An old dump is never read.
+find() { local n p; for n in 1 2 3; do p=$(look "$1" 2> /dev/null) && [[ -n $p ]] && { echo "$p"; return 0; }; sleep 1.5; done; look "$1"; }
+
 tap() { local p; p=$(find "$1"); sh input tap $p; sleep "${2:-1.5}"; }
 
 dp=$((450 * 1000 / 160))  # thousandths of a pixel per dp
@@ -205,7 +209,8 @@ tap "עריכת הקבוצה משפחה" 3; shot 33-group; sh input keyevent BAC
 tap "קוד מדינה" 4; shot 33-country; sh input keyevent BACK; sleep 2
 sh input swipe 540 700 540 1500 900; sleep 2
 tap "איפוס העדפות" 3; shot 33-reset; tap "ביטול" 2
-sh input swipe 540 700 540 1500 900; sleep 2
+# The page grew by the switch of the full dialer.
+for i in 1 2; do sh input swipe 540 700 540 1200 900; sleep 2; done
 tap "החלקה למעלה: וואטסאפ" 3; shot 33-action; sh input keyevent BACK; sleep 2
 sh cmd uimode night yes; sleep 3; shot 34-settings-dark; sh cmd uimode night no; sleep 3
 tap "מועדפים" 2
