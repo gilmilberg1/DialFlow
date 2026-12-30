@@ -3,8 +3,8 @@ PASS locked: the screen is lit
 PASS a short pull does nothing
 PASS a slanted pull does nothing
 PASS a pull taken back does nothing
-FAIL locked: declined by pulling down
-FAIL declined: the screen leaves
+PASS locked: declined by pulling down
+PASS declined: the screen leaves
 PASS locked: answered with the button
 PASS the other side hangs up
 PASS a caller who gives up leaves
@@ -15,6 +15,6 @@ PASS killed: it still rings
 PASS before unlock: the call screen opens
 PASS before unlock: answered
 PASS crash: the call goes on
-PASS after a crash the plain screen comes
-FAIL plain screen: answered
+FAIL after a crash the plain screen comes
+PASS plain screen: answered
 FAIL plain screen: hung up
