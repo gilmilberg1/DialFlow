@@ -1,0 +1,39 @@
+--------- beginning of main
+12-30 08:21:07.446 D/DialFlowCall( 1582): scene=Incoming legs=Ringing route=null muted=false
+12-30 08:21:16.720 D/DialFlowCall( 1582): scene=Talking legs=Active route=null muted=false
+12-30 08:21:17.350 D/DialFlowCall( 1582): scene=Talking legs=Active route=null muted=false
+12-30 08:21:17.364 D/DialFlowCall( 1582): scene=Talking legs=Active route=null muted=false
+12-30 08:21:17.366 D/DialFlowCall( 1582): scene=Talking legs=Active route=null muted=false
+12-30 08:21:19.747 D/DialFlowCall( 1582): scene=Talking legs=Active route=null muted=false
+12-30 08:21:19.750 D/DialFlowCall( 1582): scene=Talking legs=Active route=Speaker muted=false
+12-30 08:21:19.754 D/DialFlowCall( 1582): scene=Talking legs=Active route=Speaker muted=false
+12-30 08:21:20.038 D/DialFlowCall( 1582): scene=Ended legs=Ending route=Speaker muted=false
+12-30 08:21:20.044 D/DialFlowCall( 1582): scene=Ended legs=Ending route=Speaker muted=false
+12-30 08:21:20.046 D/DialFlowCall( 1582): scene=Ended legs=Ended route=Speaker muted=false
+12-30 08:21:27.752 D/DialFlowCall( 1582): scene=Incoming legs=Ringing route=Speaker muted=false
+12-30 08:21:27.794 D/DialFlowCall( 1582): scene=Incoming legs=Ringing route=Speaker muted=false
+12-30 08:21:27.798 D/DialFlowCall( 1582): scene=Incoming legs=Ringing route=Speaker muted=false
+12-30 08:21:27.800 D/DialFlowCall( 1582): scene=Incoming legs=Ringing route=Speaker muted=false
+12-30 08:21:27.808 D/DialFlowCall( 1582): scene=Incoming legs=Ringing route=Speaker muted=false
+12-30 08:21:27.809 D/DialFlowCall( 1582): scene=Incoming legs=Ringing route=Speaker muted=false
+--------- beginning of crash
+12-30 08:21:44.543 E/AndroidRuntime( 1582): FATAL EXCEPTION: main
+12-30 08:21:44.543 E/AndroidRuntime( 1582): Process: app.dialflow.android, PID: 1582
+12-30 08:21:44.543 E/AndroidRuntime( 1582): android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2257)
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at android.app.ActivityThread.-$$Nest$mthrowRemoteServiceException(Unknown Source:0)
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2557)
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at android.os.Handler.dispatchMessage(Handler.java:107)
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at android.os.Looper.loopOnce(Looper.java:232)
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at android.os.Looper.loop(Looper.java:317)
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at java.lang.reflect.Method.invoke(Native Method)
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-30 08:21:44.543 E/AndroidRuntime( 1582): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-30 08:22:08.341 D/DialFlowCall( 2051): scene=Incoming legs=Ringing route=null muted=false
+12-30 08:22:40.081 D/DialFlowCall( 2051): scene=Ended legs=Ending route=null muted=false
+12-30 08:22:40.084 D/DialFlowCall( 2051): scene=Ended legs=Ending route=null muted=false
+12-30 08:22:40.091 D/DialFlowCall( 2051): scene=Empty legs= route=null muted=false
+12-30 08:22:40.320 D/DialFlowCall( 2051): scene=Empty legs= route=null muted=false
+12-30 08:22:40.321 D/DialFlowCall( 2051): scene=Empty legs= route=Speaker muted=false
+12-30 08:22:40.321 D/DialFlowCall( 2051): scene=Empty legs= route=Speaker muted=false
