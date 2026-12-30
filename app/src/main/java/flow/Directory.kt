@@ -94,7 +94,7 @@ class DeviceDirectory(private val context: Context) : Directory {
 data class AddressState(val people: List<Person> = emptyList(), val denied: Boolean = false,
                         val partial: Boolean = false, val busy: Boolean = false, val error: Boolean = false)
 
-class Model(app: Application, val directory: Directory, val db: Library, val history: History = DeviceHistory(app)) : AndroidViewModel(app) {
+class Model(app: Application, val directory: Directory, val db: Library, val history: History = DeviceHistory(app), val sims: Sims = DeviceSims(app)) : AndroidViewModel(app) {
     constructor(app: Application) : this(app, DeviceDirectory(app), book(app).library())
     companion object {
         @Volatile private var instance: Book? = null
@@ -149,6 +149,7 @@ class Model(app: Application, val directory: Directory, val db: Library, val his
                 db.records().filter { (it.active || it.preferred != null) && it.key !in keys }.forEach { star ->
                     directory.resolve(star.key)?.takeIf { it.key != star.key }?.let { db.migrateKey(star, it.key) }
                 }
+                getApplication<Application>().followSims(keys) { directory.resolve(it)?.key }
                 db.reconcile(people.filter { it.starred }.mapTo(linkedSetOf()) { it.key }, keys)
                 ensureActive()
                 address.value = AddressState(people)

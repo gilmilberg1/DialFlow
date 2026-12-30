@@ -76,6 +76,7 @@ class SwipeTest {
     private lateinit var book: Book
     private lateinit var model: Model
     private var shown by mutableStateOf(true)
+    private var sims: Sims? = null
     private val got = mutableListOf<Triple<Action, String?, String?>>()
     private val cast = listOf(
         Person("a", "Alma", null, listOf(Line("0545550101", "mobile"), Line("035550101", "home", chat = false))),
@@ -104,7 +105,7 @@ class SwipeTest {
                 Recent("0545550101", null, Kind.In, now, seconds = 65), Recent("035550101", null, Kind.Missed, now - 1000), Recent("0545550102", null, Kind.Out, now - 2000),
                 Recent("0545550177", null, Kind.In, now - 3000), Recent("", null, Kind.In, now - 4000))
         }
-        model = Model(app, model.directory, model.db, history)
+        model = Model(app, model.directory, model.db, history, sims ?: DeviceSims(app))
         model.address.value = AddressState(cast)
         ui.setContent { Shell(false) { page -> if (shown && page == Page.Favorites) {
             if (start == Page.Calls) Recents(model) { a, p, n -> got += Triple(a, p?.key, n) }
@@ -257,6 +258,45 @@ class SwipeTest {
         visible(text(R.string.past))
         ui.onNodeWithText("01:05", substring = true).assertExists()
         ui.onNodeWithText(text(R.string.past_more)).assertDoesNotExist()
+    }
+    @Test fun aPersonKeepsTheChosenCard() {
+        val two = listOf(Sim("a/.B|1", "Red"), Sim("a/.B|2", "Blue"))
+        sims = object : Sims { override fun two() = true; override fun allowed() = true; override fun list() = two }
+        show(Page.Contacts)
+        visible("Alma")
+        ui.onNodeWithText("Alma").performClick()
+        visible(text(R.string.sim))
+        ui.onNodeWithText(text(R.string.sim_same)).performClick()
+        ui.onNode(hasText("Blue") and isSelectable()).performClick()
+        ui.waitUntil(10000) { ui.waitForIdle(); runBlocking { app.simOf("a") } == "a/.B|2" }
+        assertEquals("2", sims!!.handle("a/.B|2")!!.id)
+        assertNull("a card that is gone is not used", sims!!.handle("a/.B|3"))
+        assertNull(runBlocking { app.simOf("b") })
+        // The contact got a new key, the choice goes along.
+        runBlocking { app.followSims(setOf("new", "b")) { if (it == "a") "new" else null } }
+        assertEquals("a/.B|2" to null, runBlocking { app.simOf("new") to app.simOf("a") })
+    }
+    @Test fun oneCardIsNeverMentioned() {
+        show(Page.Contacts)
+        visible("Alma")
+        ui.onNodeWithText("Alma").performClick()
+        visible("035550101")
+        ui.onNodeWithText(text(R.string.sim)).assertDoesNotExist()
+    }
+    @Test fun holdingOneCallsTheVoicemail() {
+        show(Page.Keypad)
+        ui.onNodeWithText("1").performTouchInput { longClick() }
+        assertEquals(listOf(Triple(Action.Call, null, VOICEMAIL)), take())
+        val shadow = Shadows.shadowOf(app)
+        Shadows.shadowOf(app.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_TELEPHONY, true)
+        val offers = mutableListOf<Route>()
+        val request = Request(Action.Call, null, VOICEMAIL)
+        assertTrue(AndroidDispatcher(app, Route.Start, "IL") { offers += it }.send(request))
+        assertEquals("the phone asks first", listOf(Route.Permission), offers)
+        assertNull(shadow.nextStartedActivity)
+        shadow.grantPermissions(android.Manifest.permission.CALL_PHONE)
+        assertTrue(AndroidDispatcher(app, Route.Start, "IL") { offers += it }.send(request))
+        assertEquals("voicemail", shadow.nextStartedActivity.data!!.scheme)
     }
 }
 

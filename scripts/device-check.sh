@@ -46,7 +46,7 @@ fi
 
 step "Synthetic call log"
 now=$(($(date +%s) * 1000))
-call() { sh content insert --uri content://call_log/calls --bind number:s:"$1" --bind type:i:"$2" --bind date:l:$((now - $3 * 60000)) --bind duration:i:"$4" --bind new:i:0 --bind presentation:i:1; }
+call() { sh content insert --uri content://call_log/calls --bind number:s:"$1" --bind type:i:"$2" --bind date:l:$((now - $3 * 60000)) --bind duration:i:"$4" --bind new:i:${5:-0} --bind is_read:i:$((1 - ${5:-0})) --bind presentation:i:1; }
 call 0545550101 3 4 0; call 0545550101 3 6 0; call 0545550102 2 38 65; call +972545550104 1 95 240
 call 0545550199 1 200 20; call 0545550106 2 1460 33; call 0545550103 3 1700 0; call 0545550108 1 5900 400
 
@@ -76,7 +76,7 @@ find() { # center of the node whose text or description equals $1
   timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c '
 import re,sys
 want=sys.argv[1]
-for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
+for n in re.findall(r"<node [^>]*>", re.sub("[\u2066\u2069]", "", sys.stdin.read())):
     if ("text=\"%s\"" % want) in n or ("content-desc=\"%s\"" % want) in n:
         a=list(map(int,re.search(r"bounds=\"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", n).groups()))
         print((a[0]+a[2])//2,(a[1]+a[3])//2); break
@@ -132,8 +132,14 @@ step "Other screens"
 tap "אנשי קשר" 4; shot 11-contacts
 row 18-row אבא
 tap "שיחות"; shot 12-calls-explained
-sh pm grant $pkg android.permission.READ_CALL_LOG; start 3; tap "שיחות" 3; shot 12-calls
+sh pm grant $pkg android.permission.READ_CALL_LOG; start 5
+# A call missed while the app is open: the bar marks it until the calls page was seen.
+now=$(($(date +%s) * 1000 + 3000)); call 0545550103 3 0 0 1; sleep 5; shot 20-missed-mark
+tap "שיחות" 3; shot 12-calls
 row 18-call אבא
+tap "פרטי איש קשר אבא" 3; shot 20-card-from-call; sh input keyevent BACK; sleep 2
+tap "פרטי איש קשר 0545550199" 3; shot 20-card-of-number; sh input keyevent BACK; sleep 2
+tap "לא נענו" 2; shot 20-missed-only; tap "הכל" 2
 tap "חייגן"; shot 13-keypad
 tap "הגדרות"; shot 14-settings
 tap "מועדפים"; tap "עריכה"; shot 15-arrange; tap "סיום"

@@ -138,4 +138,7 @@
     <item quantity="other">%d missed calls</item>
   </plurals>
   <string name="missed_many">Missed</string>
+  <string name="sim">SIM for calls</string>
+  <string name="sim_same">As set on the phone</string>
+  <string name="voicemail">Voicemail</string>
 </resources>

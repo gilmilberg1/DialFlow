@@ -44,6 +44,7 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, stranger: (String) -> U
         }
     }
     val matches = answer.second
+    val mail = stringResource(R.string.voicemail)
     val unknown = answer.first == digits && matches.isEmpty() && digits.count(Char::isDigit) >= 7
     val look = LocalLook.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -85,11 +86,13 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, stranger: (String) -> U
                                 val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                 Column(Modifier.size(key).gives(source, .92f).soft(3.dp, CircleShape, look).background(look.card, CircleShape)
                                     .border(1.2.dp, look.edge, CircleShape).combinedClickable(source, null,
-                                    onLongClick = if (c == '0') ({ if (digits.isEmpty()) digits = "+" }) else null,
+                                    onLongClickLabel = if (c == '1') mail else null,
+                                    onLongClick = when (c) { '0' -> ({ if (digits.isEmpty()) digits = "+" }); '1' -> ({ send(Action.Call, null, VOICEMAIL) }); else -> null },
                                     onClick = { tick(); if (digits.length < 64) digits += c }),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                     Text(c.toString(), style = MaterialTheme.typography.headlineSmall, lineHeight = 28.sp)
-                                    Text(if (c == '0') "+" else letters.getOrNull(c.digitToIntOrNull() ?: -1).orEmpty(),
+                                    if (c == '1') Icon(Glyphs.tape, null, Modifier.height(11.dp).requiredSize(15.dp), tint = look.muted)
+                                    else Text(if (c == '0') "+" else letters.getOrNull(c.digitToIntOrNull() ?: -1).orEmpty(),
                                         color = look.muted, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, softWrap = false)
                                 }
                             }

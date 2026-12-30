@@ -165,6 +165,14 @@ object Glyphs {
         disc(8.2f, 10f, 1.9f); moveTo(4.9f, 15.8f); curveTo(5.4f, 13.4f, 11f, 13.4f, 11.5f, 15.8f)
         moveTo(14.4f, 9.4f); lineTo(18.6f, 9.4f); moveTo(14.4f, 13.4f); lineTo(18.6f, 13.4f)
     } } }
+    /** The two reels of voicemail. */
+    val tape by lazy { glyph("tape") { line(1.7f) { disc(6f, 11f, 4.2f); disc(18f, 11f, 4.2f); moveTo(6f, 15.2f); lineTo(18f, 15.2f) } } }
+    /** A SIM card with its cut corner. */
+    val card by lazy { glyph("card") { line(1.4f) {
+        moveTo(8f, 2.8f); lineTo(14.2f, 2.8f); lineTo(19f, 7.6f); lineTo(19f, 19f); quadTo(19f, 21.2f, 16.8f, 21.2f); lineTo(7.2f, 21.2f); quadTo(5f, 21.2f, 5f, 19f)
+        lineTo(5f, 5.8f); quadTo(5f, 2.8f, 8f, 2.8f); close()
+        moveTo(8.4f, 12f); lineTo(15.6f, 12f); moveTo(8.4f, 15f); lineTo(15.6f, 15f); moveTo(8.4f, 18f); lineTo(15.6f, 18f)
+    } } }
     /** A person and a pencil: someone new is written down. */
     val enrol by lazy { glyph("enrol") { line(1.4f) {
         disc(9.6f, 7.4f, 4.1f)

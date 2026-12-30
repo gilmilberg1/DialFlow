@@ -6,6 +6,7 @@ Read this first. Updated 2026-12-30.
 - **The owner brought a design of their own** (docs/design/concept) and it is built: curved bar with five items, action ring on hold, liquid bridge, snap with label, reordering after three seconds, recent calls, every other screen and the dark theme in the same language. DESIGN_SYSTEM.md has the measurements, DECISIONS.md, "The owner's concept", what was settled.
 - 0.3.2 added side columns that glide to the middle, the hint for reordering, trading places, WhatsApp only for people who have it, and the owner's icon. 0.3.4 asks for a number once. 0.4.0 is the settings page of docs/design/settings, 0.4.1 fits its controls to the images and turns the remaining dialogs into its sheets. 0.4.2 lets a change of theme dissolve. The motion section of the concept has been checked line by line: everything is built except the message card (called off) and the blur of neighboring pictures (they fade).
 - 0.4.3 shows the recent calls under the favorites. 0.4.4 pulls rows to both sides in every list (Swipe.kt). 0.4.5 does the same with the numbers of a person, which are also called with a tap, and the keypad vibrates, erases all on a hold and brings the last dialed number back. 0.4.6 opens the color of a pull along the whole row, see DESIGN_SYSTEM.md, "Pulling a row".
+- 0.5.0 closes the six gaps of 2026-12-30: cards from a call, saving and copying numbers, new contacts, missed calls alone and marked on the bar, history with length, SIM per person, voicemail. See DECISIONS.md, "The six gaps". SIM choice and voicemail need a phone, the emulator has one card and no voicemail.
 - After a sheet is closed its window catches fingers until its exit has ended. On the slow emulator that takes seconds, so the walk waits for the window (`back` in scripts/device-check.sh) instead of a fixed time.
 - The owner wants small, quick versions: deliver when unit tests, lint and the release build pass, let the emulator walk run after it, and report what it finds.
 - Codex's favorites import is preserved. Its only change is reading PHOTO_URI for sharper pictures.
@@ -16,9 +17,6 @@ Read this first. Updated 2026-12-30.
 2. Deliver, then the owner checks on a Galaxy S25 FE: gesture comfort, haptics, frame rate, Samsung favorites, call log, dual SIM call handoff, TalkBack. TEST_PLAN.md has the list.
 3. Ask for approval to merge to main.
 4. Later: baseline profile, R8. Measure the first opening of the settings page on a phone: on the slow emulator one capture 1.5 s after the tap still showed the page before it.
-
-## Gaps found on 2026-12-30, not built, the owner decides
-From a call to its person; saving or copying an unknown number; a filter for missed calls and a mark on the bar; call length and the history with one person; a new contact; choosing the SIM; voicemail on a long 1. Blocking and spam warnings belong to the full default dialer.
 
 ## Known limits
 - Never run on a physical phone. The emulator has no Samsung apps, WhatsApp or vibration motor, and renders about 5 frames per second, so its video shows states, not smoothness.

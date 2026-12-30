@@ -139,4 +139,7 @@
     <item quantity="other">%d שיחות שלא נענו</item>
   </plurals>
   <string name="missed_many">לא נענו</string>
+  <string name="sim">סים לשיחות</string>
+  <string name="sim_same">לפי הגדרת הטלפון</string>
+  <string name="voicemail">תא קולי</string>
 </resources>

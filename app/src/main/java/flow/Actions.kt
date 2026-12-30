@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.core.net.toUri
 import android.os.SystemClock
+import android.telecom.*
 import android.telephony.PhoneNumberUtils
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,10 +32,23 @@ fun Context.launchSafe(intent: Intent) = try {
     true
 } catch (_: RuntimeException) { false }
 
-class AndroidDispatcher(private val context: Context, private val route: Route, private val region: String,
+/** Stands in for a number where the phone's own voicemail is meant. */
+const val VOICEMAIL = "voicemail"
+
+class AndroidDispatcher(private val context: Context, private val route: Route, private val region: String, private val sim: PhoneAccountHandle? = null,
                         private val offer: (Route) -> Unit) : Dispatcher {
     @Suppress("DEPRECATION")
     override fun send(request: Request): Boolean {
+        if (request.action == Action.Call && request.number == VOICEMAIL) {
+            val pm = context.packageManager
+            if (!pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) return false
+            // The phone knows its voicemail number. There is nothing a dial pad could show instead.
+            if (context.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED)
+                return context.launchSafe(Intent(Intent.ACTION_CALL, Uri.fromParts("voicemail", "", null)))
+            if (route == Route.Direct || route == Route.OpenDial) return false
+            offer(Route.Permission)
+            return true
+        }
         val raw = request.number.trim()
         if (!raw.matches(Regex("[+*#0-9 ().-]+")) || raw.none(Char::isDigit)) return false
         val dialable = PhoneNumberUtils.stripSeparators(raw)
@@ -50,7 +64,7 @@ class AndroidDispatcher(private val context: Context, private val route: Route, 
                     unsafe || !pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) -> offer(Route.Dial)
                     context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED ->
                         offer(if (route == Route.Direct) Route.Dial else Route.Permission)
-                    !context.launchSafe(Intent(Intent.ACTION_CALL, uri)) -> offer(Route.Dial)
+                    !context.launchSafe(Intent(Intent.ACTION_CALL, uri).putExtra(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, sim)) -> offer(Route.Dial)
                 }
             }
             Action.Sms -> return context.launchSafe(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", dialable, null)))
@@ -95,7 +109,7 @@ private fun CheckTray(route: Route, number: String, dismiss: () -> Unit, go: () 
         Route.Dial -> R.string.fallback
         else -> R.string.confirm
     }), dismiss, centered = true) { leave ->
-        Text("\u2066$number\u2069", Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 20.dp), color = LocalLook.current.soft, fontSize = 20.sp, textAlign = TextAlign.Center)
+        Text(if (number == VOICEMAIL) stringResource(R.string.voicemail) else "\u2066$number\u2069", Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 20.dp), color = LocalLook.current.soft, fontSize = 20.sp, textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             Block(stringResource(if (route == Route.Browser) R.string.chat else R.string.call), Modifier.weight(1f), LocalLook.current.leaf) { if (!sent) { sent = true; go() } }
             Block(stringResource(R.string.cancel), Modifier.weight(1f), onClick = leave)
@@ -120,9 +134,10 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
         scope.launch {
             try {
                 val fresh = request.key?.let { model.directory.resolve(it) }
+                val sim = request.key?.takeIf { request.action == Action.Call }?.let { model.sims.handle(context.simOf(it)) }
                 ensureActive()
                 if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
-                val platform = AndroidDispatcher(context, step, options.region) { next ->
+                val platform = AndroidDispatcher(context, step, options.region, sim) { next ->
                     route = next
                     pending = request
                 }
@@ -134,7 +149,7 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         pending?.takeIf { route == Route.Permission }?.let {
-            if (granted) run(it, Route.Direct) else route = Route.Dial
+            if (granted) run(it, Route.Direct) else if (it.number == VOICEMAIL) pending = null else route = Route.Dial
         }
     }
     fun submit(req: Request) {

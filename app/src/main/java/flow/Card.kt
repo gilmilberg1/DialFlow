@@ -107,6 +107,7 @@ private fun PersonCard(model: Model, p: Person, dismiss: () -> Unit, send: (Acti
                     }
                 }
             }
+            SimRow(model.sims, p)
             Past(model.history, p.lines.map { it.raw })
             HorizontalDivider(Modifier.padding(vertical = 6.dp, horizontal = 10.dp), color = LocalLook.current.line)
             MenuRow(stringResource(if (star) R.string.remove else R.string.add)) {
