@@ -17,6 +17,9 @@ Read this first. Updated 2026-12-30.
 3. Ask for approval to merge to main.
 4. Later: baseline profile, R8. Measure the first opening of the settings page on a phone: on the slow emulator one capture 1.5 s after the tap still showed the page before it.
 
+## Gaps found on 2026-12-30, not built, the owner decides
+From a call to its person; saving or copying an unknown number; a filter for missed calls and a mark on the bar; call length and the history with one person; a new contact; choosing the SIM; voicemail on a long 1. Blocking and spam warnings belong to the full default dialer.
+
 ## Known limits
 - Never run on a physical phone. The emulator has no Samsung apps, WhatsApp or vibration motor, and renders about 5 frames per second, so its video shows states, not smoothness.
 - Favorites that Samsung keeps outside the public contacts provider cannot be read.
