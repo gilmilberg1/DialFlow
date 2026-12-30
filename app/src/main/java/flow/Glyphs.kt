@@ -165,6 +165,12 @@ object Glyphs {
         disc(8.2f, 10f, 1.9f); moveTo(4.9f, 15.8f); curveTo(5.4f, 13.4f, 11f, 13.4f, 11.5f, 15.8f)
         moveTo(14.4f, 9.4f); lineTo(18.6f, 9.4f); moveTo(14.4f, 13.4f); lineTo(18.6f, 13.4f)
     } } }
+    /** A person and a pencil: someone new is written down. */
+    val enrol by lazy { glyph("enrol") { line(1.4f) {
+        disc(9.6f, 7.4f, 4.1f)
+        moveTo(2.4f, 20.4f); curveTo(2.4f, 16.4f, 5.2f, 14.4f, 9.6f, 14.4f); quadTo(11.8f, 14.4f, 13.4f, 15f)
+        moveTo(13.4f, 21.4f); lineTo(14f, 18.7f); lineTo(19.2f, 13.5f); quadTo(20.2f, 12.7f, 21.2f, 13.6f); quadTo(22f, 14.6f, 21.3f, 15.6f); lineTo(16.1f, 20.8f); close()
+    } } }
     val person by lazy { glyph("person") { line {
         disc(12f, 7.8f, 4.4f); moveTo(4f, 21f); curveTo(4f, 16.6f, 7.2f, 14.6f, 12f, 14.6f); curveTo(16.8f, 14.6f, 20f, 16.6f, 20f, 21f); close()
     } } }

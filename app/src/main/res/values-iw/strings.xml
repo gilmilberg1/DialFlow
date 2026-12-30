@@ -118,8 +118,15 @@
   <string name="help_back">התחרטת? מחזירים את התמונה למקום לפני השחרור, ושום דבר לא קורה.</string>
   <string name="help_hold">החזקה קצרה מציגה את כל הפעולות סביב התמונה.</string>
   <string name="help_move">החזקה של שלוש שניות בלי תזוזה מאפשרת לגרור את התמונה למקום חדש.</string>
-  <string name="help_row">בכל רשימה מושכים שורה ימינה כדי להתקשר, ושמאלה לוואטסאפ. למי שאין וואטסאפ, שמאלה פותח הודעה.</string>
+  <string name="help_row">בכל רשימה מושכים שורה ימינה כדי להתקשר, ושמאלה לוואטסאפ. למי שאין וואטסאפ, שמאלה פותח הודעה. הקשה על התמונה פותחת את הכרטיס.</string>
   <string name="all_calls">כל השיחות</string>
   <string name="show_calls">הצגת השיחות האחרונות כאן</string>
   <string name="calls_stay">הן רק נקראות מהיומן ונשארות בטלפון</string>
+  <string name="save_new">שמירה כאיש קשר חדש</string>
+  <string name="save_to">הוספה לאיש קשר קיים</string>
+  <string name="copy">העתקת המספר</string>
+  <string name="copied">המספר הועתק</string>
+  <string name="number">מספר טלפון</string>
+  <string name="save_number">שמירת המספר</string>
+  <string name="contact_new">איש קשר חדש</string>
 </resources>

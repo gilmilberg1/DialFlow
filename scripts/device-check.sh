@@ -121,17 +121,16 @@ back() { # Closes a sheet and waits until its window is gone. Until then a finge
   echo "the sheet stayed" >&2; exit 1
 }
 cancel_at() { sh "input motionevent MOVE $1 $2; input motionevent UP $1 $2"; sleep 1.2; }
-
-if [[ $part == screens || $part == all ]]; then
-step "Other screens"
-tap "אנשי קשר" 4; shot 11-contacts
 row() { # name, text of the row: both sides, half way and armed. Never released outside, so nobody is called.
   local x y; read -r x y <<< "$(find "$2")"
   drag "$1-right" 420 "$y" 1 0 24 50 100; cancel_at 420 "$y"
   drag "$1-left" 660 "$y" -1 0 24 50 100; cancel_at 660 "$y"
 }
+
+if [[ $part == screens || $part == all ]]; then
+step "Other screens"
+tap "אנשי קשר" 4; shot 11-contacts
 row 18-row אבא
-row 18-chat איתי
 tap "שיחות"; shot 12-calls-explained
 sh pm grant $pkg android.permission.READ_CALL_LOG; start 3; tap "שיחות" 3; shot 12-calls
 row 18-call אבא
@@ -212,6 +211,12 @@ sh wm size 1080x2340; sleep 4
 fi
 
 if [[ $part == drag || $part == all ]]; then
+step "Rows"
+# Here everyone but one has WhatsApp, so the left side is green.
+tap "אנשי קשר" 3; row 18-chat יעל
+tap יעל 3; shot 19-card; read -r x y <<< "$(find שיחה)"; drag 19-card-number 640 $((y + 420)) -1 0 100; cancel_at 640 $((y + 420)); sh input keyevent BACK; sleep 2
+sh cmd uimode night yes; sleep 3; read -r x y <<< "$(find יעל)"; drag 18-chat-dark 660 "$y" -1 0 100; cancel_at 660 "$y"; sh cmd uimode night no; sleep 2
+tap "מועדפים" 3
 step "Drag"
 # The middle of the grid, as in the concept images.
 read -r x y <<< "$(find אמא)"

@@ -94,3 +94,10 @@ The owner called the old page "the lowest level" and supplied four images. Where
 - Nobody can know whether a number outside the contacts has WhatsApp, so left is a message there. For a contact the chat goes to the number of that call if WhatsApp has it, otherwise to the one it has.
 - The first clear movement decides between row and page. A slanted one belongs to nobody. It arms at 84 dp, lets go below 70 dp, and speed never counts. Pulls that begin in the system's own edge zone are left to the way back.
 - The owner should not have to ask for gestures or motion that the app already has elsewhere. Carry them to every screen they fit.
+
+## The six gaps (2026-12-30)
+The owner approved building all six from HANDOFF.md, in that order and in small versions.
+- **The picture opens the card**, in every list. The rest of a call row still calls. Card.kt holds the card of a person and the card of a number outside the contacts, and every page opens them through `rememberCards`.
+- Saving, adding to a contact and creating one hand over to the phone's own contact editor. DialFlow asks for no permission to write contacts and never writes any.
+- The card of an unknown number offers WhatsApp where it is installed, as a choice. Pulling its row left stays a message.
+- No plus sign for a new contact: a person with a pencil.

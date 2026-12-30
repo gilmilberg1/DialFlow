@@ -119,6 +119,7 @@ fun Recents(model: Model, send: (Action, Person?, String?) -> Unit) {
     val state by model.address.collectAsStateWithLifecycle()
     val log = rememberLog(model.history)
     val known = remember(state.people) { directoryOf(state.people) }
+    val cards = rememberCards(model, remember(state.people) { state.people.associateBy { it.key } }, send)
     Column(Modifier.fillMaxSize().singleTouch()) {
         Spacer(Modifier.height(12.dp))
         TitleRow(stringResource(R.string.recent_calls))
@@ -135,7 +136,7 @@ fun Recents(model: Model, send: (Action, Person?, String?) -> Unit) {
                 itemsIndexed(rows, key = { i, call -> "${call.time}-$i" }) { i, call ->
                     val section = part(call.time)
                     if (i == 0 || part(rows[i - 1].time) != section) DayTitle(stringResource(section))
-                    CallRow(call, known[tail(call.number)], i == rows.lastIndex || part(rows[i + 1].time) != section, false, send)
+                    CallRow(call, known[tail(call.number)], i == rows.lastIndex || part(rows[i + 1].time) != section, false, cards, send)
                 }
             }
         }
@@ -148,9 +149,9 @@ private fun part(time: Long) = when (dayOf(time)) {
     else -> R.string.older
 }
 
-/** One call. A tap calls the same line again. [dated] names yesterday, where no heading does. */
+/** One call. A tap calls the same line again, a tap on the picture opens the card of the person or the number. [dated] names yesterday, where no heading does. */
 @Composable
-private fun CallRow(call: Recent, match: Pair<Person, Line>?, last: Boolean, dated: Boolean, send: (Action, Person?, String?) -> Unit) {
+private fun CallRow(call: Recent, match: Pair<Person, Line>?, last: Boolean, dated: Boolean, cards: Cards, send: (Action, Person?, String?) -> Unit) {
     val look = LocalLook.current
     val context = LocalContext.current
     val section = part(call.time)
@@ -165,6 +166,7 @@ private fun CallRow(call: Recent, match: Pair<Person, Line>?, last: Boolean, dat
     }
     val day = if (dated && section == R.string.yesterday) stringResource(section) + ", " else ""
     ListRow(if (call.count > 1) "$name (${call.count})" else name, last, open = if (hidden) null else act, tint = if (call.kind == Kind.Missed) look.missed else look.ink, swipe = pull,
+        meet = if (hidden) null else ({ if (match != null) cards.person = match.first.key else cards.number = call.number }),
         face = {
             if (match != null) Avatar(match.first)
             else Box(Modifier.fillMaxSize().background(look.field, CircleShape), contentAlignment = Alignment.Center) {
@@ -188,7 +190,7 @@ const val NEWEST = 8
 
 /** The newest calls under the favorites, on the same page. Without access to the call log one quiet line offers it. */
 @Composable
-fun Newest(log: Log, people: List<Person>, send: (Action, Person?, String?) -> Unit) {
+fun Newest(log: Log, people: List<Person>, cards: Cards, send: (Action, Person?, String?) -> Unit) {
     val look = LocalLook.current
     val go = LocalGo.current
     val known = remember(people) { directoryOf(people) }
@@ -212,7 +214,7 @@ fun Newest(log: Log, people: List<Person>, send: (Action, Person?, String?) -> U
             }
             rows.isNullOrEmpty() -> Text(stringResource(if (log.failed) R.string.calls_error else R.string.no_calls), Modifier.padding(horizontal = 20.dp, vertical = 10.dp), color = look.muted, fontSize = 15.sp)
             else -> Column(Modifier.padding(horizontal = 4.dp)) {
-                rows.take(NEWEST).let { few -> few.forEachIndexed { i, call -> key(call.time, i) { CallRow(call, known[tail(call.number)], i == few.lastIndex, true, send) } } }
+                rows.take(NEWEST).let { few -> few.forEachIndexed { i, call -> key(call.time, i) { CallRow(call, known[tail(call.number)], i == few.lastIndex, true, cards, send) } } }
             }
         }
     }

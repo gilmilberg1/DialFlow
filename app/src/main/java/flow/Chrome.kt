@@ -49,9 +49,9 @@ fun Modifier.gives(source: InteractionSource, depth: Float = .94f): Modifier {
 }
 
 @Composable
-fun Modifier.tappable(label: String? = null, enabled: Boolean = true, depth: Float = .94f, role: Role = Role.Button, onClick: () -> Unit): Modifier {
+fun Modifier.tappable(label: String? = null, enabled: Boolean = true, depth: Float = .94f, role: Role = Role.Button, hold: Pair<String, () -> Unit>? = null, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
-    return gives(source, depth).clickable(source, null, enabled, role = role, onClick = onClick)
+    return gives(source, depth).combinedClickable(source, null, enabled, role = role, onLongClickLabel = hold?.first, onLongClick = hold?.second, onClick = onClick)
         .then(if (label == null) Modifier else Modifier.semantics { contentDescription = label })
 }
 

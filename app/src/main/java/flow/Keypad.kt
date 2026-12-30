@@ -25,23 +25,26 @@ private val codes = buildMap<Char, Char> {
 fun t9(name: String) = buildString { name.uppercase().forEach { ch -> codes[ch]?.let { append(it) } } }
 
 @Composable
-fun Keypad(people: List<Person>, open: (Person) -> Unit, history: History? = null, send: (Action, Person?, String?) -> Unit) {
+fun Keypad(people: List<Person>, open: (Person) -> Unit, stranger: (String) -> Unit = {}, history: History? = null, send: (Action, Person?, String?) -> Unit) {
     var digits by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val vibrate = LocalVibrate.current
     fun tick() { if (vibrate) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-    val matches by produceState(emptyList<Person>(), digits, people) {
+    // With the input it answers, so that nothing is said about a number before it was looked up.
+    val answer by produceState("" to emptyList<Person>(), digits, people) {
         val input = digits
-        value = emptyList()
+        value = "" to emptyList()
         if (input.isNotEmpty()) {
             delay(120)
-            value = withContext(Dispatchers.Default) {
+            value = input to withContext(Dispatchers.Default) {
                 people.filter { p -> input in t9(p.name) || p.lines.any { input in it.raw.filter { c -> c in "+*#" || c.isDigit() } } }
             }
         }
     }
+    val matches = answer.second
+    val unknown = answer.first == digits && matches.isEmpty() && digits.count(Char::isDigit) >= 7
     val look = LocalLook.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
@@ -51,6 +54,9 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, history: History? = nul
             LazyColumn(mod.padding(horizontal = 12.dp)) {
                 itemsIndexed(matches, key = { _, p -> p.key }) { i, p -> ListRow(p.name, i == matches.lastIndex, open = { open(p) }, face = { Avatar(p) }, swipe = swipe(p.chats) { send(it, p, null) }) {
                     RoundCall(p.name) { send(Action.Call, p, null) }
+                } }
+                if (unknown) item("unknown") { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    TextAction(stringResource(R.string.save_number), Glyphs.enrol) { stranger(digits) }
                 } }
             }
         }

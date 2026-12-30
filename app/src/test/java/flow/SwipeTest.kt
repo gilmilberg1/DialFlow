@@ -11,6 +11,7 @@ import org.junit.Assert.*
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 
@@ -197,5 +198,50 @@ class SwipeTest {
         assertEquals(listOf(Triple(Action.Call, null, "0545550102")), take())
         ui.onNodeWithContentDescription(app.getString(R.string.erase)).performTouchInput { longClick() }
         ui.waitUntil(10000) { ui.onAllNodesWithText("0545550102", substring = true).fetchSemanticsNodes().isEmpty() }
+    }
+    private fun text(id: Int) = app.getString(id)
+    private fun started() = Shadows.shadowOf(app).nextStartedActivity
+
+    @Test fun aPictureInTheCallsOpensItsCard() {
+        show(Page.Calls)
+        visible("0545550177")
+        ui.onAllNodesWithContentDescription(text(R.string.details) + " Alma")[0].performClick()
+        visible(text(R.string.preferred))
+        assertEquals("looking at someone calls nobody", emptyList<Any>(), take())
+        ui.onNodeWithContentDescription(text(R.string.close)).performClick()
+        ui.waitUntil(10000) { ui.onAllNodesWithText(text(R.string.preferred)).fetchSemanticsNodes().isEmpty() }
+        // Nobody's number can be saved with the phone's own editor, or copied.
+        val stranger = ui.onNode(hasContentDescription("0545550177", substring = true))
+        stranger.performClick()
+        ui.onNodeWithText(text(R.string.save_new)).performClick()
+        started().run {
+            assertEquals(android.content.Intent.ACTION_INSERT, action)
+            assertEquals("0545550177", getStringExtra(android.provider.ContactsContract.Intents.Insert.PHONE))
+        }
+        stranger.performClick()
+        ui.onNodeWithText(text(R.string.save_to)).performClick()
+        assertEquals(android.content.Intent.ACTION_INSERT_OR_EDIT, started().action)
+        stranger.performClick()
+        ui.onNodeWithText(text(R.string.copy)).performClick()
+        val clip = app.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!
+        assertEquals("0545550177", clip.getItemAt(0).text.toString())
+        assertEquals(emptyList<Any>(), take())
+    }
+    @Test fun newContactsAreWrittenByThePhonesEditor() {
+        show(Page.Contacts)
+        visible("Alma")
+        ui.onNodeWithText(text(R.string.contact_new)).performClick()
+        assertEquals(android.content.Intent.ACTION_INSERT, started().action)
+        ui.onNode(hasSetTextAction()).performTextInput("Zoe")
+        visible(text(R.string.empty))
+        ui.onAllNodesWithText(text(R.string.contact_new)).onLast().performClick()
+        assertEquals("Zoe", started().getStringExtra(android.provider.ContactsContract.Intents.Insert.NAME))
+    }
+    @Test fun theKeypadOffersToSaveANumberNobodyHas() {
+        show(Page.Keypad)
+        "054555019".forEach { ui.onNodeWithText(it.toString()).performClick() }
+        visible(text(R.string.save_number))
+        ui.onNodeWithText(text(R.string.save_number)).performClick()
+        visible(text(R.string.save_to))
     }
 }
