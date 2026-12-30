@@ -20,7 +20,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
@@ -86,19 +89,26 @@ fun FullDialer() {
     if (!remember { role.possible() }) return
     var on by remember { mutableStateOf(role.ours()) }
     var heard by remember { mutableStateOf(role.heard()) }
-    var asking by remember { mutableStateOf<Asking?>(null) }
+    // The steps have to be there still when the owner comes back from the phone's settings.
+    var asking by rememberSaveable { mutableStateOf<Asking?>(null) }
+    var away by rememberSaveable { mutableStateOf(false) }
+    var back by rememberSaveable { mutableStateOf(false) }
+    // What comes once the sheet has gone down, so that Android's question never cuts it off.
+    var next by remember { mutableStateOf<(() -> Unit)?>(null) }
     var waiting by remember { mutableStateOf(false) }
     val notices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { heard = role.heard() }
     val answer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         waiting = false
         on = role.ours()
-        if (!on) { role.settle(); asking = Asking.Refused }
+        if (!on) { role.settle(); away = false; back = false; asking = Asking.Refused }
         else if (!role.heard() && Build.VERSION.SDK_INT >= 33) notices.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     // The phone's settings can change the role as well.
     LifecycleResumeEffect(role) {
         on = role.ours(); heard = role.heard()
         if (!waiting) role.settle()
+        if (away) { away = false; back = true }
+        if (on && asking == Asking.Refused) asking = null
         onPauseOrDispose {}
     }
     // Whoever is on the line would lose the screen, so nothing changes during a call.
@@ -106,6 +116,11 @@ fun FullDialer() {
     val free = !board.live
     // The owner of the phone knows its dialer by the name of its maker.
     val maker = stringResource(if (Build.MANUFACTURER.equals("samsung", true)) R.string.maker_samsung else R.string.maker_any)
+    fun turnOn() {
+        waiting = true
+        try { answer.launch(role.question()) } catch (_: RuntimeException) { waiting = false; role.settle(); away = false; back = false; asking = Asking.Refused }
+    }
+    fun gone() { asking = null; next?.let { next = null; it() } }
     fun turnOff() { scope.launch { on = false; if (!role.giveBack()) { on = role.ours(); asking = Asking.Off } } }
 
     val source = remember { MutableInteractionSource() }
@@ -116,7 +131,8 @@ fun FullDialer() {
                 Text(stringResource(R.string.full_dialer), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
                 Text(if (free) stringResource(R.string.full_dialer_line, maker) else stringResource(R.string.full_busy), color = look.muted, fontSize = 12.5.sp, lineHeight = 17.sp)
             }
-            Toggle(on)
+            // On while Android asks, and it glides back when the answer is no.
+            Toggle(on || waiting)
         }
         val shape = RoundedCornerShape(11.dp)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp).background(if (look.dark) Color(0xff2b2519) else Color(0xfffdf7ec), shape).border(1.dp, if (look.dark) Color(0xff453a26) else Color(0xfff3e3c8), shape)
@@ -137,19 +153,17 @@ fun FullDialer() {
     }
     when (asking) {
         null -> Unit
-        Asking.On -> Tray(stringResource(R.string.full_on_title), { asking = null }) { leave ->
+        Asking.On -> Tray(stringResource(R.string.full_on_title), ::gone) { leave ->
             listOf(R.string.full_on_1, R.string.full_on_2, R.string.full_on_3).forEach { Step(stringResource(it)) }
             Step(stringResource(R.string.full_dialer_warn, maker))
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
-                Block(stringResource(R.string.full_on_go), Modifier.weight(1f), look.leaf) {
-                    waiting = true
-                    asking = null
-                    try { answer.launch(role.question()) } catch (_: RuntimeException) { waiting = false; role.settle(); asking = Asking.Refused }
-                }
+                Block(stringResource(R.string.full_on_go), Modifier.weight(1f), look.leaf) { next = ::turnOn; leave() }
                 Block(stringResource(R.string.cancel), Modifier.weight(1f), onClick = leave)
             }
         }
-        Asking.Refused -> Last(R.string.full_refused_title, R.string.full_refused, R.string.full_refused_open, { asking = null }) { context.launchSafe(role.details) }
+        Asking.Refused -> Tray(stringResource(R.string.full_refused_title), ::gone) { leave ->
+            Barred(back, { away = true; context.launchSafe(role.details) }, { next = ::turnOn; leave() }, leave)
+        }
         Asking.Off -> Last(R.string.full_off_title, R.string.full_off, R.string.full_off_open, { asking = null }) { context.launchSafe(role.settings) }
     }
 }
@@ -166,5 +180,59 @@ private fun Last(title: Int, text: Int, go: Int, dismiss: () -> Unit, act: () ->
     Row(Modifier.fillMaxWidth().padding(top = 18.dp), Arrangement.spacedBy(12.dp)) {
         Block(stringResource(go), Modifier.weight(1f), LocalLook.current.leaf) { leave(); act() }
         Block(stringResource(R.string.cancel), Modifier.weight(1f), onClick = leave)
+    }
+}
+
+/**
+ * After a no from Android. It says no by itself when the app came from a file, and the app cannot tell that from the
+ * owner's own no, so the words fit both. The steps hang on one thread. Light runs down it as they appear, and on to the
+ * last one when the owner is [back] from the page of the app.
+ */
+@Composable
+internal fun Barred(back: Boolean, page: () -> Unit, again: () -> Unit, leave: () -> Unit) {
+    val look = LocalLook.current
+    val steps = listOf(R.string.full_barred_1, R.string.full_barred_2, R.string.full_barred_3, R.string.full_barred_4)
+    val grown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { grown.animateTo(steps.size.toFloat(), tween(900, 120, FastOutSlowInEasing)) }
+    val light by animateFloatAsState(if (back) steps.size - 1f else 0f, spring(dampingRatio = 1f, stiffness = 60f), label = "light")
+    Text(stringResource(R.string.full_refused), Modifier.padding(horizontal = 10.dp).padding(bottom = 12.dp), color = look.soft, fontSize = 15.sp, lineHeight = 21.sp)
+    steps.forEachIndexed { n, text ->
+        fun seen() = (grown.value - n).coerceIn(0f, 1f)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 10.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(13.dp)) {
+            Box(Modifier.width(30.dp).fillMaxHeight().drawBehind {
+                if (n == steps.lastIndex) return@drawBehind
+                val top = Offset(size.width / 2, 30.dp.toPx()); val end = size.height * (grown.value - n - .4f).coerceIn(0f, .6f) / .6f
+                if (end <= top.y) return@drawBehind
+                drawLine(look.track, top, Offset(top.x, end), 1.2.dp.toPx(), StrokeCap.Round)
+                val lit = top.y + (end - top.y) * (light - n).coerceIn(0f, 1f)
+                if (lit > top.y) drawLine(look.leaf, top, Offset(top.x, lit), 1.6.dp.toPx(), StrokeCap.Round)
+            }, Alignment.TopCenter) {
+                Box(Modifier.size(30.dp).graphicsLayer { val t = seen(); alpha = t; scaleX = .7f + .3f * t; scaleY = scaleX }.drawBehind {
+                    // The first is where to begin, the last where to go on after coming back.
+                    val on = if (n == 0) (1f - light).coerceIn(0f, 1f) else if (n == steps.lastIndex) (light - n + 1).coerceIn(0f, 1f) else 0f
+                    drawCircle(if (look.dark) look.field else Color.White)
+                    drawCircle(look.chosen, size.minDimension / 2 * on, alpha = on)
+                    drawCircle(lerp(look.track, look.leaf, on), size.minDimension / 2 - .6.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+                }, Alignment.Center) { Text("${n + 1}", color = if (n == 0 && !back || n == steps.lastIndex && back) look.leafInk else look.soft, fontSize = 14.sp) }
+            }
+            Row(Modifier.weight(1f).padding(top = 4.dp, bottom = 16.dp).graphicsLayer { val t = seen(); alpha = t; translationY = (1 - t) * 10.dp.toPx() }, Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(text), Modifier.weight(1f), fontSize = 16.sp, lineHeight = 22.sp)
+                // The sign to look for at the top of that page.
+                if (n == 1) Canvas(Modifier.size(22.dp)) { for (k in -1..1) drawCircle(look.soft, 1.7.dp.toPx(), center + Offset(0f, k * 6.dp.toPx())) }
+            }
+        }
+    }
+    AnimatedContent(back, Modifier.fillMaxWidth().padding(top = 4.dp), {
+        ContentTransform(fadeIn(tween(260, 90)) + slideInVertically(tween(320, 60)) { it / 3 }, fadeOut(tween(140)), sizeTransform = SizeTransform(false))
+    }, label = "barred") { ready ->
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+            if (ready) {
+                Block(stringResource(R.string.full_again), Modifier.weight(1f), look.leaf, onClick = again)
+                Block(stringResource(R.string.full_refused_open), Modifier.weight(1f), onClick = page)
+            } else {
+                Block(stringResource(R.string.full_refused_open), Modifier.weight(1f), look.leaf, onClick = page)
+                Block(stringResource(R.string.full_leave), Modifier.weight(1f), onClick = leave)
+            }
+        }
     }
 }

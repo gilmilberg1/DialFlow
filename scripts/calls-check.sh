@@ -112,7 +112,20 @@ finish $mum; until_phone "" || true
 step "Turning it on"
 to_switch; shot 01-switch-off
 tap "חייגן מלא"; sleep 2; shot 02-explained
-tap "הפעלה"; sleep 3; shot 03-android-asks
+# As on a phone where the app came from a file: Android says no by itself, and the owner allows it on the page of the app.
+restricted() { sh cmd appops set $pkg ACCESS_RESTRICTED_SETTINGS "$1" 2>&1 || true; }
+restricted ignore; tap "הפעלה"; sleep 4; shot 03a-blocked
+tap "Close" "OK" "Cancel" "סגירה" "ביטול" || sh input keyevent BACK; sleep 3; shot 03b-steps
+expect "blocked: DialFlow is not the phone app" test "$(holder)" != "$pkg"
+expect "blocked: the steps are shown" find "דף האפליקציה"
+tap "דף האפליקציה" || true; sleep 4; shot 03c-app-page
+tap "More options" "אפשרויות נוספות" "עוד אפשרויות" || true; sleep 1.5; shot 03d-menu
+if tap "Allow restricted settings" "אישור הגדרות מוגבלות"; then sleep 2; echo "allowed from the menu"; else echo "no such entry in the menu"; sh input keyevent BACK; sleep 1; fi
+sh cmd appops get $pkg ACCESS_RESTRICTED_SETTINGS || true
+for _ in 1 2 3; do find "הפעלה שוב" > /dev/null 2>&1 && break; sh input keyevent BACK; sleep 2.5; done; shot 03e-back
+restricted allow
+expect "blocked: the steps are still there on the way back" find "הפעלה שוב"
+tap "הפעלה שוב" || true; sleep 3; shot 03-android-asks
 tap "DialFlow" || true; tap "Set as default" "הגדרה כברירת מחדל" || true; sleep 3
 shot 04-notifications; tap "Allow" "אישור" || true; sleep 1.5
 if [[ "$(holder)" == "$pkg" ]]; then ok "on: Android made DialFlow the phone app through its own question"
