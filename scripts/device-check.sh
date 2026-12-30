@@ -200,6 +200,18 @@ if [[ $part == drag || $part == all ]]; then
 step "Drag"
 # The middle of the grid, as in the concept images.
 read -r x y <<< "$(find אמא)"
+# TEMPORARY DIAGNOSIS, to be removed: does the menu open after a closed sheet?
+menu() { # name
+  sh input swipe "$x" "$y" "$x" $((y + 90 * dp / 1000)) 380; sleep 3; shot "$1"
+  if find "פרטי איש קשר" > /dev/null; then echo "DIAG $1 menu yes"; else echo "DIAG $1 menu NO"; fi
+  timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c 'import re,sys; print("DIAG focused", [re.findall(r"(?:text|content-desc|class|bounds)=\"([^\"]+)\"", n) for n in re.findall(r"<node [^>]*>", sys.stdin.read()) if "focused=\"true\"" in n])'
+}
+up() { sh input swipe "$x" "$y" "$x" $((y - 90 * dp / 1000)) 380; sleep 2.5; find ביטול > /dev/null && echo "DIAG sheet up"; }
+menu d1-fresh; sh input keyevent BACK; sleep 2
+up; tap ביטול 2; menu d2-after-cancel; sh input keyevent BACK; sleep 2
+up; sh input keyevent BACK; sleep 1; shot d3-before; menu d3-after-back
+menu d4-again; sh input keyevent BACK; sleep 2; menu d5-again
+exit 1
 hold 02-ring "$x" "$y"; cancel_at "$x" "$y"
 drag 03-up "$x" "$y" 0 -1 16 30 48 64 76 100
 sh input motionevent MOVE "$x" $((y - 40 * dp / 1000)); sleep 0.9; shot 04-retreat-40

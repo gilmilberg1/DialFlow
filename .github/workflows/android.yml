@@ -145,6 +145,10 @@ jobs:
           cp shots/*.mp4 "$OUT/" 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots/device
-          git commit -m "Record emulator captures of ${GITHUB_SHA::7}" || exit 0
-          for try in 1 2 3 4 5; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep $((RANDOM % 8)); done
+          # Each walk owns one folder. Starting from the newest state of the branch every time, older captures cannot conflict.
+          for try in 1 2 3 4 5; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q FETCH_HEAD && git add "$OUT"
+            git commit -qm "Record emulator captures of ${GITHUB_SHA::7}" || exit 0
+            git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep $((RANDOM % 8))
+          done

@@ -434,6 +434,25 @@ class UiTest {
         ui.onNodeWithText("All calls").performSemanticsAction(SemanticsActions.OnClick)
         visible("the whole list")
     }
+    /** Found by the emulator walk of 0.4.3: a sheet was closed, and the next drag down opened nothing. */
+    @Test fun aClosedSheetLeavesTheGesturesAlone() {
+        runBlocking { model.db.add(people.take(12).map { it.key }) }
+        val tray = mutableStateOf(false)
+        ui.setContent { Shell(false) { page -> if (shown) {
+            People(model, page, Options()) { action, _, _ -> sent.add(action); tray.value = true }
+            if (tray.value) Tray("Question", { tray.value = false }) { leave -> Block("Cancel") { leave() } }
+        } } }
+        visible("Test 5")
+        val tile = ui.onNodeWithContentDescription("Test 5")
+        val distance = with(ui.density) { 90.dp.toPx() }
+        tile.performTouchInput { swipe(center, center - Offset(0f, distance), 380) }
+        visible("Question")
+        assertEquals(listOf(Action.Chat), sent)
+        ui.onNodeWithText("Cancel").performClick()
+        ui.waitUntil(10000) { ui.onAllNodesWithText("Question").fetchSemanticsNodes().isEmpty() }
+        tile.performTouchInput { swipe(center, center + Offset(0f, distance), 380) }
+        visible("Remove favorite")
+    }
     @Test fun physicalGesturesAndScroll() {
         show(true)
         visible("Test 1")
