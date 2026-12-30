@@ -1,0 +1,6 @@
+--------- beginning of main
+12-30 07:39:54.489 D/DialFlow( 4105): grid scrolls false at 0, 0
+12-30 07:40:15.147 D/DialFlow( 4105): page down, consumed false
+12-30 07:40:23.482 D/DialFlow( 4105): page up, consumed false
+12-30 07:40:24.722 D/DialFlow( 4105): page down, consumed false
+12-30 07:40:33.117 D/DialFlow( 4105): page up, consumed false
