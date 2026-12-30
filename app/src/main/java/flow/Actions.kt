@@ -143,7 +143,7 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
             route = Route.Confirm
         } else run(req, Route.Start)
     }
-    content { action, person, explicit ->
+    CompositionLocalProvider(LocalVibrate provides options.vibrate) { content { action, person, explicit ->
         val now = SystemClock.elapsedRealtime()
         if (!busy && pending == null && chooser == null && model.reserve(now)) {
             scope.launch {
@@ -157,7 +157,7 @@ fun ActionHost(model: Model, options: Options, content: @Composable ( (Action, P
                 catch (_: RuntimeException) { busy = false; fail() }
             }
         }
-    }
+    } }
     chooser?.let { (action, person) ->
         // Asked once. The answer becomes the person's number and can be changed in their details.
         val answers by remember { model.db.answers() }.collectAsStateWithLifecycle(emptyList())

@@ -114,7 +114,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     BackHandler(adding) { finish() }
     Column(Modifier.fillMaxSize().singleTouch(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (page == Page.Keypad) {
-            Keypad(people, { detail = it.key }) { send(Action.Call, null, it) }
+            Keypad(people, { detail = it.key }, send)
             return@Column
         }
         val ready = !state.denied && !state.error
@@ -177,7 +177,8 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                         if (star) return
                         picked = if (p.key in picked) picked - p.key else picked + p.key
                     }
-                    ListRow(p.name, last = i == filtered.lastIndex, active = detail == p.key, open = { if (adding) toggle() else detail = p.key }, face = { Avatar(p) }) {
+                    ListRow(p.name, last = i == filtered.lastIndex, active = detail == p.key, open = { if (adding) toggle() else detail = p.key }, face = { Avatar(p) },
+                        swipe = if (adding) null else swipe(p.chats) { send(it, p, null) }) {
                         if (adding) Checkbox(star || p.key in picked, if (star) null else { _ -> toggle() })
                         else RoundCall(p.name) { send(Action.Call, p, null) }
                     }
@@ -325,24 +326,28 @@ private fun Actions(chats: Boolean, send: (Action) -> Unit) {
     }
 }
 
-/** One line of a list: a round face, a name, an optional second line and something to press at the end. */
+/** One line of a list: a round face, a name, an optional second line and something to press at the end. It can be pulled to both sides. */
 @Composable
 fun ListRow(title: String, last: Boolean, active: Boolean = false, open: (() -> Unit)?, face: @Composable () -> Unit,
-            tint: Color = LocalLook.current.ink, below: (@Composable () -> Unit)? = null, trailing: @Composable () -> Unit) {
+            tint: Color = LocalLook.current.ink, swipe: Swipe? = null, below: (@Composable () -> Unit)? = null, trailing: @Composable () -> Unit) {
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val fill by animateColorAsState(if (pressed || active) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
+    val slide = remember { Slide() }
     Column(Modifier.padding(horizontal = 8.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 66.dp).gives(source, .985f).background(fill, RoundedCornerShape(18.dp))
-            .then(if (open == null) Modifier else Modifier.clickable(source, null, role = Role.Button, onClick = open)).padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(50.dp)) { face() }
-            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text(title, color = tint, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                below?.invoke()
+        Box(Modifier.pulls(slide, swipe)) {
+            if (swipe != null) Behind(slide, swipe)
+            Row(Modifier.fillMaxWidth().heightIn(min = 66.dp).graphicsLayer { translationX = slide.shift }.gives(source, .985f).background(fill, RoundedCornerShape(18.dp)).offers(swipe)
+                .then(if (open == null) Modifier else Modifier.clickable(source, null, role = Role.Button, onClick = open)).padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(50.dp)) { face() }
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                    Text(title, color = tint, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    below?.invoke()
+                }
+                trailing()
             }
-            trailing()
         }
         if (!last) HorizontalDivider(Modifier.padding(start = 72.dp, end = 8.dp), color = look.line)
     }

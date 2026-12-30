@@ -449,7 +449,7 @@ private fun Sure(title: Int, question: String, comfort: Int, yes: Int, dismiss: 
 private fun HelpTray(dismiss: () -> Unit) = Tray(stringResource(R.string.help), dismiss) { _ ->
     val look = LocalLook.current
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 10.dp), Arrangement.spacedBy(14.dp)) {
-        listOf(Glyphs.arrow to R.string.help_pull, Glyphs.again to R.string.help_back, Glyphs.dots to R.string.help_hold, Glyphs.star to R.string.help_move).forEach { (icon, text) ->
+        listOf(Glyphs.arrow to R.string.help_pull, Glyphs.again to R.string.help_back, Glyphs.dots to R.string.help_hold, Glyphs.star to R.string.help_move, Glyphs.receiver to R.string.help_row).forEach { (icon, text) ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).background(look.chosen.copy(alpha = .6f), CircleShape), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(19.dp), tint = look.leafInk) }
                 Text(stringResource(text), Modifier.weight(1f), fontSize = 17.sp, lineHeight = 23.sp)

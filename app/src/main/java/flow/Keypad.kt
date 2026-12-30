@@ -24,7 +24,7 @@ private val codes = buildMap<Char, Char> {
 fun t9(name: String) = buildString { name.uppercase().forEach { ch -> codes[ch]?.let { append(it) } } }
 
 @Composable
-fun Keypad(people: List<Person>, open: (Person) -> Unit, call: (String) -> Unit) {
+fun Keypad(people: List<Person>, open: (Person) -> Unit, send: (Action, Person?, String?) -> Unit) {
     var digits by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val matches by produceState(emptyList<Person>(), digits, people) {
@@ -44,7 +44,9 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, call: (String) -> Unit)
         val key = if (short) 56.dp else 68.dp
         val results: @Composable (Modifier) -> Unit = { mod ->
             LazyColumn(mod.padding(horizontal = 12.dp)) {
-                itemsIndexed(matches, key = { _, p -> p.key }) { i, p -> ListRow(p.name, i == matches.lastIndex, open = { open(p) }, face = { Avatar(p) }) {} }
+                itemsIndexed(matches, key = { _, p -> p.key }) { i, p -> ListRow(p.name, i == matches.lastIndex, open = { open(p) }, face = { Avatar(p) }, swipe = swipe(p.chats) { send(it, p, null) }) {
+                    RoundCall(p.name) { send(Action.Call, p, null) }
+                } }
             }
         }
         val pad: @Composable (Modifier) -> Unit = { mod ->
@@ -83,7 +85,7 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, call: (String) -> Unit)
                 val ready = digits.any(Char::isDigit)
                 val label = stringResource(R.string.call)
                 val tone = look.tone(Action.Chat)
-                Box(Modifier.size(key).tappable(label, ready) { call(digits) }.soft(6.dp, CircleShape, look)
+                Box(Modifier.size(key).tappable(label, ready) { send(Action.Call, null, digits) }.soft(6.dp, CircleShape, look)
                     .background(Brush.verticalGradient(listOf(tone.top, tone.low)), CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Glyphs.phone, null, Modifier.size(28.dp), tint = Color.White.copy(alpha = if (ready) 1f else .75f))
                 }

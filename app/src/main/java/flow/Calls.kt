@@ -157,8 +157,14 @@ private fun CallRow(call: Recent, match: Pair<Person, Line>?, last: Boolean, dat
     val hidden = call.number.none(Char::isDigit)
     val name = match?.first?.name ?: call.name ?: if (hidden) stringResource(R.string.private_number) else "\u2066${call.number}\u2069"
     val act = { if (match != null) send(Action.Call, match.first, match.second.raw) else send(Action.Call, null, call.number) }
+    // Nothing tells whether a number outside the contacts has WhatsApp, so it gets a message. A person's chat goes to
+    // the number of this call where WhatsApp has it, and otherwise to the one it has.
+    val pull = if (hidden) null else swipe(match?.first?.chats == true) { action ->
+        if (match == null) send(action, null, call.number)
+        else send(action, match.first, match.second.raw.takeIf { action != Action.Chat || match.second.chat })
+    }
     val day = if (dated && section == R.string.yesterday) stringResource(section) + ", " else ""
-    ListRow(if (call.count > 1) "$name (${call.count})" else name, last, open = if (hidden) null else act, tint = if (call.kind == Kind.Missed) look.missed else look.ink,
+    ListRow(if (call.count > 1) "$name (${call.count})" else name, last, open = if (hidden) null else act, tint = if (call.kind == Kind.Missed) look.missed else look.ink, swipe = pull,
         face = {
             if (match != null) Avatar(match.first)
             else Box(Modifier.fillMaxSize().background(look.field, CircleShape), contentAlignment = Alignment.Center) {

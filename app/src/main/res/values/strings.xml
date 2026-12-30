@@ -117,6 +117,7 @@
   <string name="help_back">Changed your mind? Bring the picture back before you let go and nothing happens.</string>
   <string name="help_hold">A short hold shows all actions around the picture.</string>
   <string name="help_move">Hold for three seconds without moving to drag a picture to a new place.</string>
+  <string name="help_row">In every list, pull a row to the right to call and to the left for WhatsApp. Without WhatsApp, left opens a message.</string>
   <string name="all_calls">All calls</string>
   <string name="show_calls">Show recent calls here</string>
   <string name="calls_stay">They are only read and stay on the phone</string>

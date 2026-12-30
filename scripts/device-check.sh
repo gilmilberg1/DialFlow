@@ -119,8 +119,15 @@ cancel_at() { sh "input motionevent MOVE $1 $2; input motionevent UP $1 $2"; sle
 if [[ $part == screens || $part == all ]]; then
 step "Other screens"
 tap "אנשי קשר" 4; shot 11-contacts
+row() { # name, text of the row: both sides, half way and armed. Never released outside, so nobody is called.
+  local x y; read -r x y <<< "$(find "$2")"
+  drag "$1-right" 420 "$y" 1 0 50 100; cancel_at 420 "$y"
+  drag "$1-left" 660 "$y" -1 0 50 100; cancel_at 660 "$y"
+}
+row 18-row אמא
 tap "שיחות"; shot 12-calls-explained
 sh pm grant $pkg android.permission.READ_CALL_LOG; start 3; tap "שיחות" 3; shot 12-calls
+row 18-call אמא
 tap "חייגן"; shot 13-keypad
 tap "הגדרות"; shot 14-settings
 tap "מועדפים"; tap "עריכה"; shot 15-arrange; tap "סיום"

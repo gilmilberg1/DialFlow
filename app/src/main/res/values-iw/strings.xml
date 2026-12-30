@@ -117,6 +117,7 @@
   <string name="help_back">התחרטת? מחזירים את התמונה למקום לפני השחרור, ושום דבר לא קורה.</string>
   <string name="help_hold">החזקה קצרה מציגה את כל הפעולות סביב התמונה.</string>
   <string name="help_move">החזקה של שלוש שניות בלי תזוזה מאפשרת לגרור את התמונה למקום חדש.</string>
+  <string name="help_row">בכל רשימה מושכים שורה ימינה כדי להתקשר, ושמאלה לוואטסאפ. למי שאין וואטסאפ, שמאלה פותח הודעה.</string>
   <string name="all_calls">כל השיחות</string>
   <string name="show_calls">הצגת השיחות האחרונות כאן</string>
   <string name="calls_stay">הן רק נקראות מהיומן ונשארות בטלפון</string>
