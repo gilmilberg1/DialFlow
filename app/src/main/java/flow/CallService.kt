@@ -47,6 +47,8 @@ class CallService : InCallService(), Hand {
     private var next: String? = null
     private lateinit var notice: CallNotice
     private val bubble = Bubble()
+    /** Callers who have begun to ring. Android may announce a call before it does. */
+    private val rung = mutableSetOf<String>()
     private var dark: PowerManager.WakeLock? = null
     private var region = "IL"
     @SuppressLint("NewApi") private var ends: List<CallEndpoint> = emptyList()
@@ -112,13 +114,10 @@ class CallService : InCallService(), Hand {
         val id = "call${++last}-${SystemClock.elapsedRealtime()}"
         calls[id] = call
         step("listen") { call.registerCallback(events) }
-        val rings = stateOf(call) == LegState.Ringing
-        if (rings) step("bubble") { bubble.rang(Desk.open.value, asleep()) }
         read(call)
         // Before the screen, so that name and picture are there when it draws itself for the first time. Nothing waits for it.
         look(id, call)
         step("screen") { bring() }
-        if (rings) scope.launch { delay(Bubble.WAIT_MS); step("bubble") { missing(id) } }
     }
 
     override fun onCallRemoved(call: Call) {
@@ -132,6 +131,7 @@ class CallService : InCallService(), Hand {
         // The last word about why it ended comes with the details.
         step("end") { Desk.board.update { it.put(leg(id, call)) } }
         calls -= id
+        rung -= id
         lookups.remove(id)?.cancel()
         show(board.drop(id, System.currentTimeMillis()))
         if (next == id) next = null
@@ -145,6 +145,10 @@ class CallService : InCallService(), Hand {
         val leg = try { leg(id, call) } catch (e: Exception) {
             Log.w(TAG, "details failed", e)
             (board.find(id) ?: Leg(id, LegState.Ringing, shown = Shown.Unknown, incoming = true)).copy(state = stateOf(call))
+        }
+        if (leg.state == LegState.Ringing && rung.add(id)) {
+            step("bubble") { bubble.rang(Desk.open.value, asleep()) }
+            scope.launch { delay(Bubble.WAIT_MS); step("bubble") { missing(id) } }
         }
         // Someone who joined a conference is a name in it and no longer a call of their own.
         if (runCatching { call.parent }.getOrNull() != null) show(board.copy(legs = board.legs.filter { it.id != id }))
