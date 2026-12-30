@@ -81,16 +81,16 @@ private fun PersonCard(model: Model, p: Person, dismiss: () -> Unit, send: (Acti
             p.lines.forEach { line ->
                 // A number is a row like any other: it is called with a tap and pulled to both sides.
                 val pull = swipe(line.chat) { send(it, p, line.raw) }
-                Pulled(pull) { moves ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).then(moves).offers(pull)
+                Pulled(pull, Modifier.padding(vertical = 4.dp), Beside.Card, face = false) { travel ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).then(travel.moves).then(travel.body).offers(pull)
                         .tappable(depth = .985f, hold = stringResource(R.string.copy) to { context.copy(line.raw) }) { send(Action.Call, p, line.raw) }
-                        .padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        .padding(start = if (several) 6.dp else 20.dp, end = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (several) RadioButton(line == own, { scope.launch { db.remember(p.key, line.raw) } })
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f).then(travel.text)) {
                             Text("\u2066${line.raw}\u2069", style = MaterialTheme.typography.bodyLarge)
                             Text(line.label, style = MaterialTheme.typography.bodySmall, color = LocalLook.current.muted)
                         }
-                        Icon(Glyphs.receiver, null, Modifier.padding(horizontal = 6.dp).size(19.dp), tint = LocalLook.current.tone(Action.Call).ink)
+                        RoundCall(p.name, travel, null)
                     }
                 }
             }

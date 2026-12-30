@@ -136,7 +136,8 @@ step "Other screens"
 tap "אנשי קשר" 4; shot 11-contacts
 row 18-row אבא
 tap "שיחות"; shot 12-calls-explained
-sh pm grant $pkg android.permission.READ_CALL_LOG; start 5
+# An open page notices a permission given from outside only when it comes back, so the app starts anew, on the favorites.
+sh pm grant $pkg android.permission.READ_CALL_LOG; sh am force-stop $pkg; start 6
 # A call missed while the app is open: the bar marks it until the calls page was seen.
 now=$(($(date +%s) * 1000 + 3000)); call 0545550103 3 0 0 1; sleep 5; shot 20-missed-mark
 tap "שיחות" 3; shot 12-calls

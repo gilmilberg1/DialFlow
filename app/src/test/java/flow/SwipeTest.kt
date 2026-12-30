@@ -55,11 +55,20 @@ class RowPullTest {
             }
         }
     }
-    @Test fun theColorGrowsWithoutAStep() {
-        var last = 0f
-        for (step in 0..100) tint(step / 100f).let { assertTrue(it >= last && it - last < .02f); last = it }
-        assertEquals("at the armed point the whole row is colored", 1f, tint(1f))
-        assertEquals(1f, tint(3f))
+    @Test fun colorAndShapeGrowWithoutAStep() {
+        for (way in listOf(1, -1)) {
+            var color = 0f
+            var shape = 0f
+            for (step in 0..240) {
+                val at = way * step / 2f
+                tint(at).let { assertTrue("color at $at", it >= color && it - color < .02f); color = it }
+                swell(at).let { assertTrue("shape at $at", it >= shape && it - shape < .02f); shape = it }
+            }
+            assertEquals("the whole bubble, long before the armed point", 1f, swell(way * 44f))
+            assertTrue(tint(way * (ROW_ARM_DP - 8)) > 1f)
+        }
+        assertEquals("a capsule at rest", 0f, swell(0f))
+        assertEquals(0f, tint(0f))
     }
     @Test fun aFlickIsEnoughAndABackwardOneTakesItBack() {
         fun after(vararg path: Pair<Float, Float>, speed: Float) = pull(*path).release(speed)
@@ -190,9 +199,9 @@ class SwipeTest {
         var made = 0
         ui.setContent { FlowTheme(false) {
             val pull = remember { swipe(true) { got += Triple(it, null, null) } }
-            Pulled(pull) { moves ->
+            Pulled(pull) { travel ->
             SideEffect { made++ }
-            androidx.compose.material3.Text("Row", moves.fillMaxWidth())
+            androidx.compose.material3.Text("Row", travel.moves.then(travel.body).then(travel.text).fillMaxWidth())
         } } }
         ui.waitForIdle()
         val before = made

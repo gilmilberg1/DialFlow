@@ -170,21 +170,22 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
             }
         } else Row(Modifier.weight(1f)) {
             val list = rememberLazyListState()
-            LazyColumn(Modifier.weight(1f).fadesUnder(), list, PaddingValues(start = 12.dp, top = 6.dp, bottom = LocalBottom.current)) {
-                itemsIndexed(filtered, key = { _, item -> item.key }) { i, p ->
+            val letters = query.isEmpty()
+            LazyColumn(Modifier.weight(1f).fadesUnder(), list, PaddingValues(start = if (letters) 15.dp else 12.dp, end = if (letters) 14.dp else 0.dp, top = 6.dp, bottom = LocalBottom.current)) {
+                items(filtered, key = { it.key }) { p ->
                     val star = p.key in saved
                     fun toggle() {
                         if (star) return
                         picked = if (p.key in picked) picked - p.key else picked + p.key
                     }
-                    ListRow(p.name, last = i == filtered.lastIndex, active = cards.person == p.key, open = { if (adding) toggle() else cards.person = p.key }, face = { Avatar(p) },
-                        swipe = if (adding) null else swipe(p.chats) { send(it, p, null) }) {
+                    ListRow(p.name, active = cards.person == p.key, open = { if (adding) toggle() else cards.person = p.key }, face = { Avatar(p) },
+                        swipe = if (adding) null else swipe(p.chats) { send(it, p, null) }, beside = if (letters) Beside.Letters else Beside.Glass) { travel ->
                         if (adding) Checkbox(star || p.key in picked, if (star) null else { _ -> toggle() })
-                        else RoundCall(p.name) { send(Action.Call, p, null) }
+                        else RoundCall(p.name, travel) { send(Action.Call, p, null) }
                     }
                 }
             }
-            if (query.isEmpty()) LetterRail(filtered, Modifier.width(30.dp).fillMaxHeight().padding(top = 8.dp, bottom = LocalBottom.current)) { index ->
+            if (letters) LetterRail(filtered, Modifier.width(30.dp).fillMaxHeight().padding(top = 8.dp, bottom = LocalBottom.current)) { index ->
                 scope.launch { list.scrollToItem(index) }
             } else Spacer(Modifier.width(12.dp))
         }
@@ -275,40 +276,42 @@ fun Actions(chats: Boolean, send: (Action) -> Unit) {
     }
 }
 
-/** One line of a list: a round face, a name, an optional second line and something to press at the end. It can be pulled to both sides. */
+/** One line of a list, a capsule: a picture as its round end, a name, an optional second line and something to press at the end. */
 @Composable
-fun ListRow(title: String, last: Boolean, active: Boolean = false, open: (() -> Unit)?, face: @Composable () -> Unit, meet: (() -> Unit)? = null,
-            tint: Color = LocalLook.current.ink, swipe: Swipe? = null, below: (@Composable () -> Unit)? = null, trailing: @Composable () -> Unit) {
+fun ListRow(title: String, active: Boolean = false, open: (() -> Unit)?, face: @Composable () -> Unit, meet: (() -> Unit)? = null,
+            tint: Color = LocalLook.current.ink, swipe: Swipe? = null, beside: Beside = Beside.Glass, below: (@Composable () -> Unit)? = null, trailing: @Composable (Travel) -> Unit) {
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     // Read while drawing, so that a press composes nothing on its way.
-    val fill = animateColorAsState(if (pressed || active) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
-    Column {
-        Pulled(swipe) { moves ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 66.dp).then(moves).gives(source, .985f).drawBehind { drawRoundRect(fill.value, cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx())) }.offers(swipe)
-                .then(if (open == null) Modifier else Modifier.clickable(source, null, role = Role.Button, onClick = open)).padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(50.dp).then(if (meet == null) Modifier else Modifier.tappable(stringResource(R.string.details) + " " + title, onClick = meet))) { face() }
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(title, color = tint, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    below?.invoke()
-                }
-                trailing()
+    val fill = animateColorAsState(if (pressed || active) look.pressed.copy(alpha = .75f) else look.pressed.copy(alpha = 0f), label = "row")
+    Pulled(swipe, Modifier.padding(vertical = 4.4.dp), beside, press = { fill.value }) { travel ->
+        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).then(travel.moves).gives(source, .985f).then(travel.body).offers(swipe)
+            .then(if (open == null) Modifier else Modifier.clickable(source, null, role = Role.Button, onClick = open)).padding(horizontal = 5.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).then(if (meet == null) Modifier else Modifier.tappable(stringResource(R.string.details) + " " + title, onClick = meet))) { face() }
+            Column(Modifier.weight(1f).padding(start = 11.dp, end = 8.dp).then(travel.text)) {
+                Text(title, color = tint, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                below?.invoke()
             }
+            trailing(travel)
         }
-        if (!last) HorizontalDivider(Modifier.padding(start = 80.dp, end = 16.dp), color = look.line)
     }
 }
 
+/** The call button at the end of a row. Where the whole row calls it is only a sign and [call] stays empty. */
 @Composable
-fun RoundCall(name: String, call: () -> Unit) {
+fun RoundCall(name: String, travel: Travel, call: (() -> Unit)?) {
     val look = LocalLook.current
     val tone = look.tone(Action.Call)
-    Box(Modifier.size(48.dp).tappable(stringResource(R.string.call) + " " + name, onClick = call), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(40.dp).background(tone.pale, CircleShape).border(1.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Glyphs.receiver, null, Modifier.size(19.dp), tint = tone.ink)
-        }
+    Box(Modifier.size(48.dp).then(travel.call).then(if (call == null) Modifier else Modifier.tappable(stringResource(R.string.call) + " " + name, onClick = call))
+        .drawBehind {
+            // On the slim strip of a pull there is no room for the circle, the handset stands alone.
+            val shown = travel.disc()
+            drawCircle(tone.pale, 19.5.dp.toPx(), alpha = shown)
+            drawCircle(look.edge, 19.5.dp.toPx(), alpha = shown, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        }, contentAlignment = Alignment.Center) {
+        Icon(Glyphs.receiver, null, Modifier.size(19.dp), tint = tone.ink)
     }
 }
 

@@ -53,8 +53,8 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, stranger: (String) -> U
         val key = if (short) 56.dp else 68.dp
         val results: @Composable (Modifier) -> Unit = { mod ->
             LazyColumn(mod.padding(horizontal = 12.dp)) {
-                itemsIndexed(matches, key = { _, p -> p.key }) { i, p -> ListRow(p.name, i == matches.lastIndex, open = { open(p) }, face = { Avatar(p) }, swipe = swipe(p.chats) { send(it, p, null) }) {
-                    RoundCall(p.name) { send(Action.Call, p, null) }
+                items(matches, key = { it.key }) { p -> ListRow(p.name, open = { open(p) }, face = { Avatar(p) }, swipe = swipe(p.chats) { send(it, p, null) }) { travel ->
+                    RoundCall(p.name, travel) { send(Action.Call, p, null) }
                 } }
                 if (unknown) item("unknown") { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     TextAction(stringResource(R.string.save_number), Glyphs.enrol) { stranger(digits) }

@@ -166,7 +166,7 @@ fun Recents(model: Model, send: (Action, Person?, String?) -> Unit) {
                 itemsIndexed(rows, key = { i, call -> "${call.time}-$i" }) { i, call ->
                     val section = part(call.time)
                     if (i == 0 || part(rows[i - 1].time) != section) DayTitle(stringResource(section))
-                    CallRow(call, known[tail(call.number)], i == rows.lastIndex || part(rows[i + 1].time) != section, false, cards, send)
+                    CallRow(call, known[tail(call.number)], false, cards, send)
                 }
             }
         }
@@ -181,7 +181,7 @@ private fun part(time: Long) = when (dayOf(time)) {
 
 /** One call. A tap calls the same line again, a tap on the picture opens the card of the person or the number. [dated] names yesterday, where no heading does. */
 @Composable
-private fun CallRow(call: Recent, match: Pair<Person, Line>?, last: Boolean, dated: Boolean, cards: Cards, send: (Action, Person?, String?) -> Unit) {
+private fun CallRow(call: Recent, match: Pair<Person, Line>?, dated: Boolean, cards: Cards, send: (Action, Person?, String?) -> Unit) {
     val look = LocalLook.current
     val context = LocalContext.current
     val section = part(call.time)
@@ -195,7 +195,7 @@ private fun CallRow(call: Recent, match: Pair<Person, Line>?, last: Boolean, dat
         else send(action, match.first, match.second.raw.takeIf { action != Action.Chat || match.second.chat })
     }
     val day = if (dated && section == R.string.yesterday) stringResource(section) + ", " else ""
-    ListRow(if (call.count > 1) "$name (${call.count})" else name, last, open = if (hidden) null else act, tint = if (call.kind == Kind.Missed) look.missed else look.ink, swipe = pull,
+    ListRow(if (call.count > 1) "$name (${call.count})" else name, open = if (hidden) null else act, tint = if (call.kind == Kind.Missed) look.missed else look.ink, swipe = pull,
         meet = if (hidden) null else ({ if (match != null) cards.person = match.first.key else cards.number = call.number }),
         face = {
             if (match != null) Avatar(match.first)
@@ -209,8 +209,9 @@ private fun CallRow(call: Recent, match: Pair<Person, Line>?, last: Boolean, dat
                 Text(stringResource(call.kind.label) + ", " + day + stamp(context, call.time, section != R.string.older), Modifier.padding(start = 6.dp),
                     color = look.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
             }
-        }) {
-        if (!hidden) Icon(Glyphs.receiver, null, Modifier.padding(horizontal = 12.dp).size(20.dp), tint = look.tone(Action.Call).ink)
+        }) { travel ->
+        // The whole row calls, so this is a sign and not a second button.
+        if (!hidden) RoundCall(name, travel, null)
     }
 }
 
@@ -242,8 +243,8 @@ fun Newest(log: Log, people: List<Person>, cards: Cards, send: (Action, Person?,
                 }
             }
             rows.isNullOrEmpty() -> Text(stringResource(if (log.failed) R.string.calls_error else R.string.no_calls), Modifier.padding(horizontal = 20.dp, vertical = 10.dp), color = look.muted, fontSize = 15.sp)
-            else -> Column(Modifier.padding(horizontal = 4.dp)) {
-                rows.take(NEWEST).let { few -> few.forEachIndexed { i, call -> key(call.time, i) { CallRow(call, known[tail(call.number)], i == few.lastIndex, true, cards, send) } } }
+            else -> Column(Modifier.padding(horizontal = 12.dp)) {
+                rows.take(NEWEST).let { few -> few.forEachIndexed { i, call -> key(call.time, i) { CallRow(call, known[tail(call.number)], true, cards, send) } } }
             }
         }
     }
