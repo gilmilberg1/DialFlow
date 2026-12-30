@@ -47,6 +47,8 @@ A merged call arrives as one parent with children. The children leave the board 
 ## Tests
 CallStateTest (rules), CallScreenTest (buttons, pulls, broken lookups). On the emulator `scripts/calls-check.sh` with calls simulated by its modem: `calls` turns the switch on through Android's own question, takes calls on a phone in use, uses every button, a second call, swap, end and answer, the dark theme, and turns the switch off. `locked` does it behind a PIN, without permissions, with the process killed, after a restart before the first unlock, and with a crash in the middle of a call. Telecom's own state is what counts there, not the app's.
 
+Put `[captures-calls]` in the last commit of a push to have the pictures of both walks committed. A merge commit on top hides the marker. The walk stands still (animations off) except for its film, because this renderer draws only a few pictures a second; `drawn=` in the log says what has really reached the screen.
+
 An emulator cannot prove: sound, Bluetooth and a car, two SIMs, merging in a real network, the sensor beside the earpiece, Samsung's own behavior.
 
 ## Calls to make on the phone, easiest first
