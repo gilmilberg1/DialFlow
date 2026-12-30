@@ -76,6 +76,8 @@ The owner, 2026-12-30, about a plain segmented control above the calls: a beauti
 
 **The strait** above the calls (`Strait.kt`) is the pattern for choosing between two views of one list. A slim strip of glass, 34 dp high, holds one raised drop of 42 dp that belongs to the chosen side and melts into the strip through a soft neck. On its way the front of the drop leaves first and the back follows (`drop`), it narrows in the middle, and its color leads from mint through pearl to a soft red. It follows a finger one to one and a tap with a calm spring (.78, 170). The list is part of the same movement: the calls that will leave fade with the drop, then the missed ones glide together (`glides`). With nothing missed, soft rings open around a handset.
 
+**The small parts** in Controls.kt and People.kt: `Mark` for chosen or not (a glass bubble that fills with mint while the check mark is written), `Tag` for a group (mint spreads through the capsule from the mark), `MenuRow` for something to do (a sign in a bubble, words that roll over when they change, optionally a value). The history in a card is a thread with one bead for each call. What appears after a card has opened expands softly. Do not use Material's radio button, checkbox or divider.
+
 ## Pulling a row
 Every list of people or numbers. **The row is stuck to the finger**, one to one in both directions and without a limit, and the color belongs to its whole length (the owner, 2026-12-30: a small tile and a color on its own curve were both rejected; the second did not feel smooth).
 

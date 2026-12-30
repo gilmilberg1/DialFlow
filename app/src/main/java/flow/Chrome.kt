@@ -367,6 +367,11 @@ private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, labe
     val icon = rememberVectorPainter(page.icon())
     fun back() = soften((far() - .28f) / .6f)
     val waiting = if (missed > 0) pluralStringResource(R.plurals.missed_calls, missed, missed) else null
+    // The mark drops in with a small spring and leaves the same way, still showing its last number.
+    val drop by animateFloatAsState(if (missed > 0) 1f else 0f, if (missed > 0) spring(dampingRatio = .5f, stiffness = 380f) else tween(220), label = "mark")
+    val last = remember { intArrayOf(missed) }
+    if (missed > 0) last[0] = missed
+    val marked = missed > 0 || drop > .01f
     Layout({
         Box(Modifier.graphicsLayer {
             val b = back()
@@ -382,9 +387,9 @@ private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, labe
         if (label) Text(name, color = text, fontSize = 12.sp, lineHeight = 15.sp,
             fontWeight = FontWeight.Normal, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
         // Missed calls that nobody has looked at. The mark melts into the lens together with its circle.
-        if (missed > 0) Box(Modifier.graphicsLayer { alpha = back(); scaleX = .5f + .5f * alpha; scaleY = scaleX }.clearAndSetSemantics { testTag = "missed" }
+        if (marked) Box(Modifier.graphicsLayer { alpha = back() * drop.coerceIn(0f, 1f); scaleX = (.5f + .5f * back()) * (.3f + .7f * drop); scaleY = scaleX }.clearAndSetSemantics { testTag = "missed" }
             .defaultMinSize(17.dp, 17.dp).background(look.missed, CircleShape).border(1.2.dp, look.edge, CircleShape).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-            Text(if (missed > 9) "9\u207a" else "$missed", color = if (look.dark) look.canvas else Color.White, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false)
+            Text(last[0].let { if (it > 9) "9\u207a" else "$it" }, color = if (look.dark) look.canvas else Color.White, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false)
         }
     }, Modifier.selectable(on, source, null, role = Role.Tab) { go(page) }.then(if (waiting == null) Modifier else Modifier.semantics { stateDescription = waiting })
         .then(if (label) Modifier else Modifier.semantics { contentDescription = name })) { parts, limits ->
@@ -393,7 +398,7 @@ private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, labe
             val up = 1f - soften(far())
             fun mix(a: Float, b: Float) = (a + (b - a) * up).dp.roundToPx()
             placed[0].place((limits.maxWidth - placed[0].width) / 2, mix(rest, rest - 8f) - placed[0].height / 2)
-            if (missed > 0) placed.last().let { it.placeRelative(limits.maxWidth / 2 + 7.dp.roundToPx(), mix(rest, rest - 8f) - Arc.SMALL.dp.roundToPx() - 3.dp.roundToPx()) }
+            if (marked) placed.last().let { it.placeRelative(limits.maxWidth / 2 + 7.dp.roundToPx(), mix(rest, rest - 8f) - Arc.SMALL.dp.roundToPx() - 3.dp.roundToPx()) }
             if (label) placed[1].let { it.place((limits.maxWidth - it.width) / 2, mix(rest + Arc.SMALL + 5f, Arc.RIDE + Arc.BIG + 11f)) }
         }
     }

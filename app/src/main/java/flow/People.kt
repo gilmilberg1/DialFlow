@@ -5,13 +5,14 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -180,7 +181,9 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                     }
                     ListRow(p.name, active = cards.person == p.key, open = { if (adding) toggle() else cards.person = p.key }, face = { Avatar(p) },
                         swipe = if (adding) null else swipe(p.chats) { send(it, p, null) }, beside = if (letters) Beside.Letters else Beside.Glass) { travel ->
-                        if (adding) Checkbox(star || p.key in picked, if (star) null else { _ -> toggle() })
+                        if (adding) (star || p.key in picked).let { on ->
+                            Box(Modifier.size(48.dp).toggleable(on, remember { MutableInteractionSource() }, null, !star, Role.Checkbox) { toggle() }, contentAlignment = Alignment.Center) { Mark(on, enabled = !star) }
+                        }
                         else RoundCall(p.name, travel) { send(Action.Call, p, null) }
                     }
                 }
@@ -203,11 +206,11 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
                 Actions(p.chats) { menu = null; send(it, p, null) }
                 Spacer(Modifier.height(12.dp))
-                listOfNotNull(R.string.details, R.string.preferred.takeIf { p.lines.size > 1 }).forEach { label ->
-                    MenuRow(stringResource(label)) { menu = null; cards.person = p.key }
+                listOfNotNull(R.string.details to Glyphs.person, (R.string.preferred to Glyphs.receiver).takeIf { p.lines.size > 1 }).forEach { (label, icon) ->
+                    MenuRow(stringResource(label), icon) { menu = null; cards.person = p.key }
                 }
-                MenuRow(stringResource(R.string.arrange)) { menu = null; model.arranging.value = true }
-                MenuRow(stringResource(R.string.remove)) { menu = null; scope.launch { db.unfavorite(p.key, p.starred) } }
+                MenuRow(stringResource(R.string.arrange), Glyphs.edit) { menu = null; model.arranging.value = true }
+                MenuRow(stringResource(R.string.remove), Glyphs.star, LocalLook.current.star) { menu = null; scope.launch { db.unfavorite(p.key, p.starred) } }
             }
         }
     }
@@ -247,15 +250,25 @@ fun ColumnScope.Notice(icon: ImageVector, text: String, button: String, settings
 fun Section(text: String, inset: Dp = 10.dp) = Text(text, Modifier.padding(top = 10.dp, bottom = 2.dp, start = inset).semantics { heading() },
     style = MaterialTheme.typography.titleSmall, color = LocalLook.current.accent)
 
+/** Something to do in a card: a sign in a small bubble and its words. When the words change they roll over, with the sign. */
 @Composable
-fun MenuRow(text: String, inset: Dp = 10.dp, onClick: () -> Unit) {
+fun MenuRow(text: String, icon: ImageVector, tint: Color = LocalLook.current.soft, value: String? = null, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val look = LocalLook.current
     val fill by animateColorAsState(if (pressed) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
-    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(fill, RoundedCornerShape(14.dp))
-        .clickable(source, null, role = Role.Button, onClick = onClick).padding(horizontal = inset, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+    val ink by animateColorAsState(tint, tween(260), label = "sign")
+    val turn = { (fadeIn(tween(200, 60)) + slideInVertically(tween(260)) { it / 3 }) togetherWith (fadeOut(tween(120)) + slideOutVertically(tween(200)) { -it / 3 }) using SizeTransform(false) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).gives(source, .985f).background(fill, CircleShape)
+        .clickable(source, null, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).soft(2.dp, CircleShape, look).background(look.node, CircleShape).border(1.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) {
+            AnimatedContent(icon, transitionSpec = { (fadeIn(tween(200)) + scaleIn(spring(.6f, 420f), .5f)) togetherWith fadeOut(tween(120)) }, label = "sign") { Icon(it, null, Modifier.size(20.dp), tint = ink) }
+        }
+        AnimatedContent(text, Modifier.weight(1f), { turn() }, label = "words") { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        if (value != null) {
+            AnimatedContent(value, Modifier, { turn() }, label = "value") { Text(it, color = look.soft, fontSize = 15.sp, maxLines = 1) }
+            Icon(Glyphs.onward, null, Modifier.padding(end = 8.dp).size(15.dp).scale(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 1f), tint = look.faint)
+        }
     }
 }
 

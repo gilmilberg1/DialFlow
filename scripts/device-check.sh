@@ -228,7 +228,7 @@ if [[ $part == drag || $part == all ]]; then
 step "Rows"
 # Here everyone but one has WhatsApp, so the left side is green.
 tap "אנשי קשר" 3; row 18-chat יעל
-tap יעל 3; shot 19-card; read -r x y <<< "$(find שיחה)"; drag 19-card-number 640 $((y + 420)) -1 0 100; cancel_at 640 $((y + 420)); sh input keyevent BACK; sleep 2
+tap יעל 3; shot 19-card; sh input swipe 540 1600 540 700 600; sleep 2; shot 19-card-end; sh input swipe 540 700 540 1700 400; sleep 2; read -r x y <<< "$(find שיחה)"; drag 19-card-number 640 $((y + 420)) -1 0 100; cancel_at 640 $((y + 420)); sh input keyevent BACK; sleep 2
 sh cmd uimode night yes; sleep 3; read -r x y <<< "$(find יעל)"; drag 18-chat-dark 660 "$y" -1 0 100; cancel_at 660 "$y"; sh cmd uimode night no; sleep 2
 tap "מועדפים" 3
 step "Drag"

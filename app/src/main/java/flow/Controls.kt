@@ -15,6 +15,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -210,6 +211,53 @@ fun Tray(title: String, dismiss: () -> Unit, note: String? = null, centered: Boo
                 if (note != null) Text(note, Modifier.weight(1f).padding(start = 10.dp), color = look.muted, fontSize = 14.sp, textAlign = TextAlign.End)
             }
             content { scope.launch { state.hide() }.invokeOnCompletion { dismiss() } }
+        }
+    }
+}
+
+/** The check mark of [Mark] and [Tag], drawn as far as [t] says. */
+private fun DrawScope.checked(center: Offset, r: Float, t: Float, color: Color) {
+    if (t <= 0f) return
+    val a = Offset(center.x - r * .42f, center.y + r * .04f)
+    val b = Offset(center.x - r * .10f, center.y + r * .34f)
+    val c = Offset(center.x + r * .46f, center.y - r * .32f)
+    val stroke = 1.7.dp.toPx()
+    val first = (t / .35f).coerceAtMost(1f)
+    drawLine(color, a, androidx.compose.ui.geometry.lerp(a, b, first), stroke, StrokeCap.Round)
+    if (t > .35f) drawLine(color, b, androidx.compose.ui.geometry.lerp(b, c, (t - .35f) / .65f), stroke, StrokeCap.Round)
+}
+
+/** Chosen or not: a bubble of glass that fills with mint from its middle while the check mark is written. */
+@Composable
+fun Mark(on: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val look = LocalLook.current
+    val t by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = .62f, stiffness = 420f), label = "mark")
+    Canvas(modifier.size(24.dp).graphicsLayer { alpha = if (enabled) 1f else .5f }) {
+        val r = size.minDimension / 2 - 1.dp.toPx()
+        drawCircle(if (look.dark) look.field else Color.White, r)
+        drawCircle(lerp(look.track, look.leaf, t.coerceIn(0f, 1f)), r, style = Stroke(1.2.dp.toPx()))
+        if (t > .01f) drawCircle(if (look.dark) look.chosen else lerp(look.chosen, Color.White, .2f), (r - 2.dp.toPx()) * t.coerceAtMost(1.1f), alpha = t.coerceIn(0f, 1f))
+        checked(center, r, t.coerceIn(0f, 1f), look.leafInk)
+    }
+}
+
+/** A group a person may belong to: a small capsule. Mint spreads through it from the check mark. */
+@Composable
+fun Tag(text: String, on: Boolean, toggle: (Boolean) -> Unit) {
+    val look = LocalLook.current
+    val source = remember { MutableInteractionSource() }
+    val t by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = .86f, stiffness = 240f), label = "tag")
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(Modifier.heightIn(min = 48.dp).gives(source).toggleable(on, source, null, role = Role.Checkbox, onValueChange = toggle), contentAlignment = Alignment.Center) {
+        Row(Modifier.heightIn(min = 38.dp).soft(2.dp, CircleShape, look).clip(CircleShape).background(if (look.dark) look.field else Color.White).drawBehind {
+            val from = Offset(if (rtl) size.width - 19.dp.toPx() else 19.dp.toPx(), size.height / 2)
+            if (t > .01f) drawCircle(if (look.dark) look.chosen else lerp(look.chosen, Color.White, .3f), size.width * t.coerceAtLeast(0f), from, alpha = (t * 3).coerceIn(0f, 1f))
+        }.border(1.dp, look.edge, CircleShape).padding(start = 10.dp, end = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Canvas(Modifier.size(18.dp)) {
+                drawCircle(lerp(look.track, look.leafInk, t.coerceIn(0f, 1f)), size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.2.dp.toPx()))
+                checked(center, size.minDimension / 2 - 1.dp.toPx(), t.coerceIn(0f, 1f), look.leafInk)
+            }
+            Text(text, color = lerp(look.ink, look.leafInk, t.coerceIn(0f, 1f)), fontSize = 15.sp, maxLines = 1)
         }
     }
 }
