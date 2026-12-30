@@ -36,6 +36,12 @@ drawn() { local n; for n in $(seq 30); do sh logcat -d -s DialFlowCall:D | grep 
 # The emulator's modem lets a second caller through only when the first call went out. It answers such a call by itself, nobody is called.
 out() { sh am start -a android.intent.action.CALL -d "tel:$1" > /dev/null; until_phone ACTIVE; }
 second() { sleep 3; for _ in 1 2; do timeout 20 adb emu gsm call "$1" | tr -d '\r'; until_phone "ACTIVE RINGING" && return 0; done; timeout 20 adb emu gsm list || true; return 1; }
+# Nobody stays on the line for the next step. The modem does not end a call that went out and is on hold, so the red button does.
+all_gone() {
+  finish $dan; finish $mum; local n; for n in 1 2 3; do sleep 2; [[ -z "$(phone || true)" ]] && return 0
+    sh am start -n $pkg/flow.CallActivity > /dev/null 2>&1 || true; sleep 2.5; sh input tap $red; done
+  until_phone "" || { fail "a call stayed on the line"; return 0; }
+}
 expect() { local name=$1; shift; if "$@"; then ok "$name"; else fail "$name"; fi; }
 find() {
   # Not on the shared storage, which does not exist before the first unlock.
@@ -145,13 +151,13 @@ sh input tap $red; expect "both ended" until_phone ""; sleep 6
 # Someone who has left the call screen gets the second caller at the top again.
 out $mum || true; sh input keyevent HOME; sleep 2; expect "away from the call: the second one rings" second $dan; sleep 2.5; shot 25-second-away
 expect "away from the call: the screen stays" not_in_front CallActivity; pick; expect "away from the call: answered at the top" until_phone "ACTIVE ON_HOLD"
-finish $dan; finish $mum; until_phone "" || true; sleep 5
+all_gone; sleep 5
 
 step "End and answer"
 out $mum || true; expect "end and answer: the second one rings" second $dan; sleep 3.5
 sh input tap $(px 378) $(px 1324); expect "end and answer" until_phone ACTIVE
 sleep 2; expect "end and answer: the second one talks" noticed "דניאל"
-finish $dan; finish $mum; until_phone "" || true; sleep 5
+all_gone; sleep 5
 
 step "Dark"
 sh cmd uimode night yes; sleep 1; gsm call $mum; until_phone RINGING || true; sleep 2

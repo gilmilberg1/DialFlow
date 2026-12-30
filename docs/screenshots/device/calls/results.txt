@@ -21,10 +21,13 @@ PASS swap keeps both
 PASS swap: the first one talks
 PASS hanging up leaves the other
 PASS both ended
-PASS end and answer: the second one rings
-PASS end and answer
+PASS away from the call: the second one rings
+PASS away from the call: the screen stays
+PASS away from the call: answered at the top
+FAIL end and answer: the second one rings
+FAIL end and answer
 PASS end and answer: the second one talks
-PASS dark: answered by pulling
+FAIL dark: answered by pulling
 PASS moving: answered by pulling
 PASS off: the phone's own dialer is back with one tap
 PASS off again: our service stays out
