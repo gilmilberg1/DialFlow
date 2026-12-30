@@ -30,13 +30,14 @@ A missed incoming call is the worst failure. Therefore:
 - Android rings and vibrates. We do not declare `IN_CALL_SERVICE_RINGING`.
 - The caller is shown with the bare number first. Name, picture and WhatsApp follow, each on its own, and every failure ends in fewer details (`quietly`).
 - Each step of the service stands alone (`step`), so a refused notification does not stop the screen.
-- The notification comes first and can answer and decline. On a locked phone, or where notifications are off, the screen is also started directly.
-- A second caller comes without the bubble at the top only while our own screen is in front and shows both calls (`Board.calm`). Whoever leaves that screen gets the bubble.
+- **The call screen opens at once on every incoming call**, whatever is on the phone (the owner, 2026-12-30, after his first real calls). Android allows it because Telecom binds the service with the right to start activities from the background. Before that a phone in use got a bubble at the top, as Android's guide for dialers suggests, and Samsung kept it standing over the call screen.
+- The bubble (`Bubble` in CallState.kt) is only for a caller who would not be seen: the screen did not come up within 1.5 s, or somebody left it while it rings. Nobody is pulled back who left. Over the call screen it never stands: the notification then uses the quiet channel. On a sleeping or locked phone the loud one goes out too, as a second way to the screen, until the screen is there. After the power button nothing lights the phone up again.
+- Because the screen comes by itself, under a finger that may be scrolling or typing, touches and pulls count only 0.9 s after its first drawn picture (`arrival`).
 - `onBind` returns Android's own binder, never null.
 - If our process dies during a call, Android goes on with the phone's own dialer. `Crash` remembers it, and for a day, or until the next version, calls use `PlainCallActivity`: a name and Android's own buttons.
 - The service and its screens are aware of direct boot, for a call between a restart and the first unlock. Nothing is read from storage then.
 - Emergency numbers, service codes and short numbers are handed to the phone's own dialer by name (`ownDialer`), as before.
-- In a pocket: with the sensor beside the earpiece covered, the two round buttons take no touch and the screen says to pull the picture. Pulling always stays possible, because a sensor can be stuck. A touch that began before the screen was up for half a second is ignored. Declining takes 104 dp and a clearly vertical pull, everything else 84 dp.
+- In a pocket: with the sensor beside the earpiece covered, the two round buttons take no touch and the screen says to pull the picture. Pulling always stays possible, because a sensor can be stuck. Declining takes 104 dp and a clearly vertical pull, everything else 84 dp.
 - The red button takes no touch for 0.9 s after it has got another meaning (call again, or the other call), so a double tap neither calls somebody nor ends the wrong call.
 - Where the finger leaves the glass counts for a pull, because a busy phone may skip the last movements.
 
@@ -54,7 +55,7 @@ An emulator cannot prove: sound, Bluetooth and a car, two SIMs, merging in a rea
 
 ## Calls to make on the phone, easiest first
 1. Turn the switch on. On gil's phone Android refused by itself, because the app came from a file (0.6.0, Dec 30). The sheet that opens then has the steps, and stays until he is back from the page of the app (0.6.1).
-2. Unlocked: have someone call. Answer from the top of the screen. Hear and be heard, hang up.
+2. Unlocked, in any app: have someone call. The call screen opens by itself. Answer there. Next time go home while it rings and answer from the top. Hear and be heard, hang up.
 3. Locked, phone on the table: answer with the button, next time by pulling right.
 4. Decline once with the button, once by pulling down. Let one ring out and look for the missed call.
 5. In a call: speaker, mute, hold, keys (a bank or a service line), phone at the ear and away.

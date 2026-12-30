@@ -88,6 +88,7 @@ The owner called the old page "the lowest level" and supplied four images. Where
 - The owner asked for the recent calls below the favorites as well, on the same scrolling page, after a line with a heading. It shows the newest eight, folded as on the calls page, and a way to the whole list. It is one item under the grid, so carrying a favorite never scrolls into it.
 - The owner decided that Samsung's dialer stays the default. A full default dialer is a switch in the settings, off by default. He approved the drawings and the start the same day.
 - What the full dialer does and leaves out is in docs/CALLS.md. Left out on purpose: the line about today's meeting (it needs the calendar) and any sign that somebody is speaking (the app cannot hear the call, the waves are a calm animation).
+- The owner after his first real calls, 2026-12-30: he wants the call screen itself every time, not a notification, and nothing over it. See docs/CALLS.md, "Safety".
 
 ## Pulling a row (2026-12-30)
 - The owner: rows in the lists and in the recent calls are pulled too. Right calls, left opens WhatsApp, and without WhatsApp left is a message. The sides are those of the glass. In the favorites ring left stays a message, that difference is wanted.

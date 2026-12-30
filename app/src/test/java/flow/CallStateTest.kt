@@ -75,12 +75,16 @@ class CallStateTest {
         assertEquals("2", b.ends!!.id)
     }
 
-    @Test fun theBubbleStaysAwayOnlyWhileOurScreenShowsASecondCaller() {
-        val two = board(leg("1", LegState.Active, since = 5), leg("2", LegState.Ringing))
-        assertTrue(two.calm(true)); assertFalse("another app is in front", two.calm(false))
-        assertFalse("the first caller always comes loudly", board(leg("1", LegState.Ringing)).calm(true))
-        assertFalse(board(leg("1", LegState.Active, since = 5)).calm(true))
-        assertFalse("an end on the screen is no call", board(leg("1", LegState.Active, since = 5)).drop("1", 9).put(leg("2", LegState.Ringing)).calm(true))
+    @Test fun theBubbleIsOnlyForACallerNobodyWouldSee() {
+        fun bubble(open: Boolean = false, asleep: Boolean = false, then: Bubble.() -> Unit = {}) = Bubble().apply { rang(open, asleep); then() }.up
+        assertFalse("the screen comes instead", bubble()); assertFalse("a second caller on the call screen", bubble(open = true))
+        assertTrue("a sleeping phone has two ways to the screen", bubble(asleep = true)); assertFalse(bubble(asleep = true) { opened() })
+        assertTrue("the screen was refused", bubble { late() }); assertFalse("it came in time", bubble { opened(); late() })
+        assertFalse("it came after all", bubble { late(); opened() })
+        assertTrue("left for another app", bubble { opened(); left(awake = true) }); assertFalse("the power button silences", bubble { opened(); left(awake = false) })
+        assertFalse("and back", bubble { opened(); left(awake = true); opened() })
+        assertTrue(Bubble().apply { rang(false, false) }.late()); assertFalse("nobody is pulled back who left", Bubble().apply { rang(false, false); opened(); left(true) }.late())
+        assertFalse("the next caller starts anew", Bubble().apply { rang(false, false); late(); rang(false, false) }.up)
     }
 
     @Test fun decliningTheSecondLeavesTheFirstAlone() {
@@ -161,7 +165,7 @@ class CallStateTest {
     }
     @Test fun pocketGuard() {
         val guard = PocketGuard(1000)
-        assertFalse("the finger was already on its way", guard.takes(1200)); assertTrue(guard.takes(1500))
+        assertFalse("the finger was already on its way", guard.takes(1800)); assertTrue(guard.takes(1900))
         guard.covered = true; assertFalse(guard.takes(5000))
         guard.covered = false; assertTrue(guard.takes(5000))
     }

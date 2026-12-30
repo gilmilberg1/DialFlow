@@ -19,6 +19,12 @@ object Desk {
     @Volatile var added = 0L
     /** The call screen is in front. */
     val open = MutableStateFlow(false)
+    /** The owner's choices, read when the first call comes, so that the first picture of the screen has the right theme. */
+    @Volatile var options: Options? = null
+    private var screen: Any? = null
+    /** Two screens can overlap for a moment, one that closes and the one of the next call. Only the newest one counts. */
+    fun stands(who: Any) { screen = who; open.value = true }
+    fun leaves(who: Any) { if (screen === who) { screen = null; open.value = false } }
 }
 
 private const val TAG = "DialFlowCall"
@@ -40,6 +46,7 @@ class CallService : InCallService(), Hand {
     private var last = 0
     private var next: String? = null
     private lateinit var notice: CallNotice
+    private val bubble = Bubble()
     private var dark: PowerManager.WakeLock? = null
     private var region = "IL"
     @SuppressLint("NewApi") private var ends: List<CallEndpoint> = emptyList()
@@ -56,9 +63,11 @@ class CallService : InCallService(), Hand {
             if (power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK))
                 dark = power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "DialFlow:call").apply { setReferenceCounted(false) }
         }
-        // Someone who leaves our screen while a second caller waits gets that caller at the top of the next one.
-        scope.launch { Desk.open.collect { open -> step("notice") { if (board.live) notice.show(board, open) } } }
-        scope.launch { quietly { if (unlocked) region = options.first().region } }
+        scope.launch { Desk.open.drop(1).collect { open -> step("bubble") {
+            if (open) bubble.opened() else if (board.rings) bubble.left(getSystemService(PowerManager::class.java).isInteractive)
+            if (board.live) { Log.d(TAG, "open=$open bubble=${bubble.up}"); notice.show(board, bubble.up) }
+        } } }
+        scope.launch { quietly { if (unlocked) options.first().let { region = it.region; Desk.options = it } } }
     }
 
     // The binder is Android's own. It must never be null, so this only listens.
@@ -103,9 +112,13 @@ class CallService : InCallService(), Hand {
         val id = "call${++last}-${SystemClock.elapsedRealtime()}"
         calls[id] = call
         step("listen") { call.registerCallback(events) }
+        val rings = stateOf(call) == LegState.Ringing
+        if (rings) step("bubble") { bubble.rang(Desk.open.value, asleep()) }
         read(call)
-        step("screen") { bring(id) }
+        // Before the screen, so that name and picture are there when it draws itself for the first time. Nothing waits for it.
         look(id, call)
+        step("screen") { bring() }
+        if (rings) scope.launch { delay(Bubble.WAIT_MS); step("bubble") { missing(id) } }
     }
 
     override fun onCallRemoved(call: Call) {
@@ -222,12 +235,12 @@ class CallService : InCallService(), Hand {
     private fun show(now: Board) {
         Desk.board.value = now
         // States only, never a name or a number.
-        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "scene=${now.scene} legs=${now.legs.joinToString(",") { it.state.name }} route=${now.sound.current?.kind} muted=${now.sound.muted}")
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "scene=${now.scene} legs=${now.legs.joinToString(",") { it.state.name }} route=${now.sound.current?.kind} muted=${now.sound.muted} bubble=${bubble.up}")
         next?.let { id ->
             if (now.find(id)?.state != LegState.Ringing) next = null
             else if (now.freeFor(id)) { next = null; answer(id) }
         }
-        step("notice") { notice.show(now, Desk.open.value) }
+        step("notice") { notice.show(now, bubble.up) }
         step("sensor") { dim(now.dark) }
     }
 
@@ -238,15 +251,17 @@ class CallService : InCallService(), Hand {
         else if (!on && lock.isHeld) lock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }
 
-    /**
-     * Puts the call on the screen. A call that comes in while the phone is in use starts as a notification at the top,
-     * so that it does not take the screen away. Where that notification cannot show, the whole screen opens.
-     */
-    private fun bring(id: String) {
-        val leg = board.find(id)
-        val awake = getSystemService(PowerManager::class.java).isInteractive && !getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
-        val quiet = leg?.state == LegState.Ringing && awake && notice.heard() && !Desk.open.value
-        if (!quiet) startActivity(CallNotice.screen(this))
+    private fun asleep() = !getSystemService(PowerManager::class.java).isInteractive || getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+
+    /** Every call opens its screen at once, whatever is on the phone. Android lets the phone app do that from the background. */
+    private fun bring() { if (!Desk.open.value) startActivity(CallNotice.screen(this)) }
+
+    /** Should a phone refuse the screen all the same, the caller comes as a bubble, and the screen gets a second try. */
+    private fun missing(id: String) {
+        if (board.find(id)?.state != LegState.Ringing || !bubble.late()) return
+        Log.w(TAG, "the screen did not come up")
+        notice.show(board, bubble.up)
+        bring()
     }
 
     override fun onBringToForeground(showDialpad: Boolean) = step("screen") { startActivity(CallNotice.screen(this)) }

@@ -421,12 +421,15 @@ private fun Face(leg: Leg, spot: () -> Spot, held: Boolean, modifier: Modifier =
         Box(Modifier.size(u((full + 9f) * 2)).soft(3.dp, CircleShape, look).background(tint.ring, CircleShape))
         Box(Modifier.size(u(full * 2)).clip(CircleShape).background(ground), contentAlignment = Alignment.Center) {
             val face = leg.who?.face
+            val bare = remember(leg.id) { booleanArrayOf(false) }
             if (face == null) {
+                SideEffect { bare[0] = true }
                 val letters = name.split(' ').filter { it.isNotEmpty() && it[0].isLetter() }.take(2).joinToString("") { it.take(1) }.uppercase()
                 if (letters.isEmpty()) Icon(Glyphs.person, null, Modifier.size(u(full * .9f)), tint = ink)
                 else Word(letters, full * .62f, ink, Modifier.clearAndSetSemantics {}, FontWeight.Medium)
             } else {
-                val fresh = remember(face) { Animatable(0f) }
+                // A picture that is there from the start stands there. Only one that comes later fades in over the initials.
+                val fresh = remember(face) { Animatable(if (bare[0]) 0f else 1f) }
                 val still = LocalStill.current
                 LaunchedEffect(face) { if (still) fresh.snapTo(1f) else fresh.animateTo(1f, tween(320)) }
                 Image(face, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (still) 1f else fresh.value }, contentScale = ContentScale.Crop,
@@ -679,6 +682,17 @@ private fun Ways(leg: Leg, y: Float, reveal: Reveal?, shown: State<Float>) {
     }
 }
 
+/**
+ * The screen comes by itself, over whatever somebody is scrolling or typing at that moment. Touches count only when it has
+ * been seen for a moment, measured from the first picture that was really drawn.
+ */
+@Composable
+private fun arrival(id: String): PocketGuard {
+    val guard = remember(id) { PocketGuard(android.os.SystemClock.uptimeMillis()) }
+    LaunchedEffect(id) { withFrameNanos {}; withFrameNanos {}; guard.shown = android.os.SystemClock.uptimeMillis() }
+    return guard
+}
+
 /** The pointer stream of the caller's picture. [CallPull] alone decides, the rest only shows it. */
 @Composable
 private fun Modifier.answering(leg: Leg, covered: Boolean, paper: Paper, show: (Reveal?, Boolean) -> Unit, move: (Offset) -> Unit, done: (Pull?) -> Unit): Modifier {
@@ -691,9 +705,11 @@ private fun Modifier.answering(leg: Leg, covered: Boolean, paper: Paper, show: (
     }
     val slop = LocalViewConfiguration.current.touchSlop
     val label = stringResource(R.string.pull_hint)
+    val guard = arrival(leg.id)
     return this.semantics { contentDescription = label; customActions = actions }.pointerInput(leg.id, chats, texts, covered) {
         awaitEachGesture {
             val first = awaitFirstDown()
+            if (!guard.takes(android.os.SystemClock.uptimeMillis())) return@awaitEachGesture
             val start = first.position
             val finger = CallPull(slop / density, chats, texts, covered)
             var way: Pull? = null
@@ -737,8 +753,7 @@ private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, ov
         ground(tint, scratch, paper, shift + 1181f - 37f * open, open)
         band(tint, scratch, paper, shift + 1180.5f, clock.value, ((open - .5f) * 2f).coerceIn(0f, 1f))
     }
-    val shown = remember(leg.id) { android.os.SystemClock.uptimeMillis() }
-    val guard = remember(leg.id) { PocketGuard(shown) }
+    val guard = arrival(leg.id)
     guard.covered = covered
     // The red circle turns into the green one that calls again, or into the red one of the other call. A second tap that was
     // meant for the call that has just ended must do neither.

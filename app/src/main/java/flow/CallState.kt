@@ -102,11 +102,6 @@ data class Board(val legs: List<Leg> = emptyList(), val sound: Sound = Sound()) 
     val ends get() = first(LegState.Active, LegState.Dialing, LegState.Choosing, LegState.Held)
     /** Only while a call is held against the ear does the phone go dark near the face. While someone rings it has to stay lit. */
     val dark get() = busy && !rings && (sound.current?.kind ?: WayKind.Ear) == WayKind.Ear
-    /**
-     * Whether a second caller may stay without the bubble at the top of the screen: only while our own screen is in front
-     * and shows that caller, because the bubble would cover the card of the other call. In every other case it has to come.
-     */
-    fun calm(open: Boolean) = open && front?.state == LegState.Ringing && other?.state?.live == true
     /** Two calls that the network can join. */
     val joins get() = legs.filter { it.state == LegState.Active || it.state == LegState.Held }.let { two ->
         two.size == 2 && two.any { Can.Merge in it.can }
@@ -172,13 +167,33 @@ class CallPull(slop: Float, private val chats: Boolean, private val texts: Boole
  * Then a touch on the two buttons does nothing and the screen says to pull the picture instead. That way always stays
  * open, because a phone whose sensor is stuck must still be able to answer.
  */
-class PocketGuard(private val shown: Long, private val fresh: Long = FRESH_MS) {
+class PocketGuard(var shown: Long, private val fresh: Long = FRESH_MS) {
     var covered = false
     /** A screen that has just jumped in front of a typing finger does not take that finger's touch as an answer. */
     fun takes(downAt: Long) = !covered && downAt - shown >= fresh
     companion object {
-        const val FRESH_MS = 500L
+        const val FRESH_MS = 900L
         /** For a button that has just got another meaning under the finger. */
         const val TURN_MS = 900L
     }
+}
+
+/**
+ * Whether a ringing call stands at the top of the screen as a bubble. The owner wants the call screen itself, in every app
+ * and on every call, so the bubble is only for a caller who would otherwise not be seen: the screen did not come up, or
+ * somebody has left it. Over the call screen it never stands.
+ */
+class Bubble {
+    var up = false
+        private set
+    /** The screen has been there for this caller. Who left it did so on purpose, and it does not come back by itself. */
+    private var seen = false
+    /** Somebody calls. On a sleeping or locked phone Android turns the bubble into the screen, a second way to get there. */
+    fun rang(open: Boolean, asleep: Boolean) { seen = open; up = !open && asleep }
+    /** The screen has had its time ([WAIT_MS]). True if it never came. */
+    fun late(): Boolean { if (!seen) up = true; return !seen }
+    fun opened() { seen = true; up = false }
+    /** Left for another app. The power button only silences: nothing may light the phone up again after it. */
+    fun left(awake: Boolean) { if (awake) up = true }
+    companion object { const val WAIT_MS = 1500L }
 }

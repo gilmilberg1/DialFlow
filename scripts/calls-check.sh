@@ -36,6 +36,17 @@ drawn() { local n; for n in $(seq 30); do sh logcat -d -s DialFlowCall:D | grep 
 # The emulator's modem lets a second caller through only when the first call went out. It answers such a call by itself, nobody is called.
 out() { sh am start -a android.intent.action.CALL -d "tel:$1" > /dev/null; until_phone ACTIVE; }
 second() { sleep 3; for _ in 1 2; do timeout 20 adb emu gsm call "$1" | tr -d '\r'; until_phone "ACTIVE RINGING" && return 0; done; timeout 20 adb emu gsm list || true; return 1; }
+# The caller as a bubble at the top. Its notification then has the loud channel, on the call screen the quiet one.
+bubble() { for _ in $(seq 16); do sh dumpsys notification --noredact | grep -q "Notification(channel=incoming " && return 0; sleep .5; done; return 1; }
+# Looks at the picture itself: beside the top edge of our screen there is nothing but its own ground.
+top_free() { python3 -I - "$out/$1.png" << 'PY'
+import sys
+from PIL import Image
+i=Image.open(sys.argv[1]).convert("RGB"); g=i.getpixel((60,1500)); bad=[(x,y,i.getpixel((x,y))) for x in (62,1018) for y in (200,260) if max(abs(a-b) for a,b in zip(i.getpixel((x,y)),g))>6]
+print("something stands at the top:",g,bad) if bad else None; sys.exit(bool(bad))
+PY
+}
+dark_glass() { ! awake; }
 # Nobody stays on the line for the next step. The modem does not end a call that went out and is on hold, so the red button does.
 all_gone() {
   finish $dan; finish $mum; local n; for n in 1 2 3; do sleep 2; [[ -z "$(phone || true)" ]] && return 0
@@ -136,13 +147,16 @@ step "Incoming on a phone in use"
 # This renderer draws a few pictures a second. The states are checked standing still, the movement on its own below.
 still
 sh input keyevent HOME; sleep 1.5; sh logcat -c
-gsm call $mum; until_phone RINGING || true; sleep 2.5; shot 10-heads-up
-expect "in use: the call does not take the screen" not_in_front CallActivity
-expect "in use: the notification names the caller" noticed "אמא"
-pick
-expect "in use: answered from the notification" until_phone ACTIVE
+gsm call $mum; until_phone RINGING || true
+expect "home: the call screen opens by itself" until_front CallActivity; expect "home: it is drawn" drawn Incoming; sleep 1; shot 10-home-incoming
+expect "home: nothing covers the screen" top_free 10-home-incoming; expect "home: the notification names the caller" noticed "אמא"
+sh input keyevent HOME; expect "left while it rings: the caller stands at the top" bubble; sleep 2; shot 10b-left
+expect "left while it rings: nobody is pulled back" not_in_front CallActivity
+body; expect "the bubble leads back" until_front CallActivity; sleep 3; shot 10c-back; expect "back: nothing covers the screen" top_free 10c-back
+sh input keyevent HOME; bubble || true; sleep 2; pick
+expect "left while it rings: answered from the top" until_phone ACTIVE
 expect "in use: the call screen opens" until_front CallActivity
-expect "in use: the running call is drawn" drawn Talking; sleep 3; shot 11-active
+expect "in use: the running call is drawn" drawn Talking; sleep 3; shot 11-active; expect "running: nothing covers the screen" top_free 11-active
 
 step "Buttons of a running call"
 sh input tap $mute; sleep 1.5; expect "mute" until_scene "muted=true"
@@ -159,15 +173,29 @@ sleep 4; expect "the end leaves by itself" not_in_front CallActivity
 
 step "Second call"
 expect "a call out" out $mum; until_front CallActivity || true
-expect "second call rings" second $dan; sleep 4; shot 20-second
+expect "second call rings" second $dan; sleep 4; shot 20-second; expect "second call: nothing covers the screen" top_free 20-second
 swipe $fx $fy2 $((fx + 300)) $((fy2 + 10)); expect "second call answered by pulling right" until_phone "ACTIVE ON_HOLD"; sleep 3; shot 21-two
 sh input tap $hold; sleep 3; expect "swap keeps both" until_phone "ACTIVE ON_HOLD"; expect "swap: the first one talks" noticed "אמא"; shot 22-swapped
 sh input tap $red; sleep 3; expect "hanging up leaves the other" some_call; shot 23-one-left
 sh input tap $red; expect "both ended" until_phone ""; sleep 6
-# Someone who has left the call screen gets the second caller at the top again.
-out $mum || true; sh input keyevent HOME; sleep 2; expect "away from the call: the second one rings" second $dan; sleep 2.5; shot 25-second-away
-expect "away from the call: the screen stays" not_in_front CallActivity; pick; expect "away from the call: answered at the top" until_phone "ACTIVE ON_HOLD"
+# In another app during a call: the second caller brings the screen as well.
+out $mum || true; sh input keyevent HOME; sleep 2; expect "away from the call: the second one rings" second $dan
+expect "away from the call: the screen comes" until_front CallActivity; sleep 3; shot 25-second-away; expect "away from the call: nothing covers it" top_free 25-second-away
+sh input keyevent HOME; bubble || true; sleep 2; pick; expect "away from the call: answered at the top" until_phone "ACTIVE ON_HOLD"
 all_gone; sleep 5
+
+step "Over other apps"
+sh am start -a android.settings.SETTINGS > /dev/null; sleep 4; gsm call $mum; until_phone RINGING || true
+expect "another app: the call screen opens" until_front CallActivity; drawn Incoming || true; sleep 2; shot 15-over-an-app; expect "another app: nothing covers the screen" top_free 15-over-an-app
+sh input tap $answer; expect "another app: answered" until_phone ACTIVE; finish $mum; until_phone "" || true; sleep 6
+expect "another app: it is there again after the call" in_front settings
+sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 5; gsm call $mum; until_phone RINGING || true
+expect "inside DialFlow: the call screen opens" until_front CallActivity; drawn Incoming || true; sleep 2; shot 16-inside; expect "inside DialFlow: nothing covers the screen" top_free 16-inside
+finish $mum; until_phone "" || true; sleep 3; expect "inside DialFlow: back after the caller gave up" in_front MainActivity
+# A phone that refuses the screen. The caller must be seen all the same.
+sh input keyevent HOME; sh pm disable $pkg/flow.CallActivity > /dev/null; sleep 2; gsm call $mum; until_phone RINGING || true
+expect "screen refused: the caller stands at the top" bubble; sleep 2; shot 17-refused; sh input tap 310 450; expect "screen refused: declined at the top" until_phone ""
+finish $mum; sh pm enable $pkg/flow.CallActivity > /dev/null; sleep 3
 
 step "End and answer"
 out $mum || true; expect "end and answer: the second one rings" second $dan; sleep 3.5
@@ -176,13 +204,13 @@ sleep 2; expect "end and answer: the second one talks" noticed "דניאל"
 all_gone; sleep 5
 
 step "Dark"
-sh cmd uimode night yes; sleep 1; gsm call $mum; until_phone RINGING || true; sleep 2
-body; drawn Incoming || true; sleep 2; shot 30-dark-incoming
+sh cmd uimode night yes; sleep 1; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true
+drawn Incoming || true; sleep 2; shot 30-dark-incoming; expect "dark: nothing covers the screen" top_free 30-dark-incoming
 swipe $fx $fy $((fx + 300)) $((fy + 10)); expect "dark: answered by pulling" until_phone ACTIVE; sleep 3.5; shot 31-dark-active
 finish $mum; sh cmd uimode night no; sleep 5
 
 step "Moving"
-moving; sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; sleep 2; body; drawn Incoming || true; sleep 2
+moving; sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; drawn Incoming || true; sleep 2
 timeout 40 adb shell screenrecord --size 720x1560 --bit-rate 8000000 --time-limit 16 /sdcard/call.mp4 < /dev/null & rec=$!
 sleep 3; swipe $fx $fy $((fx + 300)) $((fy + 10)) 1500; expect "moving: answered by pulling" until_phone ACTIVE; sleep 7; finish $mum
 wait $rec || true; adb pull /sdcard/call.mp4 "$out/call.mp4" > /dev/null || true; sleep 3; still
@@ -202,7 +230,7 @@ sleepy() { sh input keyevent SLEEP; sleep 2; }
 
 step "Locked"
 sleepy; gsm call $mum; until_phone RINGING || true
-expect "locked: the call screen opens by itself" until_front CallActivity; sleep 7; shot 50-locked-incoming
+expect "locked: the call screen opens by itself" until_front CallActivity; sleep 7; shot 50-locked-incoming; expect "locked: nothing covers the screen" top_free 50-locked-incoming
 expect "locked: the screen is lit" awake
 swipe $fx $fy $((fx + 150)) $((fy + 5)); sleep 1; expect "a short pull does nothing" until_phone RINGING
 swipe $fx $fy $((fx + 220)) $((fy + 230)); sleep 1; expect "a slanted pull does nothing" until_phone RINGING
@@ -215,6 +243,11 @@ gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; sl
 finish $mum; expect "the other side hangs up" until_phone ""; shot 53-ended; sleep 4.5; sleepy
 gsm call $mum; until_phone RINGING || true; sleep 3; finish $mum; expect "a caller who gives up leaves" until_phone ""; sleep 1.5
 expect "given up: no screen stays" not_in_front CallActivity
+
+step "Silenced with the power button"
+sleepy; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; sleep 5; sh input keyevent SLEEP; sleep 5
+expect "silenced: the phone stays dark" dark_glass; expect "silenced: it still rings" until_phone RINGING
+sh input keyevent WAKEUP; sleep 3; expect "silenced: the call screen is there again" until_front CallActivity; shot 54-after-power; finish $mum; until_phone "" || true; sleep 4
 
 step "Nothing to look up"
 sleepy; sh pm revoke $pkg android.permission.READ_CONTACTS; sh pm revoke $pkg android.permission.POST_NOTIFICATIONS; sleep 1

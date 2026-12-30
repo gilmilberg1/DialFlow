@@ -130,7 +130,7 @@ jobs:
           sleep 15; pgrep -f qemu-system > /dev/null || { cat emulator.log; exit 1; }
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done' || { tail -50 emulator.log; exit 1; }
       - name: Drive the app
-        timeout-minutes: ${{ matrix.script && 16 || 10 }}
+        timeout-minutes: ${{ matrix.script && 20 || 10 }}
         run: ./scripts/${{ matrix.script || 'device-check.sh' }} apk shots ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()

@@ -61,7 +61,7 @@ class CallScreenTest {
         ui.setContent { CompositionLocalProvider(LocalStill provides true) { FlowTheme(false) { CallScreen(board, hand, beside, covered, now = { 103_000 }) } } }
         ui.waitForIdle()
         // A finger that was already on its way when the screen came up is not taken.
-        android.os.SystemClock.sleep(700)
+        android.os.SystemClock.sleep(1000)
     }
     private fun press(id: Int) = ui.onNode(hasContentDescription(text(id)) and hasClickAction()).performTouchInput { click() }
 
@@ -96,6 +96,17 @@ class CallScreenTest {
         show(Board(listOf(leg("1", LegState.Ringing)), sound))
         ui.onNodeWithContentDescription(text(R.string.pull_hint)).performTouchInput { down(center); moveTo(center + Offset(0f, 70f), delayMillis = 200); updatePointerTo(0, center + Offset(2f, 125f)); up() }
         assertEquals(listOf("decline 1"), log)
+    }
+
+    @Test fun aFingerAlreadyInMotionNeitherAnswersNorDeclines() {
+        show(Board(listOf(leg("1", LegState.Active)), sound))
+        // The caller appears under somebody who scrolls and types.
+        board = Board(listOf(leg("1", LegState.Active), leg("2", LegState.Ringing, "דניאל")), sound); ui.waitForIdle()
+        fun pull(y: Float) = ui.onNodeWithContentDescription(text(R.string.pull_hint)).performTouchInput { down(center); for (i in 1..6) moveTo(center + Offset(0f, y * i / 6), delayMillis = 16); up() }
+        pull(200f); pull(-200f); press(R.string.answer); press(R.string.decline)
+        assertEquals(emptyList<String>(), log)
+        android.os.SystemClock.sleep(1000); pull(200f)
+        assertEquals(listOf("decline 2"), log)
     }
 
     @Test fun coveredButtonsDoNothingAndPullingStillAnswers() {

@@ -23,6 +23,8 @@ internal fun ComponentActivity.standOver() {
     if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
     else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
 }
+/** A closing screen does not stand in the way of the next caller. */
+internal fun ComponentActivity.leave() { Desk.leaves(this); finishAndRemoveTask() }
 /** The answer button of the notification opens the screen, and the screen answers first of all. */
 internal fun answerFrom(intent: Intent?) {
     if (intent?.action != CallNotice.ANSWER) return
@@ -40,7 +42,7 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
     override fun onCreate(savedInstanceState: Bundle?) {
         answerFrom(intent)
         super.onCreate(savedInstanceState)
-        if (Desk.board.value.legs.isEmpty()) return finishAndRemoveTask()
+        if (Desk.board.value.legs.isEmpty()) return leave()
         standOver()
         volumeControlStream = android.media.AudioManager.STREAM_VOICE_CALL
         enableEdgeToEdge()
@@ -49,14 +51,14 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
             if (board.rings) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             listen(board.rings)
             // A missed or declined caller leaves at once. One with an end to show closes through the screen itself.
-            if (board.legs.isEmpty()) { delay(260); if (Desk.board.value.legs.isEmpty()) finishAndRemoveTask() }
+            if (board.legs.isEmpty()) { delay(260); if (Desk.board.value.legs.isEmpty()) leave() }
         } }
         // For the emulator walk: how long a caller waited for the screen.
         window.decorView.post { android.util.Log.d("DialFlowCall", "screen after ${SystemClock.uptimeMillis() - Desk.added} ms") }
         val still = Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()
         val prefs = if (unlocked) options.catch { emit(Options()) } else flowOf(Options())
         setContent {
-            val options by remember { prefs }.collectAsStateWithLifecycle(Options())
+            val options by remember { prefs }.collectAsStateWithLifecycle(Desk.options ?: Options())
             val board by Desk.board.collectAsStateWithLifecycle()
             val dark = when (options.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
             // For the emulator walk: what has really reached the screen, and when.
@@ -73,10 +75,10 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
         setIntent(intent)
         answerFrom(intent)
     }
-    override fun onStart() { super.onStart(); Desk.open.value = true }
+    override fun onStart() { super.onStart(); Desk.stands(this) }
     override fun onStop() {
         super.onStop()
-        Desk.open.value = false
+        Desk.leaves(this)
         // The end of a call is not worth coming back to.
         if (!Desk.board.value.live) close()
     }
@@ -126,7 +128,7 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
     }
     override fun close() {
         Desk.board.update { it.clear() }
-        if (!Desk.board.value.live) finishAndRemoveTask()
+        if (!Desk.board.value.live) leave()
     }
 }
 
@@ -138,7 +140,7 @@ class PlainCallActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         answerFrom(intent)
         super.onCreate(savedInstanceState)
-        if (!Desk.board.value.live) return finishAndRemoveTask()
+        if (!Desk.board.value.live) return leave()
         standOver()
         val space = (24 * resources.displayMetrics.density).toInt()
         val page = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(space, space, space, space); fitsSystemWindows = true }
@@ -159,7 +161,7 @@ class PlainCallActivity : ComponentActivity() {
         try { WindowCompat.getInsetsController(window, page).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } } catch (_: RuntimeException) {}
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
         lifecycleScope.launch { Desk.board.collect { board ->
-            val leg = board.front?.takeIf { it.state.live } ?: return@collect finishAndRemoveTask()
+            val leg = board.front?.takeIf { it.state.live } ?: return@collect leave()
             val rings = leg.state == LegState.Ringing
             name.text = nameOf(leg)
             state.setText(when (leg.state) { LegState.Ringing -> R.string.call_incoming; LegState.Active -> R.string.call_active; LegState.Held -> R.string.call_held; else -> R.string.call_dialing })
@@ -175,6 +177,6 @@ class PlainCallActivity : ComponentActivity() {
         } }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); answerFrom(intent) }
-    override fun onStart() { super.onStart(); Desk.open.value = true }
-    override fun onStop() { super.onStop(); Desk.open.value = false }
+    override fun onStart() { super.onStart(); Desk.stands(this) }
+    override fun onStop() { super.onStop(); Desk.leaves(this) }
 }
