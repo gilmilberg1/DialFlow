@@ -75,7 +75,8 @@ sleep 5; shot 01-favorites
 
 # Screen fractions keep the script independent of the resolution.
 at() { echo "$((1080 * $1 / 1000)) $((2340 * $2 / 1000))"; }
-find() { # center of the node whose text or description equals $1
+look() { # center of the node whose text or description equals $1
+  sh rm -f /sdcard/ui.xml > /dev/null 2>&1 || true
   sh uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c '
 import re,sys
@@ -86,6 +87,9 @@ for n in re.findall(r"<node [^>]*>", re.sub("[\u2066\u2069]", "", sys.stdin.read
         print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 else: sys.exit("missing "+want)' "$1"
 }
+# A dump that comes while something still moves fails, so it is asked for again. An old dump is never read.
+find() { local n p; for n in 1 2 3; do p=$(look "$1" 2> /dev/null) && [[ -n $p ]] && { echo "$p"; return 0; }; sleep 1.5; done; look "$1"; }
+
 tap() { local p; p=$(find "$1"); sh input tap $p; sleep "${2:-1.5}"; }
 
 dp=$((450 * 1000 / 160))  # thousandths of a pixel per dp
@@ -205,7 +209,8 @@ tap "עריכת הקבוצה משפחה" 3; shot 33-group; sh input keyevent BAC
 tap "קוד מדינה" 4; shot 33-country; sh input keyevent BACK; sleep 2
 sh input swipe 540 700 540 1500 900; sleep 2
 tap "איפוס העדפות" 3; shot 33-reset; tap "ביטול" 2
-sh input swipe 540 700 540 1500 900; sleep 2
+# The page grew by the switch of the full dialer.
+for i in 1 2; do sh input swipe 540 700 540 1200 900; sleep 2; done
 tap "החלקה למעלה: וואטסאפ" 3; shot 33-action; sh input keyevent BACK; sleep 2
 sh cmd uimode night yes; sleep 3; shot 34-settings-dark; sh cmd uimode night no; sleep 3
 tap "מועדפים" 2
@@ -213,11 +218,20 @@ tap "מועדפים" 2
 sh settings put global animator_duration_scale 10; sleep 1
 tap "חייגן" 1.6; shot 31-bar-between
 sleep 4; sh settings put global animator_duration_scale 1; sleep 1; tap "מועדפים" 2
+# The screen itself under the finger, from the title of the favorites to the keypad and back, then on to the calls.
+sh "input motionevent DOWN 420 470; input motionevent MOVE 470 470; input motionevent MOVE 640 470"; sleep 1.2; shot 37-strip-start
+sh "input motionevent MOVE 900 470"; sleep 1.2; shot 38-strip-half
+sh "input motionevent MOVE 470 470"; sleep .5; sh "input motionevent UP 470 470"; sleep 2; find "עריכה" > /dev/null; shot 39-strip-back
+timeout 25 adb shell screenrecord --time-limit 9 --size 720x1560 --bit-rate 8000000 /sdcard/strip.mp4 < /dev/null & rec=$!; sleep 1.5
+sh input swipe 260 470 980 470 900; sleep 1; sh input swipe 980 470 260 470 900; sleep 1; sh input swipe 980 470 260 470 900; sleep 1; sh input swipe 260 470 980 470 900
+wait $rec || true; sleep 1; adb pull /sdcard/strip.mp4 "$out/strip.mp4" > /dev/null 2>&1 || true
 
 step "Concept moments"
 # Same window shape as the concept images, 384 x 683 dp, for scripts/compare.py.
 sh wm size 1080x1920; sleep 4
-read -r x2 y2 <<< "$(find אמא)"
+# Back to the top, between two columns, in case the list was left scrolled.
+for i in 1 2 3; do sh input swipe 360 600 360 1500 300; sleep 1; done
+tap "מועדפים" 2; read -r x2 y2 <<< "$(find אמא)"
 shot 20-concept-idle
 hold 20-concept-ring "$x2" "$y2" 2.4; cancel_at "$x2" "$y2"
 drag 20-concept-up "$x2" "$y2" 0 -1 30 46 90; cancel_at "$x2" "$y2"

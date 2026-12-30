@@ -3,6 +3,7 @@ package flow
 import android.os.*
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -14,19 +15,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.*
 import androidx.core.view.WindowCompat
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.compose.*
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.map
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
+import kotlin.math.sign
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,10 +54,11 @@ class MainActivity : ComponentActivity() {
             val missed = seen?.takeIf { it > 0 }?.let { since -> remember(log.each, since) { waiting(log.each, since) } } ?: 0
             options?.let { prefs -> Shell(missed = missed, dark = when (prefs.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) { page ->
                 val go = LocalGo.current
-                Handed.Lead(page, go)
+                val here = LocalHere.current
+                if (here) Handed.Lead(page, go)
                 if (page == Page.Settings) PreferencesPanel(prefs, model) { model.arranging.value = true; go(Page.Favorites) }
                 else CompositionLocalProvider(LocalLog provides log) {
-                    if (page == Page.Calls && missed > 0) LaunchedEffect(log.each) { look() }
+                    if (here && page == Page.Calls && missed > 0) LaunchedEffect(log.each) { look() }
                     ActionHost(model, prefs) { send -> if (page == Page.Calls) Recents(model, send) else People(model, page, prefs, send) }
                 }
             } }
@@ -75,8 +80,6 @@ val LocalGo = staticCompositionLocalOf<(Page) -> Unit> { {} }
 
 /** How many sheets lie over the page. The page behind them loses its focus softly. */
 val LocalVeil = staticCompositionLocalOf<MutableIntState> { mutableIntStateOf(0) }
-
-private val glide = CubicBezierEasing(.2f, 0f, 0f, 1f)
 
 @Preview
 @Composable
@@ -100,24 +103,42 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), missed: Int = 0, body: @Composa
         last = null
     }
     FlowTheme(shown) {
-        val nav = rememberNavController()
-        val entry by nav.currentBackStackEntryAsState()
-        val page = Page.valueOf(entry?.destination?.route ?: Page.Favorites.name)
-        val go = remember(nav) { { target: Page ->
-            nav.navigate(target.name) {
-                popUpTo(Page.Favorites.name) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
+        var page by rememberSaveable { mutableStateOf(Page.Favorites) }
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        fun place(p: Page) = if (rtl) tabs.lastIndex - p.ordinal else p.ordinal
+        val strip = remember(rtl) { Strip(place(page), tabs.lastIndex) }
+        // The other screens are made one by one once the first one stands, so that a drag finds its neighbour finished.
+        val ready = remember { mutableStateListOf(page) }
+        LaunchedEffect(Unit) {
+            delay(450)
+            tabs.sortedBy { abs(it.ordinal - page.ordinal) }.forEach { if (it !in ready) { ready.add(it); delay(90) } }
+        }
+        val focus = LocalFocusManager.current
+        val beside = { focus.clearFocus(); tabs.forEach { if (it !in ready) ready.add(it) } }
+        val go = remember(strip) { { target: Page ->
+            beside()
+            page = target
+            strip.glide(scope, place(target))
         } }
+        fun drop(target: Int, flick: Float = 0f) {
+            page = tabs[if (rtl) tabs.lastIndex - target else target]
+            strip.glide(scope, target, flick)
+        }
         val stage = rememberStage()
         val density = LocalDensity.current
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val behind = rememberGraphicsLayer()
         val veil = remember { mutableIntStateOf(0) }
         val far by animateFloatAsState(if (veil.intValue > 0) 1f else 0f, tween(260), label = "far")
         SystemIcons(light = shown)
-        CompositionLocalProvider(LocalStage provides stage, LocalGo provides go, LocalVeil provides veil, LocalSigns provides rememberSigns()) {
+        CompositionLocalProvider(LocalStage provides stage, LocalGo provides go, LocalVeil provides veil, LocalSigns provides rememberSigns(), LocalStrip provides strip) {
+            // Back leads to the favorites, and the strip already leans that way while the finger is still deciding.
+            PredictiveBackHandler(page != Page.Favorites) { leaning ->
+                val from = strip.at
+                try {
+                    leaning.collect { beside(); strip.hold(); strip.pull(from + (place(Page.Favorites) - from).sign * .16f * it.progress) }
+                    go(Page.Favorites)
+                } catch (stop: CancellationException) { strip.glide(scope, place(page)); throw stop }
+            }
             BoxWithConstraints(Modifier.fillMaxSize().drawWithContent {
                 whole.record { this@drawWithContent.drawContent() }
                 drawLayer(whole)
@@ -135,21 +156,18 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), missed: Int = 0, body: @Composa
                     drawLayer(behind)
                 }.background(LocalLook.current.canvas)) {
                     CompositionLocalProvider(LocalBottom provides if (typing) 12.dp else (arc.height - 26f).dp) {
-                        // A page enters from the side its item has in the bar and pushes the old one a little further.
-                        fun side(from: NavBackStackEntry, to: NavBackStackEntry): Int {
-                            val forward = Page.valueOf(to.destination.route!!) > Page.valueOf(from.destination.route!!)
-                            return if (forward != rtl) 1 else -1
-                        }
-                        NavHost(nav, Page.Favorites.name, Modifier.fillMaxSize().padding(bottom = keyboard)
-                            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)
-                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-                            enterTransition = { slideInHorizontally(tween(320, easing = glide)) { it / 5 * side(initialState, targetState) } + fadeIn(tween(200, 50)) },
-                            exitTransition = { slideOutHorizontally(tween(260, easing = glide)) { -it / 7 * side(initialState, targetState) } + fadeOut(tween(110)) }) {
-                            Page.entries.forEach { p -> composable(p.name) { body(p) } }
+                        val sides = WindowInsets.systemGestures
+                        val direction = LocalLayoutDirection.current
+                        Box(Modifier.fillMaxSize().pointerInput(strip) {
+                            slides(strip, { sides.getLeft(this, direction).toFloat()..(size.width - sides.getRight(this, direction)).toFloat() },
+                                { stage.lifted || veil.intValue > 0 }, beside) { flick -> drop(strip.aim(flick), flick) }
+                        }.padding(bottom = keyboard).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+                            for (p in tabs) if (p in ready) key(p) { Screen(strip, place(p), p == page) { body(p) } }
                         }
                     }
                 }
-                if (!typing) BottomBar(page, arc, behind, Modifier.align(Alignment.BottomCenter), missed, go)
+                if (!typing) BottomBar(page, arc, behind, Modifier.align(Alignment.BottomCenter), missed, strip, beside, { drop(it) }, go)
                 StageLayer(stage)
             }
         }

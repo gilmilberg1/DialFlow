@@ -92,6 +92,14 @@ Letting go reads the finger's speed. Armed, or flicked (1000 dp/s after 32 dp, c
 
 Right is blue with the handset, left green with WhatsApp or purple with the message, rich where the sign stands and lighter at the other end, a soft light along the top. Dark is derived, not drawn. Everything happens in the draw phase (`Slide` is read nowhere else): a pull composes and measures nothing, and `Signs` are prepared once for all rows.
 
+## Dragging a screen
+The five screens stand side by side on one strip in the order of the bar (Strip.kt). One number, `Strip.at`, moves the screens, the dip and the icon in it, so nothing arrives before or after the finger.
+- One to one with the finger. More than half a screen, or a flick, goes on by one. Less goes back. The outer screens give way a little and return. A strip that is still moving can be caught anywhere.
+- Rows, faces, sliders and the strait keep their own sideways gesture: they claim the finger as it goes down (`keeps`), so the screen never moves under them. Keys take a longer way before the screen moves (`firm`), so fast dialling loses no digit.
+- Full lists leave little free room. Two fingers drag the screen from anywhere but a face, and end the pull of a row before it can choose. The dip can also be dragged along the bar.
+- Never while someone is being rearranged or a sheet is open, and never from the edges of the glass, which belong to the phone's way back. Back leans towards the favorites while the finger decides.
+- Every screen stays composed. Only the chosen one (`LocalHere`) may act by itself, counts calls as seen, takes the back key and is read out.
+
 ## Motion
 Presses respond with a spring to 94 %. Pages enter from the side of their item in the bar (320 ms, a fifth of the width) and push the old one out. **The bar is alive:** one spring (damping .82, stiffness 260) carries the dip along the arc to the chosen item, the surface reshapes around it on every frame, and the light travels inside it. The large circle rides in the dip all the way, so the dip is never empty. It works like a lens: what it passes shows in it, large and green. The small circles melt into it as it arrives and come back as it leaves. No item owns the dip. A change of theme dissolves: the last picture of the old theme fades over the new one in 360 ms. Sheets of the settings page rise from the bottom; the cards of a person arrive from 88 % with a spring over a blurred page. The bar shows a real blurred copy of the page under it on Android 12 and later, and a nearly solid surface before that.
 

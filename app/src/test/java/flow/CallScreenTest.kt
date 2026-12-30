@@ -209,5 +209,20 @@ class CallScreenTest {
         assertNull(app.ownDialer())
     }
 
+    @Test fun afterANoTheStepsWaitForTheWayBack() {
+        val back = mutableStateOf(false)
+        ui.setContent { FlowTheme(false) { androidx.compose.foundation.layout.Column { Barred(back.value, { log += "page" }, { log += "again" }, { log += "leave" }) } } }
+        listOf(R.string.full_barred_1, R.string.full_barred_2, R.string.full_barred_3, R.string.full_barred_4).forEach { ui.onNodeWithText(text(it)).assertIsDisplayed() }
+        ui.onNodeWithText(text(R.string.full_again)).assertDoesNotExist()
+        ui.onNodeWithText(text(R.string.full_refused_open)).performClick()
+        ui.onNodeWithText(text(R.string.full_leave)).performClick()
+        back.value = true
+        ui.waitForIdle()
+        ui.onNodeWithText(text(R.string.full_leave)).assertDoesNotExist()
+        ui.onNodeWithText(text(R.string.full_refused_open)).performClick()
+        ui.onNodeWithText(text(R.string.full_again)).performClick()
+        assertEquals(listOf("page", "leave", "page", "again"), log)
+    }
+
     @Test fun handedNumbers() { assertEquals("+97254*#", Handed.digitsOf("+972-54*#;ext=a")) }
 }

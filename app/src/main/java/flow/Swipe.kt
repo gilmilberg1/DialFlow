@@ -158,7 +158,7 @@ fun Modifier.pulls(slide: Slide, swipe: Swipe?): Modifier {
     val scope = rememberCoroutineScope()
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     if (swipe == null) return this
-    return onPlaced { place[0] = it }.pointerInput(glass, direction) {
+    return keeps().onPlaced { place[0] = it }.pointerInput(glass, direction) {
         val speed = VelocityTracker()
         awaitEachGesture {
             // The tap of the row has already claimed the touch. It gives way as soon as the pull takes the movement.

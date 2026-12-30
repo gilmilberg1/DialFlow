@@ -85,7 +85,7 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, stranger: (String) -> U
                         Row(Modifier.widthIn(max = 330.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             row.forEach { c ->
                                 val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                                Column(Modifier.size(key).gives(source, .92f).soft(3.dp, CircleShape, look).background(look.card, CircleShape)
+                                Column(Modifier.size(key).firm().gives(source, .92f).soft(3.dp, CircleShape, look).background(look.card, CircleShape)
                                     .border(1.2.dp, look.edge, CircleShape).combinedClickable(source, null,
                                     onLongClickLabel = if (c == '1') mail else null,
                                     onLongClick = when (c) { '0' -> ({ if (digits.isEmpty()) digits = "+" }); '1' -> ({ send(Action.Call, null, VOICEMAIL) }); else -> null },
@@ -105,7 +105,7 @@ fun Keypad(people: List<Person>, open: (Person) -> Unit, stranger: (String) -> U
                 val ready = again || digits.any(Char::isDigit)
                 val label = stringResource(R.string.call)
                 val tone = look.tone(Action.Chat)
-                Box(Modifier.size(key).tappable(label, ready) {
+                Box(Modifier.size(key).firm().tappable(label, ready) {
                     if (!again) send(Action.Call, null, digits)
                     else scope.launch {
                         val last = try { history!!.load().firstOrNull { it.kind == Kind.Out }?.number } catch (_: RuntimeException) { null }

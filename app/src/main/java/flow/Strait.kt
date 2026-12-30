@@ -154,7 +154,7 @@ fun Strait(at: Animatable<Float, AnimationVector1D>, only: Boolean, missed: Int,
                 }
             }
         }
-        Row(Modifier.width(wide).height(48.dp).then(glass).selectableGroup()
+        Row(Modifier.width(wide).height(48.dp).then(glass).keeps().selectableGroup()
             .draggable(hold, Orientation.Horizontal, onDragStarted = { hand[0] = at.value }, onDragStopped = { v ->
                 val speed = (if (rtl) -v else v) / travel
                 settle(if (abs(speed) > 1.2f) speed > 0 else hand[0] > .5f, speed)

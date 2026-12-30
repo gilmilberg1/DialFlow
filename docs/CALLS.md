@@ -53,7 +53,7 @@ Put `[captures-calls]` in the last commit of a push to have the pictures of both
 An emulator cannot prove: sound, Bluetooth and a car, two SIMs, merging in a real network, the sensor beside the earpiece, Samsung's own behavior.
 
 ## Calls to make on the phone, easiest first
-1. Turn the switch on. If Android speaks of a restricted setting, follow the sheet that opens.
+1. Turn the switch on. On gil's phone Android refused by itself, because the app came from a file (0.6.0, Dec 30). The sheet that opens then has the steps, and stays until he is back from the page of the app (0.6.1).
 2. Unlocked: have someone call. Answer from the top of the screen. Hear and be heard, hang up.
 3. Locked, phone on the table: answer with the button, next time by pulling right.
 4. Decline once with the button, once by pulling down. Let one ring out and look for the missed call.
