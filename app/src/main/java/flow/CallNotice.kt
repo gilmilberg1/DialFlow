@@ -17,6 +17,8 @@ class CallNotice(private val service: Service) {
     private val manager = service.getSystemService(NotificationManager::class.java)
     private var shown = false
     private var last: List<Any?>? = null
+    /** The caller was shown without the bubble so far. When that ends, it has to come up as if new. */
+    private var calmed = false
 
     init {
         try {
@@ -31,17 +33,20 @@ class CallNotice(private val service: Service) {
     /** Whether a caller can really show at the top of the screen. */
     fun heard() = manager.areNotificationsEnabled() && (manager.getNotificationChannel(RINGING)?.importance ?: 0) >= NotificationManager.IMPORTANCE_HIGH
 
-    fun show(board: Board) {
+    fun show(board: Board, open: Boolean) {
         val leg = board.front
         if (leg == null || !leg.state.live) return clear()
         val ringing = leg.state == LegState.Ringing
         // A change of sound or of a button is no news here.
-        val news = listOf(leg.id, leg.state, leg.since, service.nameOf(leg), leg.who?.face, board.other?.id, board.other?.state)
+        val calm = board.calm(open)
+        val news = listOf(calm, leg.id, leg.state, leg.since, service.nameOf(leg), leg.who?.face, board.other?.id, board.other?.state)
         if (news == last) return
         last = news
+        val again = ringing && calmed && !calm
+        calmed = calm
         // Our own drawing of the notification may be refused. A plain one with the same buttons follows then.
         for (rich in listOf(true, false)) {
-            try { return post(if (ringing) INCOMING else ONGOING, build(board, leg, ringing, rich)) }
+            try { return post(if (ringing) INCOMING else ONGOING, build(board, leg, ringing, calm, again, rich)) }
             catch (e: RuntimeException) { Log.w("DialFlowCall", "notification failed, rich $rich", e) }
         }
     }
@@ -58,21 +63,21 @@ class CallNotice(private val service: Service) {
         shown = true
     }
 
-    private fun build(board: Board, leg: Leg, ringing: Boolean, rich: Boolean): Notification {
+    private fun build(board: Board, leg: Leg, ringing: Boolean, calm: Boolean, again: Boolean, rich: Boolean): Notification {
         val name = service.nameOf(leg)
         val screen = PendingIntent.getActivity(service, 1, screen(service), FLAGS)
         val answer = PendingIntent.getActivity(service, 2, screen(service).setAction(ANSWER).putExtra(ID, leg.id), FLAGS)
         val end = PendingIntent.getBroadcast(service, 3, Intent(service, CallReceiver::class.java).setAction(if (ringing) DECLINE else END).putExtra(ID, leg.id), FLAGS)
         val look = Icon.createWithResource(service, R.drawable.call_mark)
         val since = leg.since.takeIf { it > 0 && leg.state == LegState.Active }
-        val out = Notification.Builder(service, if (ringing) RINGING else TALKING)
+        val out = Notification.Builder(service, if (ringing && !calm) RINGING else TALKING)
             .setSmallIcon(look).setContentTitle(name).setContentText(service.lineOf(board, leg)).setContentIntent(screen)
-            .setCategory(Notification.CATEGORY_CALL).setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(Notification.CATEGORY_CALL).setOngoing(true).setOnlyAlertOnce(!again).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setColor(0xff219f50.toInt()).setShowWhen(since != null).setUsesChronometer(since != null)
         since?.let { out.setWhen(it) }
         if (Build.VERSION.SDK_INT >= 31) out.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         // Lights the screen of a locked phone. On a phone in use Android shows the notification at the top instead.
-        if (ringing) out.setFullScreenIntent(screen, true)
+        if (ringing && !calm) out.setFullScreenIntent(screen, true)
         val face = if (rich) leg.who?.face?.asAndroidBitmap()?.let { round(it) } else null
         if (rich && Build.VERSION.SDK_INT >= 31) {
             val person = android.app.Person.Builder().setName(name).setImportant(true).apply { if (face != null) setIcon(Icon.createWithBitmap(face)) }.build()
@@ -88,6 +93,7 @@ class CallNotice(private val service: Service) {
 
     fun clear() {
         last = null
+        calmed = false
         if (!shown) return
         shown = false
         service.stopForeground(Service.STOP_FOREGROUND_REMOVE)

@@ -142,6 +142,10 @@ swipe $fx $fy2 $((fx + 300)) $((fy2 + 10)); expect "second call answered by pull
 sh input tap $hold; sleep 3; expect "swap keeps both" until_phone "ACTIVE ON_HOLD"; expect "swap: the first one talks" noticed "אמא"; shot 22-swapped
 sh input tap $red; sleep 3; expect "hanging up leaves the other" some_call; shot 23-one-left
 sh input tap $red; expect "both ended" until_phone ""; sleep 6
+# Someone who has left the call screen gets the second caller at the top again.
+out $mum || true; sh input keyevent HOME; sleep 2; expect "away from the call: the second one rings" second $dan; sleep 2.5; shot 25-second-away
+expect "away from the call: the screen stays" not_in_front CallActivity; pick; expect "away from the call: answered at the top" until_phone "ACTIVE ON_HOLD"
+finish $dan; finish $mum; until_phone "" || true; sleep 5
 
 step "End and answer"
 out $mum || true; expect "end and answer: the second one rings" second $dan; sleep 3.5

@@ -31,6 +31,7 @@ A missed incoming call is the worst failure. Therefore:
 - The caller is shown with the bare number first. Name, picture and WhatsApp follow, each on its own, and every failure ends in fewer details (`quietly`).
 - Each step of the service stands alone (`step`), so a refused notification does not stop the screen.
 - The notification comes first and can answer and decline. On a locked phone, or where notifications are off, the screen is also started directly.
+- A second caller comes without the bubble at the top only while our own screen is in front and shows both calls (`Board.calm`). Whoever leaves that screen gets the bubble.
 - `onBind` returns Android's own binder, never null.
 - If our process dies during a call, Android goes on with the phone's own dialer. `Crash` remembers it, and for a day, or until the next version, calls use `PlainCallActivity`: a name and Android's own buttons.
 - The service and its screens are aware of direct boot, for a call between a restart and the first unlock. Nothing is read from storage then.

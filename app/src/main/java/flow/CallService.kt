@@ -56,6 +56,8 @@ class CallService : InCallService(), Hand {
             if (power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK))
                 dark = power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "DialFlow:call").apply { setReferenceCounted(false) }
         }
+        // Someone who leaves our screen while a second caller waits gets that caller at the top of the next one.
+        scope.launch { Desk.open.collect { open -> step("notice") { if (board.live) notice.show(board, open) } } }
         scope.launch { quietly { if (unlocked) region = options.first().region } }
     }
 
@@ -225,7 +227,7 @@ class CallService : InCallService(), Hand {
             if (now.find(id)?.state != LegState.Ringing) next = null
             else if (now.freeFor(id)) { next = null; answer(id) }
         }
-        step("notice") { notice.show(now) }
+        step("notice") { notice.show(now, Desk.open.value) }
         step("sensor") { dim(now.dark) }
     }
 

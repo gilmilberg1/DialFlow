@@ -102,6 +102,11 @@ data class Board(val legs: List<Leg> = emptyList(), val sound: Sound = Sound()) 
     val ends get() = first(LegState.Active, LegState.Dialing, LegState.Choosing, LegState.Held)
     /** Only while a call is held against the ear does the phone go dark near the face. While someone rings it has to stay lit. */
     val dark get() = busy && !rings && (sound.current?.kind ?: WayKind.Ear) == WayKind.Ear
+    /**
+     * Whether a second caller may stay without the bubble at the top of the screen: only while our own screen is in front
+     * and shows that caller, because the bubble would cover the card of the other call. In every other case it has to come.
+     */
+    fun calm(open: Boolean) = open && front?.state == LegState.Ringing && other?.state?.live == true
     /** Two calls that the network can join. */
     val joins get() = legs.filter { it.state == LegState.Active || it.state == LegState.Held }.let { two ->
         two.size == 2 && two.any { Can.Merge in it.can }

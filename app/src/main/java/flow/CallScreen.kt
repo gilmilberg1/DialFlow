@@ -186,7 +186,6 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
     for ((one, goal) in listOfNotNull(leg to big, other?.let { it to small })) {
         val place = places.getOrPut(one.id) { Animatable(if (goal == big) goal.copy(r = goal.r * .86f) else goal, spots) }
         LaunchedEffect(one.id, goal, still) { if (still) place.snapTo(goal) else place.animateTo(goal, soft()) }
-        if (still && place.value != goal) LaunchedEffect(goal) { place.snapTo(goal) }
     }
     LaunchedEffect(leg.id, other?.id) { places.keys.retainAll(setOfNotNull(leg.id, other?.id)) }
 
@@ -198,7 +197,7 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
 
     val scratch = remember { Path() }
     Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-        val place = places[leg.id]?.value ?: big
+        val place = if (still) big else places[leg.id]?.value ?: big
         val k = paper.k
         val c = Offset(place.x, place.y) * k
         val t = clock.value
@@ -245,7 +244,8 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
         val main = one.id == leg.id
         places[one.id]?.let { place ->
             Face(one, {
-                val spot = place.value
+                // Without animations it stands in its place at once, not one picture later.
+                val spot = if (still) (if (main) big else small) else place.value
                 // Between the card and the ring a picture travels on an arc, the two on opposite sides, so that they pass each other.
                 val way = ((spot.r - small.r) / (90f - small.r)).coerceIn(0f, 1f)
                 val bend = if (other == null || scene == Scene.Incoming) 0f else sin(PI.toFloat() * way) * if (main) 58f else -58f
@@ -283,7 +283,7 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
     val line = remember(leg.id) { Animatable(names) }
     val grow = remember(leg.id) { Animatable(size) }
     LaunchedEffect(leg.id, names, size) { if (still) { line.snapTo(names); grow.snapTo(size) } else { launch { grow.animateTo(size, soft()) }; line.animateTo(names, soft()) } }
-    Word(name, size, tint.ink, Modifier.at(paper.k) { Offset(paper.cx, line.value) }.graphicsLayer { alpha = fresh.value; val g = grow.value / size; scaleX = g; scaleY = g }.semantics { heading() }, FontWeight.Bold)
+    Word(name, size, tint.ink, Modifier.at(paper.k) { Offset(paper.cx, if (still) names else line.value) }.graphicsLayer { alpha = fresh.value; val g = if (still) 1f else grow.value / size; scaleX = g; scaleY = g }.semantics { heading() }, FontWeight.Bold)
     val below = rememberFresh(leg.id to (scene to keys))
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = below.value }) {
     if (scene == Scene.Incoming) {

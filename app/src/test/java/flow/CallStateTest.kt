@@ -75,6 +75,14 @@ class CallStateTest {
         assertEquals("2", b.ends!!.id)
     }
 
+    @Test fun theBubbleStaysAwayOnlyWhileOurScreenShowsASecondCaller() {
+        val two = board(leg("1", LegState.Active, since = 5), leg("2", LegState.Ringing))
+        assertTrue(two.calm(true)); assertFalse("another app is in front", two.calm(false))
+        assertFalse("the first caller always comes loudly", board(leg("1", LegState.Ringing)).calm(true))
+        assertFalse(board(leg("1", LegState.Active, since = 5)).calm(true))
+        assertFalse("an end on the screen is no call", board(leg("1", LegState.Active, since = 5)).drop("1", 9).put(leg("2", LegState.Ringing)).calm(true))
+    }
+
     @Test fun decliningTheSecondLeavesTheFirstAlone() {
         val b = board(leg("1", LegState.Active, since = 5), leg("2", LegState.Ringing)).drop("2", 9)
         assertEquals(Scene.Talking, b.scene); assertEquals("1", b.front!!.id)
