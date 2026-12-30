@@ -418,6 +418,8 @@ class UiTest {
         visible("Recent calls")
         ui.waitUntil(10000) { ui.onAllNodesWithText("Test 2").fetchSemanticsNodes().size == 2 }
         ui.onNode(hasScrollToIndexAction()).performScrollToIndex(4)
+        // To the very end, with a finger that starts on a call.
+        ui.onNode(hasScrollToIndexAction()).performTouchInput { swipe(Offset(60f, height * .6f), Offset(60f, 10f), 200) }
         ui.waitForIdle()
         ui.onAllNodesWithText("0545550", substring = true).assertCountEquals(NEWEST - 1)
         // The last row clears the bar, and a scroll calls nobody.
