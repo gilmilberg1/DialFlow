@@ -86,6 +86,9 @@ jobs:
           # swiftshader_indirect crashes while it draws the blurred overlay, lavapipe does not.
           - { part: drag, gpu: lavapipe, folder: drag }
           - { part: concept, gpu: lavapipe, folder: concept }
+          # The full dialer with simulated calls: on a phone in use, and on a locked one with crashes and a restart.
+          - { part: calls, gpu: lavapipe, folder: calls, script: calls-check.sh }
+          - { part: locked, gpu: lavapipe, folder: calls-locked, script: calls-check.sh }
     name: device ${{ matrix.folder }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -113,7 +116,7 @@ jobs:
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done' || { tail -50 emulator.log; exit 1; }
       - name: Drive the app
         timeout-minutes: 10
-        run: ./scripts/device-check.sh apk shots ${{ matrix.part }}
+        run: ./scripts/${{ matrix.script || 'device-check.sh' }} apk shots ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

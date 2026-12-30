@@ -5,6 +5,12 @@
     <uses-permission android:name="android.permission.READ_CALL_LOG"/>
     <!-- Names the two SIM cards. Asked for only when someone chooses one for a person. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
+    <!-- The full dialer. None of these is used, and nothing is asked for, while its switch is off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <queries>
         <package android:name="com.whatsapp"/>
@@ -18,5 +24,36 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- What makes an app a phone app in Android's eyes. Disabled until the switch is turned on, see FullDialer.kt. -->
+        <activity-alias android:name="flow.PhoneDoor" android:targetActivity="flow.MainActivity" android:exported="true" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL"/>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="tel"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="vnd.android.cursor.dir/calls"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- Android binds it only while DialFlow is the default phone app. It rings by itself, so there is no IN_CALL_SERVICE_RINGING.
+             Aware of direct boot: a call can come after a restart, before the phone was unlocked. -->
+        <service android:name="flow.CallService" android:exported="true" android:directBootAware="true" android:foregroundServiceType="phoneCall"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true"/>
+            <intent-filter><action android:name="android.telecom.InCallService"/></intent-filter>
+        </service>
+        <receiver android:name="flow.CallReceiver" android:exported="false" android:directBootAware="true"/>
+        <activity android:name="flow.CallActivity" android:exported="false" android:directBootAware="true" android:launchMode="singleTask" android:taskAffinity="app.dialflow.android.call"
+            android:excludeFromRecents="true" android:screenOrientation="portrait" android:showWhenLocked="true" android:turnScreenOn="true" android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"/>
+        <activity android:name="flow.PlainCallActivity" android:exported="false" android:directBootAware="true" android:launchMode="singleTask" android:taskAffinity="app.dialflow.android.call"
+            android:excludeFromRecents="true" android:showWhenLocked="true" android:turnScreenOn="true"/>
     </application>
 </manifest>

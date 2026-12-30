@@ -57,7 +57,8 @@ class AndroidDispatcher(private val context: Context, private val route: Route, 
         val pm = context.packageManager
         when (request.action) {
             Action.Call -> {
-                if (route == Route.OpenDial) return context.launchSafe(Intent(Intent.ACTION_DIAL, uri))
+                // Emergency numbers and service codes belong to the phone's own dialer, also while DialFlow is the phone app.
+                if (route == Route.OpenDial) return context.launchSafe(Intent(Intent.ACTION_DIAL, uri).setPackage(context.ownDialer()))
                 val unsafe = dialable.any { it == '*' || it == '#' } || dialable.length < 7 ||
                     runCatching { PhoneNumberUtils.isEmergencyNumber(dialable) }.getOrDefault(true)
                 when {

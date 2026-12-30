@@ -1,0 +1,195 @@
+package flow
+
+import android.Manifest
+import android.content.*
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.provider.ContactsContract
+import android.provider.ContactsContract.PhoneLookup
+import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.*
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.*
+import org.robolectric.shadows.ShadowContentResolver
+
+@RunWith(RobolectricTestRunner::class)
+@LooperMode(LooperMode.Mode.PAUSED)
+@Config(sdk = [35], qualifiers = "iw-rIL-w384dp-h832dp-mdpi")
+class CallScreenTest {
+    @get:Rule val ui = createComposeRule()
+    private val app get() = RuntimeEnvironment.getApplication()
+    private val log = mutableListOf<String>()
+    private val hand = object : Hand {
+        override fun answer(id: String) { log += "answer $id" }
+        override fun endAndAnswer(id: String) { log += "endAndAnswer $id" }
+        override fun decline(id: String, text: String?) { log += if (text == null) "decline $id" else "reply $id" }
+        override fun hangUp(id: String) { log += "hangUp $id" }
+        override fun hold(id: String, on: Boolean) { log += "hold $id $on" }
+        override fun swap() { log += "swap" }
+        override fun merge() { log += "merge" }
+        override fun mute(on: Boolean) { log += "mute $on" }
+        override fun route(way: Way) { log += "route ${way.kind}" }
+        override fun tone(key: Char) { log += "tone $key" }
+        override fun toneOff() { log += "off" }
+        override fun digits(id: String, send: Boolean) { log += "digits $send" }
+        override fun choose(id: String, sim: String?) { log += "choose $sim" }
+        override fun sims(id: String) = listOf(Sim("a", "Partner"), Sim("b", "Cellcom"))
+    }
+    private val beside = object : Beside {
+        override fun chat(leg: Leg) { log += "chat ${leg.id}" }
+        override fun message(leg: Leg) { log += "message ${leg.id}" }
+        override fun favorites() { log += "favorites" }
+        override fun redial(leg: Leg) { log += "redial ${leg.id}" }
+    }
+    private val everything = setOf(Can.Hold, Can.Mute, Can.Message, Can.Merge)
+    private val person = Person("k", "דנה", null, listOf(Line("0545550101", "נייד")))
+    private fun leg(id: String, state: LegState, name: String? = "דנה") = Leg(id, state, "054-555-0101", who = name?.let { Who(it, "נייד", person = person) }, incoming = true, since = if (state == LegState.Ringing) 0 else 1000, sim = "SIM 1", can = everything)
+    private val sound = Sound(listOf(Way("1", WayKind.Ear), Way("2", WayKind.Speaker), Way("3", WayKind.Bluetooth, "Car")), "1")
+    private var board by mutableStateOf(Board())
+    private var covered by mutableStateOf(false)
+    private fun text(id: Int, vararg a: Any) = app.getString(id, *a)
+    private fun show(first: Board) {
+        board = first
+        ui.setContent { CompositionLocalProvider(LocalStill provides true) { FlowTheme(false) { CallScreen(board, hand, beside, covered, now = { 103_000 }) } } }
+        ui.waitForIdle()
+        // A finger that was already on its way when the screen came up is not taken.
+        android.os.SystemClock.sleep(700)
+    }
+    private fun press(id: Int) = ui.onNode(hasContentDescription(text(id)) and hasClickAction()).performTouchInput { click() }
+
+    @Test fun incomingButtons() {
+        show(Board(listOf(leg("1", LegState.Ringing)), sound))
+        ui.onNodeWithText("דנה").assertIsDisplayed()
+        press(R.string.answer); press(R.string.decline)
+        assertEquals(listOf("answer 1", "decline 1"), log)
+    }
+
+    @Test fun aNumberWithoutAnyLookupStillHasEverything() {
+        show(Board(listOf(Leg("1", LegState.Ringing, "054-555-0199", incoming = true))))
+        ui.onNodeWithText("\u2066054-555-0199\u2069").assertIsDisplayed()
+        press(R.string.answer)
+        assertEquals(listOf("answer 1"), log)
+        board = Board(listOf(Leg("2", LegState.Ringing, shown = Shown.Hidden, incoming = true)))
+        ui.waitForIdle()
+        ui.onNodeWithText(text(R.string.hidden_number)).assertIsDisplayed()
+    }
+
+    @Test fun pullingThePicture() {
+        show(Board(listOf(leg("1", LegState.Ringing)), sound))
+        val face = ui.onNodeWithContentDescription(text(R.string.pull_hint))
+        fun pull(x: Float, y: Float) { face.performTouchInput { down(center); for (i in 1..10) moveTo(center + Offset(x, y) * (i / 10f), delayMillis = 20); up() }; ui.waitForIdle() }
+        pull(60f, 0f); pull(80f, 80f)
+        assertTrue(log.isEmpty())
+        pull(100f, 0f); pull(0f, 120f); pull(0f, -100f)
+        assertEquals(listOf("answer 1", "decline 1", "chat 1"), log)
+    }
+
+    @Test fun coveredButtonsDoNothingAndPullingStillAnswers() {
+        covered = true
+        show(Board(listOf(leg("1", LegState.Ringing)), sound))
+        press(R.string.answer); press(R.string.decline)
+        assertTrue(log.isEmpty())
+        ui.onNodeWithText(text(R.string.covered)).assertExists()
+        ui.onNodeWithContentDescription(text(R.string.pull_hint)).performTouchInput { down(center); for (i in 1..12) moveTo(center + Offset(10f * i, 0f), delayMillis = 20); up() }
+        assertEquals(listOf("answer 1"), log)
+    }
+
+    @Test fun runningCall() {
+        show(Board(listOf(leg("1", LegState.Active)), sound))
+        ui.onNodeWithText("01:42").assertExists()
+        for (id in listOf(R.string.speaker, R.string.mute, R.string.hold, R.string.bluetooth.takeIf { false } ?: R.string.add_call)) ui.onNodeWithText(text(id)).performClick()
+        press(R.string.hang_up)
+        assertEquals(listOf("route Speaker", "mute true", "hold 1 true", "favorites", "hangUp 1"), log)
+        log.clear()
+        board = board.copy(sound = sound.copy(now = "2", muted = true)); ui.waitForIdle()
+        ui.onNodeWithText(text(R.string.speaker_on)).performClick(); ui.onNodeWithText(text(R.string.muted)).performClick()
+        assertEquals(listOf("route Ear", "mute false"), log)
+        log.clear()
+        board = Board(listOf(leg("1", LegState.Held)), sound); ui.waitForIdle()
+        ui.onNodeWithText(text(R.string.resume)).performClick()
+        assertEquals(listOf("hold 1 false"), log)
+    }
+
+    @Test fun keysSendTones() {
+        show(Board(listOf(leg("1", LegState.Active)), sound))
+        ui.onNodeWithText(text(R.string.call_keys)).performClick(); ui.waitForIdle()
+        ui.onNodeWithText("5").performTouchInput { click() }; ui.onNodeWithText("#").performTouchInput { click() }
+        assertEquals(listOf("tone 5", "off", "tone #", "off"), log)
+        ui.onNodeWithText(text(R.string.hide_keys)).performClick(); ui.waitForIdle()
+        ui.onNodeWithText(text(R.string.speaker)).assertExists()
+    }
+
+    @Test fun secondCaller() {
+        show(Board(listOf(leg("1", LegState.Active), leg("2", LegState.Ringing, "דניאל")), sound))
+        ui.onNodeWithText("דניאל").assertExists(); ui.onNodeWithText(text(R.string.answer_holds, "דנה")).assertExists()
+        ui.onNodeWithText(text(R.string.end_and_answer, "דנה")).performClick()
+        press(R.string.answer); press(R.string.decline)
+        assertEquals(listOf("endAndAnswer 2", "answer 2", "decline 2"), log)
+        log.clear()
+        board = Board(listOf(leg("1", LegState.Held), leg("2", LegState.Active, "דניאל")), sound); ui.waitForIdle()
+        ui.onNodeWithText(text(R.string.swap)).performClick(); ui.onNodeWithText(text(R.string.merge)).performClick(); press(R.string.hang_up)
+        assertEquals(listOf("swap", "merge", "hangUp 2"), log)
+    }
+
+    @Test fun endOfACall() {
+        show(Board(listOf(leg("1", LegState.Active)), sound).drop("1", 207_000))
+        ui.onNodeWithText(text(R.string.lasted, "\u206603:26\u2069")).assertExists()
+        press(R.string.redial)
+        assertEquals(listOf("redial 1"), log)
+    }
+
+    @Test fun twoSimsAndNoChoice() {
+        show(Board(listOf(leg("1", LegState.Choosing).copy(incoming = false))))
+        ui.onNodeWithText("Cellcom").performClick()
+        assertEquals("choose b", log.first())
+    }
+
+    // The lookup.
+    private class Contacts(private val answer: (Uri) -> Cursor?) : ContentProvider() {
+        override fun onCreate() = true
+        override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?) = answer(uri)
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, s: String?, a: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, s: String?, a: Array<out String>?) = 0
+    }
+    private fun find(directory: Directory, answer: (Uri) -> Cursor?): List<Who> {
+        ShadowContentResolver.registerProviderInternal(ContactsContract.AUTHORITY, Contacts(answer))
+        return mutableListOf<Who>().also { out -> runBlocking { CallerLookup(app, directory).find("0545550101") { out += it } } }
+    }
+    private fun dana() = MatrixCursor(arrayOf(PhoneLookup.CONTACT_ID, PhoneLookup.DISPLAY_NAME, PhoneLookup.TYPE, PhoneLookup.LABEL, PhoneLookup.PHOTO_URI)).apply { addRow(arrayOf(7L, "Dana", 2, null, "content://com.android.contacts/photo/7")) }
+    private fun directory(work: () -> List<Person>) = object : Directory { override suspend fun load(id: Long?) = work(); override suspend fun resolve(key: String): Person? = null }
+
+    @Test fun lookupFailures() {
+        shadowOf(app).denyPermissions(Manifest.permission.READ_CONTACTS)
+        assertTrue(find(directory { listOf(person) }) { dana() }.isEmpty())
+        shadowOf(app).grantPermissions(Manifest.permission.READ_CONTACTS)
+        assertTrue("a broken provider", find(directory { listOf(person) }) { throw IllegalStateException("broken") }.isEmpty())
+        assertTrue("no provider answer", find(directory { listOf(person) }) { null }.isEmpty())
+        assertTrue("a stranger", find(directory { listOf(person) }) { MatrixCursor(arrayOf("a")) }.isEmpty())
+        val named = find(directory { throw SecurityException("revoked") }) { dana() }
+        assertEquals("the name stands without picture and without the whole contact", listOf("Dana"), named.map { it.name })
+        assertNull(named.single().person)
+        val whole = find(directory { listOf(person) }) { dana() }
+        assertEquals(person, whole.last().person); assertNull(whole.first().person)
+    }
+
+    @Test fun aHugePictureIsReadSmall() { assertEquals(1, CallerLookup.sample(500)); assertEquals(8, CallerLookup.sample(4000)); assertEquals(1, CallerLookup.sample(0)) }
+
+    @Test fun theDoorIsClosedUntilTheSwitchIsTurnedOn() {
+        val dial = Intent(Intent.ACTION_DIAL).setPackage(app.packageName)
+        assertTrue(app.packageManager.queryIntentActivities(dial, 0).isEmpty())
+        assertFalse(PhoneRole(app).ours())
+        assertNull(app.ownDialer())
+    }
+
+    @Test fun handedNumbers() { assertEquals("+97254*#", Handed.digitsOf("+972-54*#;ext=a")) }
+}

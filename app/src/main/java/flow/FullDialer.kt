@@ -1,0 +1,164 @@
+package flow
+
+import android.Manifest
+import android.app.NotificationManager
+import android.app.role.RoleManager
+import android.content.*
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.telecom.TelecomManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
+import androidx.lifecycle.compose.*
+import kotlinx.coroutines.*
+
+/**
+ * The switch between the phone's own dialer and ours. Android alone decides who the phone app is, so nothing is stored
+ * here: the switch shows what Android says.
+ *
+ * While it is off, the part of the app that offers to be a phone app ([door]) does not exist for Android. Nothing on the
+ * phone can notice that DialFlow could be one. Turning it on opens the door and lets Android ask. Turning it off closes
+ * the door, and Android gives the role back to the phone's own dialer.
+ */
+class PhoneRole(private val context: Context) {
+    private val telecom = context.getSystemService(TelecomManager::class.java)
+    private val door = ComponentName(context, "flow.PhoneDoor")
+
+    fun ours() = try { telecom?.defaultDialerPackage == context.packageName } catch (_: RuntimeException) { false }
+    fun possible() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+    private fun open(on: Boolean) = context.packageManager.setComponentEnabledSetting(door,
+        if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+
+    /** Android's own question. */
+    fun question(): Intent {
+        open(true)
+        return if (Build.VERSION.SDK_INT >= 29) context.getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_DIALER)
+        else @Suppress("DEPRECATION") Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER).putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, context.packageName)
+    }
+    /** After a no, or after going back in the phone's settings, the door closes again. */
+    fun settle() { if (!ours()) runCatching { open(false) } }
+    /** Never during a call: whoever is on the line would lose the screen. */
+    suspend fun giveBack(): Boolean {
+        if (Desk.board.value.live) return false
+        runCatching { open(false) }
+        repeat(20) { if (!ours()) return true; delay(150) }
+        return !ours()
+    }
+    val settings get() = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+    val details get() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    fun heard() = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+    val notices get() = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+}
+
+/** The phone's own dialer, for what must stay with it: emergency numbers and service codes. */
+fun Context.ownDialer(): String? = try {
+    val telecom = getSystemService(TelecomManager::class.java)
+    if (telecom?.defaultDialerPackage != packageName) null else if (Build.VERSION.SDK_INT >= 29) telecom.systemDialerPackage else null
+} catch (_: RuntimeException) { null }
+
+private enum class Asking { On, Refused, Off }
+
+/** The row of the switch with its warning, for the calls card of the settings page. */
+@Composable
+fun FullDialer() {
+    val look = LocalLook.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val role = remember { PhoneRole(context.applicationContext) }
+    if (!remember { role.possible() }) return
+    var on by remember { mutableStateOf(role.ours()) }
+    var heard by remember { mutableStateOf(role.heard()) }
+    var asking by remember { mutableStateOf<Asking?>(null) }
+    var waiting by remember { mutableStateOf(false) }
+    val notices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { heard = role.heard() }
+    val answer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        waiting = false
+        on = role.ours()
+        if (!on) { role.settle(); asking = Asking.Refused }
+        else if (!role.heard() && Build.VERSION.SDK_INT >= 33) notices.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    // The phone's settings can change the role as well.
+    LifecycleResumeEffect(role) {
+        on = role.ours(); heard = role.heard()
+        if (!waiting) role.settle()
+        onPauseOrDispose {}
+    }
+    fun turnOff() { scope.launch { on = false; if (!role.giveBack()) { on = role.ours(); asking = Asking.Off } } }
+
+    val source = remember { MutableInteractionSource() }
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(on, source, null, role = androidx.compose.ui.semantics.Role.Switch) { if (it) asking = Asking.On else turnOff() },
+            Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 6.dp)) {
+                Text(stringResource(R.string.full_dialer), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.full_dialer_line), color = look.muted, fontSize = 12.5.sp, lineHeight = 17.sp)
+            }
+            Toggle(on)
+        }
+        val shape = RoundedCornerShape(11.dp)
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp).background(if (look.dark) Color(0xff2b2519) else Color(0xfffdf7ec), shape).border(1.dp, if (look.dark) Color(0xff453a26) else Color(0xfff3e3c8), shape)
+            .padding(horizontal = 12.dp, vertical = 11.dp), Arrangement.spacedBy(10.dp)) {
+            Icon(CallGlyphs.info, null, Modifier.padding(top = 2.dp).size(16.dp), tint = if (look.dark) Color(0xffe0ac66) else Color(0xffb9803a))
+            Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                val ink = if (look.dark) Color(0xffe5d5b8) else Color(0xff5d4a2f)
+                Text(stringResource(R.string.full_dialer_warn), color = ink, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(stringResource(R.string.full_dialer_back), color = if (look.dark) Color(0xfff3e6cd) else Color(0xff4a3a22), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+        AnimatedVisibility(on && !heard) {
+            Column(Modifier.padding(top = 8.dp)) {
+                Text(stringResource(R.string.full_quiet), color = look.danger, fontSize = 13.sp, lineHeight = 18.sp)
+                TextAction(stringResource(R.string.full_quiet_open), strong = true) { context.launchSafe(role.notices) }
+            }
+        }
+    }
+    when (asking) {
+        null -> Unit
+        Asking.On -> Tray(stringResource(R.string.full_on_title), { asking = null }) { leave ->
+            listOf(R.string.full_on_1, R.string.full_on_2, R.string.full_on_3, R.string.full_dialer_warn).forEach { Step(stringResource(it)) }
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
+                Block(stringResource(R.string.full_on_go), Modifier.weight(1f), look.leaf) {
+                    waiting = true
+                    asking = null
+                    try { answer.launch(role.question()) } catch (_: RuntimeException) { waiting = false; role.settle(); asking = Asking.Refused }
+                }
+                Block(stringResource(R.string.cancel), Modifier.weight(1f), onClick = leave)
+            }
+        }
+        Asking.Refused -> Last(R.string.full_refused_title, R.string.full_refused, R.string.full_refused_open, { asking = null }) { context.launchSafe(role.details) }
+        Asking.Off -> Last(R.string.full_off_title, R.string.full_off, R.string.full_off_open, { asking = null }) { context.launchSafe(role.settings) }
+    }
+}
+
+@Composable
+private fun Step(text: String) = Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), Arrangement.spacedBy(12.dp)) {
+    Box(Modifier.padding(top = 8.dp).size(6.dp).background(LocalLook.current.star, CircleShape))
+    Text(text, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 22.sp)
+}
+
+@Composable
+private fun Last(title: Int, text: Int, go: Int, dismiss: () -> Unit, act: () -> Unit) = Tray(stringResource(title), dismiss) { leave ->
+    Text(stringResource(text), Modifier.padding(horizontal = 10.dp), fontSize = 16.sp, lineHeight = 23.sp)
+    Row(Modifier.fillMaxWidth().padding(top = 18.dp), Arrangement.spacedBy(12.dp)) {
+        Block(stringResource(go), Modifier.weight(1f), LocalLook.current.leaf) { leave(); act() }
+        Block(stringResource(R.string.cancel), Modifier.weight(1f), onClick = leave)
+    }
+}

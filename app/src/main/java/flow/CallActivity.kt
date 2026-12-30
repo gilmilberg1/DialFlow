@@ -1,0 +1,169 @@
+package flow
+
+import android.app.KeyguardManager
+import android.content.*
+import android.hardware.*
+import android.net.Uri
+import android.os.*
+import android.telecom.TelecomManager
+import android.view.WindowManager
+import androidx.activity.*
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalView
+import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+/** What both call screens share: they stand over the lock screen, and an answer that started them comes before any drawing. */
+internal fun ComponentActivity.standOver() {
+    if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+    else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+}
+/** The answer button of the notification opens the screen, and the screen answers first of all. */
+internal fun answerFrom(intent: Intent?) {
+    if (intent?.action != CallNotice.ANSWER) return
+    val id = intent.getStringExtra(CallNotice.ID) ?: return
+    intent.action = null
+    if (Desk.board.value.find(id)?.state == LegState.Ringing) Desk.hand?.answer(id)
+}
+
+/** Shows [Desk.board] and nothing else. It can be closed, turned or killed without any effect on the call. */
+class CallActivity : ComponentActivity(), SensorEventListener, Beside {
+    private var covered by mutableStateOf(false)
+    private val sensors by lazy { getSystemService(SensorManager::class.java) }
+    private var listening = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        answerFrom(intent)
+        super.onCreate(savedInstanceState)
+        if (Desk.board.value.legs.isEmpty()) return finishAndRemoveTask()
+        standOver()
+        enableEdgeToEdge()
+        onBackPressedDispatcher.addCallback(this) { if (Desk.board.value.live) moveTaskToBack(true) else close() }
+        lifecycleScope.launch { Desk.board.collect { board ->
+            if (board.rings) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            listen(board.rings)
+            // A missed or declined caller leaves at once. One with an end to show closes through the screen itself.
+            if (board.legs.isEmpty()) { delay(260); if (Desk.board.value.legs.isEmpty()) finishAndRemoveTask() }
+        } }
+        val still = Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()
+        val prefs = if (unlocked) options.catch { emit(Options()) } else flowOf(Options())
+        setContent {
+            val options by remember { prefs }.collectAsStateWithLifecycle(Options())
+            val board by Desk.board.collectAsStateWithLifecycle()
+            val dark = when (options.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+            val view = LocalView.current
+            SideEffect { WindowCompat.getInsetsController(window, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
+            CompositionLocalProvider(LocalStill provides still) {
+                FlowTheme(dark) { CallScreen(board, Desk.hand, this, covered, options.vibrate) }
+            }
+        }
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        answerFrom(intent)
+    }
+    override fun onStart() { super.onStart(); Desk.open.value = true }
+    override fun onStop() {
+        super.onStop()
+        Desk.open.value = false
+        // The end of a call is not worth coming back to.
+        if (!Desk.board.value.live) close()
+    }
+    override fun onDestroy() { listen(false); super.onDestroy() }
+
+    /** Only while someone calls. During a call the service lets Android darken the screen by itself. */
+    private fun listen(on: Boolean) {
+        if (on == listening) return
+        listening = on
+        if (!on) { sensors?.unregisterListener(this); covered = false; return }
+        sensors?.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let { sensors?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+    }
+    override fun onSensorChanged(event: SensorEvent) { covered = event.values.firstOrNull()?.let { it < minOf(event.sensor.maximumRange, 5f) } == true }
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    /** Runs [work] on an open phone. Someone who changes their mind at the lock leaves everything as it was. */
+    private fun opened(work: () -> Unit) {
+        val guard = getSystemService(KeyguardManager::class.java)
+        if (!guard.isKeyguardLocked) return work()
+        guard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() { override fun onDismissSucceeded() = work() })
+    }
+    private fun leaveFor(intent: Intent): Boolean = launchSafe(intent)
+
+    override fun chat(leg: Leg) = opened {
+        if (leg.state == LegState.Ringing) Desk.hand?.decline(leg.id)
+        val line = leg.who?.person?.let { p -> p.able(Action.Chat).let { able -> able.find { tail(it.raw) == tail(leg.number) } ?: able.firstOrNull() } }?.raw ?: leg.number
+        lifecycleScope.launch {
+            val region = quietly { options.first().region } ?: "IL"
+            val link = chatLink(line, region)
+            val sent = link != null && listOf("com.whatsapp", "com.whatsapp.w4b").any { leaveFor(Intent(Intent.ACTION_VIEW, link.toUri()).setPackage(it)) }
+            if (!sent) leaveFor(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", line, null)))
+        }
+    }
+    override fun message(leg: Leg) = opened {
+        if (leg.state == LegState.Ringing) Desk.hand?.decline(leg.id)
+        leaveFor(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", leg.number, null)))
+    }
+    override fun favorites() = opened {
+        leaveFor(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        if (!Desk.board.value.live) close()
+    }
+    override fun redial(leg: Leg) {
+        Desk.board.update { it.clear() }
+        leaveFor(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", android.telephony.PhoneNumberUtils.stripSeparators(leg.number), null)))
+    }
+    override fun close() {
+        Desk.board.update { it.clear() }
+        if (!Desk.board.value.live) finishAndRemoveTask()
+    }
+}
+
+/**
+ * The call screen without any drawing of our own: a name, and buttons that Android draws. It is used for a day after
+ * the other screen has crashed during a call, so that the next call can surely be answered and ended.
+ */
+class PlainCallActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        answerFrom(intent)
+        super.onCreate(savedInstanceState)
+        if (!Desk.board.value.live) return finishAndRemoveTask()
+        standOver()
+        val space = (24 * resources.displayMetrics.density).toInt()
+        val page = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(space, space, space, space); fitsSystemWindows = true }
+        fun text(size: Float) = android.widget.TextView(this).apply { textSize = size; gravity = android.view.Gravity.CENTER; setPadding(0, space / 3, 0, space / 3) }.also { page.addView(it) }
+        fun button(color: Int?) = android.widget.Button(this).apply {
+            textSize = 22f; minHeight = space * 3
+            if (color != null) { backgroundTintList = android.content.res.ColorStateList.valueOf(color); setTextColor(android.graphics.Color.WHITE) }
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = space / 2 }
+        }.also { page.addView(it) }
+        val state = text(18f); val name = text(34f)
+        val answer = button(0xff219f50.toInt()); val end = button(0xffd32f2f.toInt()); val speaker = button(null)
+        answer.setText(R.string.answer)
+        setContentView(page)
+        onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
+        lifecycleScope.launch { Desk.board.collect { board ->
+            val leg = board.front?.takeIf { it.state.live } ?: return@collect finishAndRemoveTask()
+            val rings = leg.state == LegState.Ringing
+            name.text = nameOf(leg)
+            state.setText(when (leg.state) { LegState.Ringing -> R.string.call_incoming; LegState.Active -> R.string.call_active; LegState.Held -> R.string.call_held; else -> R.string.call_dialing })
+            answer.visibility = if (rings || leg.state == LegState.Held) android.view.View.VISIBLE else android.view.View.GONE
+            answer.setText(if (rings) R.string.answer else R.string.resume)
+            answer.setOnClickListener { if (rings) Desk.hand?.answer(leg.id) else Desk.hand?.hold(leg.id, false) }
+            end.setText(if (rings) R.string.decline else R.string.hang_up)
+            end.setOnClickListener { if (rings) Desk.hand?.decline(leg.id) else Desk.hand?.hangUp(leg.id) }
+            val loud = board.sound.current?.kind == WayKind.Speaker
+            speaker.visibility = if (rings) android.view.View.GONE else android.view.View.VISIBLE
+            speaker.setText(if (loud) R.string.speaker_on else R.string.speaker)
+            speaker.setOnClickListener { (if (loud) board.sound.quiet else board.sound.of(WayKind.Speaker).firstOrNull())?.let { Desk.hand?.route(it) } }
+        } }
+    }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); answerFrom(intent) }
+    override fun onStart() { super.onStart(); Desk.open.value = true }
+    override fun onStop() { super.onStop(); Desk.open.value = false }
+}

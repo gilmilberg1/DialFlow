@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) Handed.take(intent)
         val model by viewModels<Model>()
         setContent {
             LifecycleResumeEffect(model) {
@@ -49,14 +50,17 @@ class MainActivity : ComponentActivity() {
             val missed = seen?.takeIf { it > 0 }?.let { since -> remember(log.each, since) { waiting(log.each, since) } } ?: 0
             options?.let { prefs -> Shell(missed = missed, dark = when (prefs.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) { page ->
                 val go = LocalGo.current
+                Handed.Lead(page, go)
                 if (page == Page.Settings) PreferencesPanel(prefs, model) { model.arranging.value = true; go(Page.Favorites) }
                 else CompositionLocalProvider(LocalLog provides log) {
                     if (page == Page.Calls && missed > 0) LaunchedEffect(log.each) { look() }
                     ActionHost(model, prefs) { send -> if (page == Page.Calls) Recents(model, send) else People(model, page, prefs, send) }
                 }
             } }
+            options?.let { CallReturn(when (it.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) }
         }
     }
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); Handed.take(intent) }
 }
 
 /** In the order of the bottom bar, from the start of the reading direction. Favorites is the raised middle and the first page. */

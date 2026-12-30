@@ -27,6 +27,7 @@ fun t9(name: String) = buildString { name.uppercase().forEach { ch -> codes[ch]?
 @Composable
 fun Keypad(people: List<Person>, open: (Person) -> Unit, stranger: (String) -> Unit = {}, history: History? = null, send: (Action, Person?, String?) -> Unit) {
     var digits by rememberSaveable { mutableStateOf("") }
+    Handed.Number { digits = it }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current

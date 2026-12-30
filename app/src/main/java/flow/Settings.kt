@@ -111,6 +111,8 @@ fun PreferencesPanel(options: Options, model: Model, arrange: () -> Unit = {}) {
                         Icon(Glyphs.below, null, Modifier.size(14.dp), tint = look.faint)
                     }
                 }
+                Rule()
+                FullDialer()
             }
             Panel(R.string.groups) {
                 groups.forEach { g ->
