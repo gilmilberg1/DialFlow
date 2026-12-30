@@ -8,6 +8,7 @@ import org.junit.runner.RunWith
 import org.robolectric.*
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowChoreographer
 
 /** Both screens of a call have to open. The plain one is what is left after a crash, so nothing in it may fail. */
 @RunWith(RobolectricTestRunner::class)
@@ -32,8 +33,9 @@ class CallActivitiesTest {
     }
     private val app get() = RuntimeEnvironment.getApplication()
     private val rings = Board(listOf(Leg("1", LegState.Ringing, "054-555-0101", incoming = true)), Sound(listOf(Way("1", WayKind.Ear), Way("2", WayKind.Speaker)), "1"))
-    @Before fun start() { Desk.hand = hand; Desk.board.value = rings }
-    @After fun end() { Desk.hand = null; Desk.board.value = Board() }
+    // The waves of the full screen never come to rest. Pictures only come here when the clock is moved, or a test would wait forever.
+    @Before fun start() { ShadowChoreographer.setPaused(true); Desk.hand = hand; Desk.board.value = rings }
+    @After fun end() { ShadowChoreographer.setPaused(false); Desk.hand = null; Desk.board.value = Board() }
 
     @Test fun thePlainScreenAnswersAndHangsUp() {
         val screen = Robolectric.buildActivity(PlainCallActivity::class.java).setup().get()
