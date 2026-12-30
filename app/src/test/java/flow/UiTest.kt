@@ -422,7 +422,10 @@ class UiTest {
         ui.onAllNodesWithText("0545550", substring = true).assertCountEquals(NEWEST - 1)
         // The last row clears the bar, and a scroll calls nobody.
         val last = ui.onNodeWithText("0545550217", substring = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(last.bottom < ui.onNodeWithTag("node-Favorites", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top)
+        val node = ui.onNodeWithTag("node-Favorites", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val grid = ui.onNode(hasScrollToIndexAction()).fetchSemanticsNode()
+        assertTrue("last $last, bar $node, grid ${grid.boundsInRoot}, ${grid.config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].let { "${it.value()} of ${it.maxValue()}" }}",
+            last.bottom < node.top)
         assertTrue(dialed.isEmpty())
         ui.onNodeWithText("0545550217", substring = true).performClick()
         assertEquals(listOf<Pair<String?, String?>>(null to "0545550217"), dialed)
