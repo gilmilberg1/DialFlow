@@ -258,7 +258,7 @@ fun MenuRow(text: String, icon: ImageVector, tint: Color = LocalLook.current.sof
     val look = LocalLook.current
     val fill by animateColorAsState(if (pressed) look.pressed else look.pressed.copy(alpha = 0f), label = "row")
     val ink by animateColorAsState(tint, tween(260), label = "sign")
-    val turn = { (fadeIn(tween(200, 60)) + slideInVertically(tween(260)) { it / 3 }) togetherWith (fadeOut(tween(120)) + slideOutVertically(tween(200)) { -it / 3 }) using SizeTransform(false) }
+    val turn = { ContentTransform(fadeIn(tween(200, 60)) + slideInVertically(tween(260)) { it / 3 }, fadeOut(tween(120)) + slideOutVertically(tween(200)) { -it / 3 }, sizeTransform = SizeTransform(false)) }
     Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).gives(source, .985f).background(fill, CircleShape)
         .clickable(source, null, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).soft(2.dp, CircleShape, look).background(look.node, CircleShape).border(1.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) {
