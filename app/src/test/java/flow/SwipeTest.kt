@@ -290,12 +290,14 @@ class SwipeTest {
         val shadow = Shadows.shadowOf(app)
         Shadows.shadowOf(app.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_TELEPHONY, true)
         val offers = mutableListOf<Route>()
+        // As in the app, from an activity. From elsewhere Android refuses to start another one.
+        val here = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
         val request = Request(Action.Call, null, VOICEMAIL)
-        assertTrue(AndroidDispatcher(app, Route.Start, "IL") { offers += it }.send(request))
+        assertTrue(AndroidDispatcher(here, Route.Start, "IL") { offers += it }.send(request))
         assertEquals("the phone asks first", listOf(Route.Permission), offers)
         assertNull(shadow.nextStartedActivity)
         shadow.grantPermissions(android.Manifest.permission.CALL_PHONE)
-        assertTrue(AndroidDispatcher(app, Route.Start, "IL") { offers += it }.send(request))
+        assertTrue(AndroidDispatcher(here, Route.Start, "IL") { offers += it }.send(request))
         assertEquals("voicemail", shadow.nextStartedActivity.data!!.scheme)
     }
 }

@@ -1,5 +1,6 @@
 package flow
 
+import android.util.Log
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.systemGestureExclusion
@@ -185,5 +186,7 @@ fun Modifier.singleTouch() = pointerInput(Unit) {
     }
 }
 
+internal const val TOUCHES = "DialFlow"
+
 /** Where touches go, for the emulator walk: `adb shell setprop log.tag.DialFlow DEBUG`. Silent otherwise, and never names anyone. */
-internal inline fun trace(text: () -> String) { if (android.util.Log.isLoggable("DialFlow", android.util.Log.DEBUG)) android.util.Log.d("DialFlow", text()) }
+internal inline fun trace(text: () -> String) { if (Log.isLoggable(TOUCHES, Log.DEBUG)) Log.d(TOUCHES, text()) }
