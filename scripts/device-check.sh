@@ -222,6 +222,8 @@ sleep 4; sh settings put global animator_duration_scale 1; sleep 1; tap "מוע�
 step "Concept moments"
 # Same window shape as the concept images, 384 x 683 dp, for scripts/compare.py.
 sh wm size 1080x1920; sleep 4
+# Back to the top, between two columns, in case the list was left scrolled.
+for i in 1 2 3; do sh input swipe 360 600 360 1500 300; sleep 1; done
 read -r x2 y2 <<< "$(find אמא)"
 shot 20-concept-idle
 hold 20-concept-ring "$x2" "$y2" 2.4; cancel_at "$x2" "$y2"
