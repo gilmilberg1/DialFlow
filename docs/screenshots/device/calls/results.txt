@@ -11,15 +11,19 @@ PASS mute
 PASS speaker
 PASS hold
 PASS resume
-FAIL second call rings
-FAIL second call answered by pulling right
-FAIL swap keeps both
-FAIL hanging up leaves the other
-PASS both ended
+PASS hung up
 PASS a second tap on hang up calls nobody
 PASS the end leaves by itself
+PASS a call out
+PASS second call rings
+PASS second call answered by pulling right
+PASS swap keeps both
+PASS swap: the first one talks
+PASS hanging up leaves the other
+PASS both ended
+PASS end and answer: the second one rings
 PASS end and answer
-FAIL end and answer: the second one talks
+PASS end and answer: the second one talks
 PASS dark: answered by pulling
 PASS moving: answered by pulling
 PASS off: the phone's own dialer is back with one tap
