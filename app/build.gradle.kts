@@ -14,8 +14,8 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
-        versionCode = 22
-        versionName = "0.6.1"
+        versionCode = 23
+        versionName = "0.6.2"
     }
     buildTypes {
         // The delivered build is not debuggable, because debuggable Compose drops frames during the drag.
@@ -44,7 +44,6 @@ dependencies {
     testImplementation(libs.robo)
     implementation(platform(libs.bom))
     implementation(libs.activity)
-    implementation(libs.navigation)
     implementation(libs.material)
     implementation(libs.icons)
     implementation(libs.preview)

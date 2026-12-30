@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.*
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -256,31 +257,34 @@ fun rememberArc(width: Dp): Arc {
     return remember(width, inset, labels) { Arc(width.value, inset, labels) }
 }
 
-/** Soft liquid: it settles once, barely, and a new choice on the way continues from where everything is. */
-private val liquid = spring<Float>(dampingRatio = .82f, stiffness = 260f, visibilityThreshold = .001f)
-
 /**
  * Curved bar of the concept with five items, right to left in Hebrew: contacts, calls, favorites, keypad, settings.
  * The dip travels to the chosen item and the large circle rides in it all the way, so the dip is never empty. The
  * small circles melt into it as it arrives and come back as it leaves, and it shows the icon it is passing.
+ * It stands where the [strip] of the screens stands, so it travels with a finger that drags a screen, and it can be dragged itself.
  * [page] behind it is blurred through [content], the recorded layer of the screen above.
  */
 @Composable
-fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier = Modifier, missed: Int = 0, go: (Page) -> Unit) {
+fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier = Modifier, missed: Int = 0, strip: Strip? = null, begin: () -> Unit = {},
+              drop: (Int) -> Unit = {}, go: (Page) -> Unit) {
     val look = LocalLook.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     fun place(p: Page) = if (rtl) tabs.lastIndex - p.ordinal else p.ordinal
-    val spot by animateFloatAsState(place(page).toFloat(), liquid, label = "dip")
+    val own = animateFloatAsState(place(page).toFloat(), liquid, label = "dip")
+    fun spot() = strip?.at ?: own.value
     val frost = rememberGraphicsLayer()
     val density = LocalDensity.current
-    Box(modifier.fillMaxWidth().height(arc.height.dp).drawWithCache {
+    val taken = if (strip == null) Modifier else Modifier.pointerInput(strip, arc) {
+        leads(strip, { x -> ((x / density.density - arc.nodes[0]) / (arc.nodes[1] - arc.nodes[0])).coerceIn(0f, tabs.lastIndex.toFloat()) }, begin, drop)
+    }
+    Box(modifier.fillMaxWidth().height(arc.height.dp).then(taken).drawWithCache {
         val dp = density.density
         val back = arc.surface(null, dp)
         if (canBlur) frost.renderEffect = BlurEffect(18f * dp, 18f * dp, TileMode.Clamp)
         val area = IntSize(size.width.roundToInt(), size.height.roundToInt())
         val rim = Stroke(1.2.dp.toPx())
         onDrawBehind {
-            val dip = arc.dip(spot.coerceIn(-.04f, tabs.lastIndex + .04f))
+            val dip = arc.dip(spot().coerceIn(-.04f, tabs.lastIndex + .04f))
             val front = arc.surface(dip, dp)
             halo(back, look.bar, look.shadow.copy(alpha = if (look.dark) .5f else .13f), 16.dp, (-3).dp)
             if (content != null && canBlur) {
@@ -307,8 +311,8 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
         val scale = minOf(density.fontScale, 1.15f)
         CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
             Layout({
-                tabs.forEach { p -> BarItem(p, p == page, { abs(spot - place(p)) }, arc.rest(arc.nodes[place(p)]), arc.labels, if (p == Page.Calls) missed else 0, go) }
-                Lens({ spot }, ::place)
+                tabs.forEach { p -> BarItem(p, p == page, { abs(spot() - place(p)) }, arc.rest(arc.nodes[place(p)]), arc.labels, if (p == Page.Calls) missed else 0, go) }
+                Lens(::spot, ::place)
             }, Modifier.fillMaxSize().selectableGroup()) { items, limits ->
                 val dp = density.density
                 val slot = ((arc.nodes[1] - arc.nodes[0]) * dp).roundToInt()
@@ -317,7 +321,7 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
                 val lens = items.last().measure(Constraints())
                 layout(limits.maxWidth, limits.maxHeight) {
                     placed.forEachIndexed { i, item -> item.place((arc.nodes[place(tabs[i])] * dp - slot / 2f).roundToInt(), tops[i]) }
-                    val dip = arc.dip(spot.coerceIn(-.04f, tabs.lastIndex + .04f))
+                    val dip = arc.dip(spot().coerceIn(-.04f, tabs.lastIndex + .04f))
                     lens.placeWithLayer((dip.x * dp - lens.width / 2f).roundToInt(), (dip.y * dp - lens.height / 2f).roundToInt())
                 }
             }
@@ -362,7 +366,6 @@ private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, labe
     val source = remember { MutableInteractionSource() }
     val down by source.collectIsPressedAsState()
     val press by animateFloatAsState(if (down) 1f else 0f, tween(140), label = "shade")
-    val text by animateColorAsState(if (on) look.ink else look.soft, tween(220), label = "label")
     val name = stringResource(page.label)
     val icon = rememberVectorPainter(page.icon())
     fun back() = soften((far() - .28f) / .6f)
@@ -384,8 +387,8 @@ private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, labe
                 translate((size.width - side) / 2, (size.height - side) / 2) { with(icon) { draw(Size(side, side), colorFilter = ColorFilter.tint(look.faint)) } }
                 if (press > .01f) drawCircle(Color.Black, alpha = .05f * press)
             })
-        if (label) Text(name, color = text, fontSize = 12.sp, lineHeight = 15.sp,
-            fontWeight = FontWeight.Normal, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+        if (label) BasicText(name, style = LocalTextStyle.current.merge(TextStyle(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal)),
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, color = { lerp(look.ink, look.soft, soften(far())) })
         // Missed calls that nobody has looked at. The mark melts into the lens together with its circle.
         if (marked) Box(Modifier.graphicsLayer { alpha = back() * drop.coerceIn(0f, 1f); scaleX = (.5f + .5f * back()) * (.3f + .7f * drop); scaleY = scaleX }.clearAndSetSemantics { testTag = "missed" }
             .defaultMinSize(17.dp, 17.dp).background(look.missed, CircleShape).border(1.2.dp, look.edge, CircleShape).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {

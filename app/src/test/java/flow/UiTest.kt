@@ -438,7 +438,7 @@ class UiTest {
     @Test fun aClosedSheetLeavesTheGesturesAlone() {
         runBlocking { model.db.add(people.take(12).map { it.key }) }
         val tray = mutableStateOf(false)
-        ui.setContent { Shell(false) { page -> if (shown) {
+        ui.setContent { Shell(false) { page -> if (shown && page == Page.Favorites) {
             People(model, page, Options()) { action, _, _ -> sent.add(action); tray.value = true }
             if (tray.value) Tray("Question", { tray.value = false }) { leave -> Block("Cancel") { leave() } }
         } } }

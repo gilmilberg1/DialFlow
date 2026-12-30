@@ -108,3 +108,6 @@ The owner approved building all six from HANDOFF.md, in that order and in small 
 - **History** stands in the cards, with the length of each call. It is read when a card opens and kept nowhere.
 - **SIM.** The row appears only with two cards in use, which needs no permission to know. Names need READ_PHONE_STATE, asked for when the row is touched. DialFlow never asks before a call: without a choice the phone's own setting decides. The choice is stored per person in the options, not in the database, and follows a contact whose key changes.
 - **Voicemail** is a long press on 1. The phone knows the number.
+
+## Dragging the screens (2026-12-30)
+The owner: "I want to drag the screens with drag gestures and not only through the bar". Own strip instead of the navigation library or a pager: the bar has to follow the same number as the screens, and the rows' and faces' first claim on a finger has to be certain, not a race between touch slops. The navigation library is gone. Screens keep their state because they stay composed.

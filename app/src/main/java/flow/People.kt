@@ -83,7 +83,8 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     val group by model.group.collectAsStateWithLifecycle()
     val editing by model.arranging.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf<String?>(null) }
-    BackHandler(editing && page == Page.Favorites) { model.arranging.value = false }
+    val here = LocalHere.current
+    BackHandler(here && editing && page == Page.Favorites) { model.arranging.value = false }
     LaunchedEffect(groups, loaded, editing) {
         if (groups.isNotEmpty() && groups.none { it.id == group }) model.group.value = 0
         if (editing) query = ""
@@ -110,8 +111,8 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     } }
     val filtered = found.orEmpty()
     fun finish() { picked = emptyList(); adding = false; query = "" }
-    BackHandler(query.isNotEmpty() && !adding) { query = "" }
-    BackHandler(adding) { finish() }
+    BackHandler(here && query.isNotEmpty() && !adding) { query = "" }
+    BackHandler(here && adding) { finish() }
     Column(Modifier.fillMaxSize().singleTouch(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (page == Page.Keypad) {
             Keypad(people, { cards.person = it.key }, { cards.number = it }, model.history, send)
@@ -122,7 +123,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         val low = LocalConfiguration.current.screenHeightDp < 480
         Column(Modifier.clears(LocalStage.current)) {
             Spacer(Modifier.height(if (low) 4.dp else 12.dp))
-            if (arranging) Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp).selectableGroup(),
+            if (arranging) Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).keeps().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill(group == 0L, stringResource(R.string.all)) { model.group.value = 0 }
                 groups.forEach { g -> Pill(group == g.id, g.titleText()) { model.group.value = g.id } }
@@ -346,7 +347,7 @@ private fun LetterRail(people: List<Person>, modifier: Modifier, jump: (Int) -> 
     val rail = letters + '#'
     val look = LocalLook.current
     // Search and scrolling cover the same ground for screen readers, so the tiny letters stay out of their way.
-    BoxWithConstraints(modifier.clearAndSetSemantics {}.pointerInput(targets) {
+    BoxWithConstraints(modifier.clearAndSetSemantics {}.keeps(whole = true).pointerInput(targets) {
         awaitEachGesture {
             var last = -1
             fun pick(y: Float) {

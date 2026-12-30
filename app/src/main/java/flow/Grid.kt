@@ -176,7 +176,7 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
                         Avatar(p, avatar.onPlaced { place[0] = it }.semantics {
                             contentDescription = p.name
                             customActions = shuffle.steps(p.key, earlier, later)
-                        }.yields(stage, p.key).pointerInput(p) {
+                        }.yields(stage, p.key).keeps(whole = true).pointerInput(p) {
                             fun root(at: Offset) = place[0]?.takeIf { it.isAttached }?.localToRoot(at)
                             fun middle() = root(Offset(size.width / 2f, size.height / 2f))
                             var from = Offset.Zero

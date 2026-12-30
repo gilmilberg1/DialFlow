@@ -49,7 +49,7 @@ fun Tile(person: Person, options: Options, face: androidx.compose.ui.unit.Dp, sh
         CustomAccessibilityAction(stringResource(a.label)) { current(a); true }
     } + shuffle.steps(person.key, stringResource(R.string.earlier), stringResource(R.string.later))
     // Beside the screen edge a pull must not become the system's back gesture.
-    Box(Modifier.size(face).systemGestureExclusion().onPlaced { place[0] = it }.semantics {
+    Box(Modifier.size(face).keeps(whole = true).systemGestureExclusion().onPlaced { place[0] = it }.semantics {
         contentDescription = person.name
         customActions = actions
         onClick { current(Action.Menu); true }

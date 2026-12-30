@@ -57,7 +57,7 @@ class PhoneRole(private val context: Context) {
         else @Suppress("DEPRECATION") Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER).putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, context.packageName)
     }
     /** After a no, or after going back in the phone's settings, the door closes again. */
-    fun settle() { if (!ours()) runCatching { open(false) } }
+    fun settle() { runCatching { if (context.packageManager.getComponentEnabledSetting(door) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED && !ours()) open(false) } }
     /** Never during a call: whoever is on the line would lose the screen. */
     suspend fun giveBack(): Boolean {
         if (Desk.board.value.live) return false

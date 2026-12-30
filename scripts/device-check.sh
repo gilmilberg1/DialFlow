@@ -218,6 +218,13 @@ tap "מועדפים" 2
 sh settings put global animator_duration_scale 10; sleep 1
 tap "חייגן" 1.6; shot 31-bar-between
 sleep 4; sh settings put global animator_duration_scale 1; sleep 1; tap "מועדפים" 2
+# The screen itself under the finger, from the title of the favorites to the keypad and back, then on to the calls.
+sh "input motionevent DOWN 420 470; input motionevent MOVE 470 470; input motionevent MOVE 640 470"; sleep 1.2; shot 37-strip-start
+sh "input motionevent MOVE 900 470"; sleep 1.2; shot 38-strip-half
+sh "input motionevent MOVE 470 470"; sleep .5; sh "input motionevent UP 470 470"; sleep 2; find "עריכה" > /dev/null; shot 39-strip-back
+timeout 25 adb shell screenrecord --time-limit 9 --size 720x1560 --bit-rate 8000000 /sdcard/strip.mp4 < /dev/null & rec=$!; sleep 1.5
+sh input swipe 260 470 980 470 900; sleep 1; sh input swipe 980 470 260 470 900; sleep 1; sh input swipe 980 470 260 470 900; sleep 1; sh input swipe 260 470 980 470 900
+wait $rec || true; sleep 1; adb pull /sdcard/strip.mp4 "$out/strip.mp4" > /dev/null 2>&1 || true
 
 step "Concept moments"
 # Same window shape as the concept images, 384 x 683 dp, for scripts/compare.py.

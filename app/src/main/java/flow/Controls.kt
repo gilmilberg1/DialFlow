@@ -96,7 +96,7 @@ fun Stops(label: String, items: List<String>, selected: Int, vibrate: Boolean, m
             setProgress { value -> pick(value.roundToInt().coerceIn(0, last)); true }
         }) {
             val step = (constraints.maxWidth - 2 * inset) / last
-            Column(Modifier.pointerInput(step) { detectTapGestures { reach((it.x - inset) / step) } }
+            Column(Modifier.keeps().pointerInput(step) { detectTapGestures { reach((it.x - inset) / step) } }
                 .draggable(rememberDraggableState { delta ->
                     val to = (at.value + delta / step).coerceIn(0f, last.toFloat())
                     scope.launch { at.snapTo(to) }
