@@ -156,7 +156,7 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
         val earlier = stringResource(R.string.earlier)
         val later = stringResource(R.string.later)
         LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().fadesUnder().onPlaced { shuffle.frame = it }, state,
-            PaddingValues(top = 16.dp, bottom = bottom + 8.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
+            PaddingValues(top = 16.dp, bottom = bottom + 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
             itemsIndexed(shown, key = { _, p -> p.key }) { index, p ->
                 val room = if (shuffle.held == p.key || stage.session?.person?.key == p.key) Modifier
                     else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = spring(dampingRatio = .9f, stiffness = GLIDE))

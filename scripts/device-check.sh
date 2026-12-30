@@ -160,7 +160,9 @@ fi
 
 if [[ $part == concept || $part == all ]]; then
 step "Bar"
-sh pm grant $pkg android.permission.READ_CALL_LOG; start 3
+sh input swipe 360 1600 360 500 700; sleep 2; shot 34-calls-not-allowed
+# A page that is already open notices a permission given from outside only when it comes back.
+sh pm grant $pkg android.permission.READ_CALL_LOG; sh am force-stop $pkg; start 6
 shot 30-bar-favorites
 # Between two columns, so that no picture is touched and nothing is released on an action.
 sh input swipe 360 1600 360 500 700; sleep 2; shot 35-calls-under-favorites
