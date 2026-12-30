@@ -9,6 +9,8 @@ import android.provider.CallLog
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -17,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -148,30 +151,47 @@ fun Recents(model: Model, send: (Action, Person?, String?) -> Unit) {
         Spacer(Modifier.height(12.dp))
         TitleRow(stringResource(R.string.recent_calls))
         Spacer(Modifier.height(8.dp))
-        val rows = if (only) remember(log.each) { fold(log.each.filter { it.kind == Kind.Missed }) } else log.calls
-        if (log.allowed && !log.calls.isNullOrEmpty()) {
-            // The first choice stands where reading begins, in every language.
-            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-            val choices = listOf(stringResource(R.string.all), stringResource(R.string.missed_many)).map { Choice(it) }
-            Segments(stringResource(R.string.show_which), if (rtl) choices.reversed() else choices, if (only != rtl) 1 else 0, Modifier.padding(start = 20.dp).width(210.dp)) { only = (it == 1) != rtl }
-        }
+        val lost = remember(log.each) { fold(log.each.filter { it.kind == Kind.Missed }) }
+        val rows = if (only) lost else log.calls
+        val at = remember { Animatable(if (only) 1f else 0f) }
+        if (log.allowed && !log.calls.isNullOrEmpty())
+            Strait(at, only, remember(log.each) { log.each.count { it.kind == Kind.Missed } }, Modifier.padding(start = 20.dp, bottom = 4.dp)) { only = it }
         when {
             !log.allowed -> Notice(Glyphs.clock, stringResource(R.string.why_calls), stringResource(R.string.allow_calls), log.asked) { log.ask() }
             rows == null -> Unit
             log.failed && rows.isEmpty() -> Notice(Glyphs.clock, stringResource(R.string.calls_error), stringResource(R.string.retry)) { log.turn++ }
-            rows.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = LocalBottom.current), contentAlignment = Alignment.Center) {
-                Text(stringResource(if (only) R.string.no_missed else R.string.no_calls), color = look.muted)
+            log.calls.isNullOrEmpty() -> Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = LocalBottom.current), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.no_calls), color = look.muted)
             }
-            else -> LazyColumn(Modifier.weight(1f).fadesUnder(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = LocalBottom.current)) {
-                itemsIndexed(rows, key = { i, call -> "${call.time}-$i" }) { i, call ->
-                    val section = part(call.time)
-                    if (i == 0 || part(rows[i - 1].time) != section) DayTitle(stringResource(section))
-                    CallRow(call, known[tail(call.number)], false, cards, send)
+            else -> Box(Modifier.weight(1f).fillMaxWidth()) {
+                val days = remember(rows) {
+                    val seen = HashMap<String, Int>()
+                    rows.map { call -> "${call.time}-${call.number}".let { key -> "$key-${seen.merge(key, 1, Int::plus)}" to call } }.groupBy { part(it.second.time) }
                 }
+                LazyColumn(Modifier.fillMaxSize().fadesUnder(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = LocalBottom.current)) {
+                    // A call keeps its key on both sides. So the others leave where they stand and the missed ones glide together.
+                    days.forEach { (section, calls) ->
+                        item("day-$section") { DayTitle(stringResource(section), Modifier.glides(this)) }
+                        items(calls, key = { it.first }) { (_, call) ->
+                            // The finger on the drop already shows what will leave.
+                            Box(Modifier.glides(this).then(if (call.kind == Kind.Missed) Modifier else Modifier.graphicsLayer {
+                                val t = at.value.coerceIn(0f, 1f)
+                                alpha = 1f - .8f * t
+                                scaleX = 1f - .06f * t; scaleY = 1f - .06f * t
+                            })) { CallRow(call, known[tail(call.number)], false, cards, send) }
+                        }
+                    }
+                }
+                androidx.compose.animation.AnimatedVisibility(only && lost.isEmpty(), Modifier.align(Alignment.Center).padding(bottom = LocalBottom.current),
+                    enter = fadeIn(tween(260, 120)) + scaleIn(spring(.8f, 200f), .92f), exit = fadeOut(tween(160)) + scaleOut(tween(200), .94f)) { Answered() }
             }
         }
     }
 }
+
+/** A line of the calls comes, goes and finds its new place softly when the list changes under it. */
+private fun Modifier.glides(place: androidx.compose.foundation.lazy.LazyItemScope) =
+    with(place) { this@glides.animateItem(tween(260, 90), spring(.86f, 190f, IntOffset.VisibilityThreshold), tween(180)) }
 
 private fun part(time: Long) = when (dayOf(time)) {
     dayOf(System.currentTimeMillis()) -> R.string.today
@@ -251,7 +271,7 @@ fun Newest(log: Log, people: List<Person>, cards: Cards, send: (Action, Person?,
 }
 
 @Composable
-private fun DayTitle(text: String) = Text(text, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp), color = LocalLook.current.muted,
+private fun DayTitle(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp), color = LocalLook.current.muted,
     fontSize = 14.sp, style = MaterialTheme.typography.titleSmall)
 
 /** The hour for the last two days, the date and the hour before that. */

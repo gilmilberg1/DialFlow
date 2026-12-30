@@ -70,6 +70,21 @@ class RowPullTest {
         assertEquals("a capsule at rest", 0f, swell(0f))
         assertEquals(0f, tint(0f))
     }
+    @Test fun theDropOfTheCallsBarStretchesAndArrives() {
+        assertEquals(0f to 0f, drop(0f))
+        assertEquals(1f to 1f, drop(1f))
+        var longest = 0f
+        var last = drop(0f)
+        for (step in 1..100) drop(step / 100f).let { (tail, head) ->
+            assertTrue(head >= tail && tail >= last.first && head >= last.second)
+            assertTrue("no jump", head - last.second < .04f && tail - last.first < .04f)
+            longest = maxOf(longest, head - tail); last = tail to head
+        }
+        assertTrue("$longest", longest > .4f)
+        // One soft line through both heights, and exactly the higher one where they are far apart.
+        assertEquals(20f, melt(20f, 5f, 10f))
+        assertTrue(melt(10f, 10f, 10f) in 10.1f..13f)
+    }
     @Test fun aFlickIsEnoughAndABackwardOneTakesItBack() {
         fun after(vararg path: Pair<Float, Float>, speed: Float) = pull(*path).release(speed)
         assertEquals(Motion.Right, after(20f to 1f, 40f to 2f, speed = 1500f))
@@ -122,10 +137,10 @@ class SwipeTest {
     }
     private fun visible(text: String) = ui.waitUntil(10000) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun show(start: Page) {
+    private fun show(start: Page, calls: List<Recent>? = null) {
         val history = object : History {
             override fun allowed() = true
-            override suspend fun load() = listOf(
+            override suspend fun load() = calls ?: listOf(
                 Recent("0545550101", null, Kind.In, now, seconds = 65), Recent("035550101", null, Kind.Missed, now - 1000), Recent("0545550102", null, Kind.Out, now - 2000),
                 Recent("0545550177", null, Kind.In, now - 3000), Recent("", null, Kind.In, now - 4000))
         }
@@ -329,6 +344,35 @@ class SwipeTest {
         visible(text(R.string.past))
         ui.onNodeWithText("01:05", substring = true).assertExists()
         ui.onNodeWithText(text(R.string.past_more)).assertDoesNotExist()
+    }
+    @Test fun theDropFollowsAFingerAndTheListWithIt() {
+        show(Page.Calls)
+        visible("0545550177")
+        val dp = ui.density.density
+        val lost = ui.onNodeWithText(text(R.string.missed_many))
+        val every = ui.onNodeWithText(text(R.string.all))
+        every.assertIsSelected()
+        // The page reads from the right, so missed lies on the left.
+        every.performTouchInput { down(center); repeat(12) { moveBy(Offset(-10 * dp, 0f), 30) }; advanceEventTime(200); up() }
+        ui.waitUntil(10000) { ui.onAllNodesWithText("0545550177", substring = true).fetchSemanticsNodes().isEmpty() }
+        lost.assertIsSelected()
+        // Less than half way back it returns to where it was.
+        lost.performTouchInput { down(center); repeat(5) { moveBy(Offset(10 * dp, 0f), 60) }; advanceEventTime(200); up() }
+        ui.waitForIdle()
+        lost.assertIsSelected()
+        lost.performTouchInput { down(center); repeat(12) { moveBy(Offset(10 * dp, 0f), 30) }; advanceEventTime(200); up() }
+        visible("0545550177")
+        every.assertIsSelected()
+        assertEquals("no row was pulled", emptyList<Any>(), take())
+    }
+    @Test fun nobodyMissedIsAPageOfItsOwn() {
+        show(Page.Calls, listOf(Recent("0545550101", null, Kind.In, now, seconds = 65)))
+        visible("Alma")
+        ui.onNodeWithText(text(R.string.missed_many)).performClick()
+        visible(text(R.string.all_answered))
+        ui.onNodeWithText("Alma").assertDoesNotExist()
+        ui.onNodeWithText(text(R.string.all)).performClick()
+        visible("Alma")
     }
     @Test fun aPersonKeepsTheChosenCard() {
         val two = listOf(Sim("a/.B|1", "Red"), Sim("a/.B|2", "Blue"))

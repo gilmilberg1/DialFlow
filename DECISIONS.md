@@ -101,6 +101,7 @@ The owner approved building all six from HANDOFF.md, in that order and in small 
 - **The picture opens the card**, in every list. The rest of a call row still calls. Card.kt holds the card of a person and the card of a number outside the contacts, and every page opens them through `rememberCards`.
 - Saving, adding to a contact and creating one hand over to the phone's own contact editor. DialFlow asks for no permission to write contacts and never writes any.
 - The card of an unknown number offers WhatsApp where it is installed, as a choice. Pulling its row left stays a message.
+- All or missed is chosen with the strait, not with the settings control (the owner asked for a beautiful bar with a stunning transition). The count on it is of every missed call in the log, the mark on the bottom bar only of the unseen ones.
 - No plus sign for a new contact: a person with a pencil.
 - **Missed calls.** The calls page shows all or only the missed ones. The bar marks callers nobody has seen: missed according to the phone's own log, newer than the last look at the calls page (`SEEN`), and not called back since. DialFlow cannot mark a call as seen for the phone, only a default dialer may, so it keeps its own moment. The call log is therefore read whenever the app is open and access was given, once for all pages (`LocalLog`).
 - **History** stands in the cards, with the length of each call. It is read when a card opens and kept nowhere.

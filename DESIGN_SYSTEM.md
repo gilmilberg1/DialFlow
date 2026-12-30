@@ -71,6 +71,11 @@ The label stands above the picture, because a thumb covers the place below it; i
 
 Every color of an action comes from its `Tone`. WhatsApp green, call blue, message purple, more actions gray.
 
+## The bar for everything
+The owner, 2026-12-30, about a plain segmented control above the calls: a beautiful bar, a stunning transition, an amazing design, that is how this app is made. So nothing ships that looks like a stock control, and nothing appears, leaves or changes with a cut. Beautiful here still means thin, light and calm.
+
+**The strait** above the calls (`Strait.kt`) is the pattern for choosing between two views of one list. A slim strip of glass, 34 dp high, holds one raised drop of 42 dp that belongs to the chosen side and melts into the strip through a soft neck. On its way the front of the drop leaves first and the back follows (`drop`), it narrows in the middle, and its color leads from mint through pearl to a soft red. It follows a finger one to one and a tap with a calm spring (.78, 170). The list is part of the same movement: the calls that will leave fade with the drop, then the missed ones glide together (`glides`). With nothing missed, soft rings open around a handset.
+
 ## Pulling a row
 Every list of people or numbers. **The row is stuck to the finger**, one to one in both directions and without a limit, and the color belongs to its whole length (the owner, 2026-12-30: a small tile and a color on its own curve were both rejected; the second did not feel smooth).
 
