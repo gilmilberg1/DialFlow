@@ -200,17 +200,13 @@ if [[ $part == drag || $part == all ]]; then
 step "Drag"
 # The middle of the grid, as in the concept images.
 read -r x y <<< "$(find אמא)"
-# TEMPORARY DIAGNOSIS, to be removed: does the menu open after a closed sheet?
-menu() { # name
-  sh input swipe "$x" "$y" "$x" $((y + 90 * dp / 1000)) 380; sleep 3; shot "$1"
-  if find "פרטי איש קשר" > /dev/null; then echo "DIAG $1 menu yes"; else echo "DIAG $1 menu NO"; fi
-  timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c 'import re,sys; print("DIAG focused", [re.findall(r"(?:text|content-desc|class|bounds)=\"([^\"]+)\"", n) for n in re.findall(r"<node [^>]*>", sys.stdin.read()) if "focused=\"true\"" in n])'
-}
-up() { sh input swipe "$x" "$y" "$x" $((y - 90 * dp / 1000)) 380; sleep 2.5; find ביטול > /dev/null && echo "DIAG sheet up"; }
-menu d1-fresh; sh input keyevent BACK; sleep 2
-up; tap ביטול 2; menu d2-after-cancel; sh input keyevent BACK; sleep 2
-up; sh input keyevent BACK; sleep 1; shot d3-before; menu d3-after-back
-menu d4-again; sh input keyevent BACK; sleep 2; menu d5-again
+# TEMPORARY DIAGNOSIS, to be removed: does the first drag after a closed sheet arrive?
+state() { timeout 20 adb shell uiautomator dump /sdcard/d.xml > /dev/null 2>&1; timeout 20 adb exec-out cat /sdcard/d.xml | python3 -I -c 'import re,sys; t=sys.stdin.read(); g=lambda n,k: (re.findall(k+"=\"([^\"]*)\"", n) or [""])[0]; print("DIAG", sys.argv[1], "menu" if "פרטי איש קשר" in t else "question" if "ביטול" in t else "plain", [(g(n,"content-desc") or g(n,"text"), g(n,"bounds")) for n in re.findall(r"<node [^>]*>", t) if "focused=\"true\"" in n or "אמא" in n])' "$1"; adb shell dumpsys window | grep -m1 mCurrentFocus | sed 's/^/DIAG /'; }
+pull() { sh input swipe "$x" "$y" "$x" $((y + $1 * 90 * dp / 1000)) 380; }
+state start; pull 1; sleep 3; shot e1; state e1-down
+sh input keyevent BACK; sleep 3; state e1-closed; pull -1; sleep .4; shot e2-early; sleep 2; shot e2; state e2-up
+sh input keyevent BACK; sleep 3; state e2-closed; pull 1; sleep 3; state e3-down
+sh input keyevent BACK; sleep 3; pull 1; sleep 3; shot e4; state e4-down
 exit 1
 hold 02-ring "$x" "$y"; cancel_at "$x" "$y"
 drag 03-up "$x" "$y" 0 -1 16 30 48 64 76 100
