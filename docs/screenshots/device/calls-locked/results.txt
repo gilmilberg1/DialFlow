@@ -15,6 +15,6 @@ PASS killed: it still rings
 PASS before unlock: the call screen opens
 PASS before unlock: answered
 PASS crash: the call goes on
-FAIL after a crash the plain screen comes
+PASS after a crash the plain screen comes
 PASS plain screen: answered
-FAIL plain screen: hung up
+PASS plain screen: hung up

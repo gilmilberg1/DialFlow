@@ -1,41 +1,14 @@
 --------- beginning of crash
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: FATAL EXCEPTION: main
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: Process: app.dialflow.android, PID: 1586
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2257)
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mthrowRemoteServiceException(Unknown Source:0)
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2557)
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:107)
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
-12-30 08:54:35.911  1586  1586 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: FATAL EXCEPTION: main
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: Process: app.dialflow.android, PID: 1908
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: java.lang.RuntimeException: Unable to start activity ComponentInfo{app.dialflow.android/flow.PlainCallActivity}: java.lang.NullPointerException: Attempt to invoke virtual method 'android.view.WindowInsetsController com.android.internal.policy.DecorView.getWindowInsetsController()' on a null object reference
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:4048)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:4235)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:112)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.executeNonLifecycleItem(TransactionExecutor.java:174)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.executeTransactionItems(TransactionExecutor.java:109)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:81)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2636)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:107)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: Caused by: java.lang.NullPointerException: Attempt to invoke virtual method 'android.view.WindowInsetsController com.android.internal.policy.DecorView.getWindowInsetsController()' on a null object reference
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at com.android.internal.policy.PhoneWindow.getInsetsController(PhoneWindow.java:4092)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at flow.DeviceSims$$ExternalSyntheticApiModelOutline0.m(r8-map-id-c707fdd7c98be94874ae4e62f37c1e5331f74149912b796358d348a934421252:8)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at androidx.core.view.WindowInsetsControllerCompat$Impl30.<init>(r8-map-id-c707fdd7c98be94874ae4e62f37c1e5331f74149912b796358d348a934421252:1)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at flow.PlainCallActivity.onCreate(r8-map-id-c707fdd7c98be94874ae4e62f37c1e5331f74149912b796358d348a934421252:128)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.Activity.performCreate(Activity.java:9002)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.Activity.performCreate(Activity.java:8980)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1526)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:4030)
-12-30 08:54:50.036  1908  1908 E AndroidRuntime: 	... 13 more
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: FATAL EXCEPTION: main
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: Process: app.dialflow.android, PID: 1631
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2257)
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mthrowRemoteServiceException(Unknown Source:0)
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2557)
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:107)
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-30 09:07:04.928  1631  1631 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
