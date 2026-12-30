@@ -8,13 +8,13 @@ FAIL declined: the screen leaves
 PASS locked: answered with the button
 PASS the other side hangs up
 PASS a caller who gives up leaves
-FAIL given up: no screen stays
+PASS given up: no screen stays
 PASS no contacts, no notifications: the screen still opens
-FAIL no lookup: answered
+PASS no lookup: answered
 PASS killed: it still rings
 PASS before unlock: the call screen opens
 PASS before unlock: answered
-FAIL crash: the call goes on
+PASS crash: the call goes on
 PASS after a crash the plain screen comes
 FAIL plain screen: answered
 FAIL plain screen: hung up
