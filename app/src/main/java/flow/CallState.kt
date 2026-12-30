@@ -151,8 +151,9 @@ class CallPull(slop: Float, private val chats: Boolean, private val texts: Boole
     fun start() = finger.start()
     fun cancel() = finger.cancel()
     fun move(x: Float, y: Float, ms: Long, pointers: Int = 1): Reveal? {
-        // Declining needs a clearly vertical pull. A thumb on its way to the right often sags.
-        finger.move(x, if (y > 0 && kotlin.math.abs(x) > y * .6f) y * .5f else y, ms, pointers)
+        // Declining needs a clearly vertical pull. A thumb on its way to the right often sags, and then it heads nowhere.
+        val side = kotlin.math.abs(x)
+        finger.move(x, if (y > 0 && side > y * .6f && side < y) side else y, ms, pointers)
         return finger.reveal?.takeIf { allowed(it.direction) != null }
     }
     fun release(ms: Long): Pull? {

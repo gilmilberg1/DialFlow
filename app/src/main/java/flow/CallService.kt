@@ -42,7 +42,7 @@ class CallService : InCallService(), Hand {
     private var region = "IL"
     @SuppressLint("NewApi") private var ends: List<CallEndpoint> = emptyList()
 
-    private inline fun step(name: String, work: () -> Unit) = try { work() } catch (e: Exception) { Log.w(TAG, "$name failed", e) }
+    private inline fun step(name: String, work: () -> Unit) { try { work() } catch (e: Exception) { Log.w(TAG, "$name failed", e) } }
     private val board get() = Desk.board.value
 
     override fun onCreate() {
