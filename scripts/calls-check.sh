@@ -215,6 +215,8 @@ step "Pulling the round buttons"
 gx=$(px 563); rx=$(px 193); cx=$(px 378); by=$(px 1474)
 ring() { sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; drawn Incoming || true; sleep 2; }
 sh logcat -c; ring
+shot 32-bridge-1; sleep .7; shot 32-bridge-2; flow=$(python3 "$(dirname "$0")/check-liquid.py" "$out/32-bridge-1.png" "$out/32-bridge-2.png" $cx $((by + 20)))
+echo "bridge: $flow percent changed in the middle"; expect "the bridge flows while it rings" python3 -c "import sys; sys.exit(not float(sys.argv[1]) > 2)" "$flow"
 swipe $gx $by $((gx - 250)) $by; sleep 1; expect "green pulled inward does nothing" until_phone RINGING
 swipe $gx $by $((gx + 60)) $by; sleep 1; expect "a short pull of green does nothing" until_phone RINGING
 sh "input motionevent DOWN $gx $by; input motionevent MOVE $((gx + 40)) $by; input motionevent MOVE $((gx + 120)) $((by - 20))"; sleep 1.5; shot 32-green-pulled
@@ -281,7 +283,7 @@ sh "input motionevent MOVE $((fx + 60)) $fy; input motionevent MOVE $fx $fy; inp
 swipe $fx $fy $((fx + 10)) $((fy + 360)); expect "locked: declined by pulling down" until_phone ""
 sleep 1.5; expect "declined: the screen leaves" not_in_front CallActivity
 finish $mum; sleepy
-gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; sleep 5; sh input tap $answer; expect "locked: answered with the button" until_phone ACTIVE; sleep 3; shot 52-locked-active
+gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; drawn Incoming || true; sleep 5; sh input tap $answer; expect "locked: answered with the button" until_phone ACTIVE; sleep 3; shot 52-locked-active
 finish $mum; expect "the other side hangs up" until_phone ""; shot 53-ended; sleep 4.5; sleepy
 gsm call $mum; until_phone RINGING || true; sleep 3; finish $mum; expect "a caller who gives up leaves" until_phone ""; sleep 1.5
 expect "given up: no screen stays" not_in_front CallActivity

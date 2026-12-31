@@ -180,6 +180,78 @@ class CallScreenTest {
             assertTrue(log.isEmpty())
         }
     }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "iw-rIL-w384dp-h832dp-xhdpi")
+    fun bridgeFlows() = renderBridge(false)
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "iw-rIL-w384dp-h832dp-xhdpi")
+    fun darkBridgeFlows() = renderBridge(true)
+
+    /** The bridge at rest, through a pull of each circle and back, as one sheet in build/screens/bridge. */
+    private fun renderBridge(dark: Boolean) {
+        board = Board(listOf(leg("1", LegState.Ringing)), sound)
+        lateinit var view: android.view.View
+        ui.mainClock.autoAdvance = false
+        ui.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            CompositionLocalProvider(LocalStill provides false) { FlowTheme(dark) { CallScreen(board, hand, beside, now = { 103_000 }) } }
+        }
+        ui.mainClock.advanceTimeBy(1400)
+        android.os.SystemClock.sleep(1000)
+        val frames = mutableListOf<android.graphics.Bitmap>()
+        fun frame(after: Long): android.graphics.Bitmap {
+            ui.mainClock.advanceTimeBy(after)
+            ui.waitForIdle()
+            val strip = ui.runOnIdle {
+                val top = view.height * 11 / 20
+                android.graphics.Bitmap.createBitmap(view.width, view.height * 7 / 20, android.graphics.Bitmap.Config.ARGB_8888).also {
+                    view.draw(android.graphics.Canvas(it).apply { translate(0f, -top.toFloat()) })
+                }
+            }
+            frames += strip
+            return strip
+        }
+        val rest = List(8) { frame(320) }
+        // Between the circles, where nothing but the bridge is drawn.
+        fun changed(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Int {
+            var n = 0
+            for (x in a.width * 35 / 100 until a.width * 63 / 100) for (y in 0 until a.height) if (a.getPixel(x, y) != b.getPixel(x, y)) n++
+            return n
+        }
+        for ((a, b) in rest.zipWithNext()) assertTrue("the bridge stands still", changed(a, b) > 1500)
+        fun pull(id: Int, by: Offset) {
+            val circle = ui.onNode(hasContentDescription(text(id)) and hasClickAction())
+            circle.performTouchInput { down(center) }
+            for (i in 1..12) { circle.performTouchInput { moveBy(by * density / 12f, delayMillis = 16) }; if (i % 4 == 0) frame(32) else ui.mainClock.advanceTimeBy(32) }
+            frame(300)
+            circle.performTouchInput { cancel() }
+            repeat(8) { frame(32) }
+            repeat(4) { frame(96) }
+        }
+        pull(R.string.answer, Offset(70f, -8f))
+        pull(R.string.answer, Offset(0f, -88f))
+        pull(R.string.decline, Offset(-60f, 0f))
+        pull(R.string.decline, Offset(-30f, -80f))
+        assertTrue(log.isEmpty())
+        val w = 384; val h = frames[0].height * w / frames[0].width
+        val sheet = android.graphics.Bitmap.createBitmap(4 * w, (frames.size + 3) / 4 * h, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(sheet); val soft = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        frames.forEachIndexed { i, b -> canvas.drawBitmap(b, null, android.graphics.Rect(i % 4 * w, i / 4 * h, i % 4 * w + w, i / 4 * h + h), soft) }
+        val folder = java.io.File("build/screens/bridge").apply { mkdirs() }
+        folder.resolve(if (dark) "dark.webp" else "light.webp").outputStream().use { check(sheet.compress(android.graphics.Bitmap.CompressFormat.WEBP_LOSSY, 80, it)) }
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun bridgeRestsWithoutAnimations() {
+        show(Board(listOf(leg("1", LegState.Ringing)), sound))
+        lateinit var root: android.view.View
+        ui.runOnIdle { root = (ui.onRoot().fetchSemanticsNode().root as androidx.compose.ui.platform.ViewRootForTest).view }
+        fun look() = ui.runOnIdle { android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888).also { root.draw(android.graphics.Canvas(it)) } }
+        val before = look()
+        ui.mainClock.advanceTimeBy(1500)
+        assertTrue(before.sameAs(look()))
+    }
+
     @get:Rule val ui = createComposeRule()
     private val app get() = RuntimeEnvironment.getApplication()
     private val log = mutableListOf<String>()

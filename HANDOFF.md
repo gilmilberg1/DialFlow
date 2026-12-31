@@ -1,4 +1,7 @@
 # DialFlow handoff
+## 0.7.3: the bridge between decline and answer is liquid
+The owner found it too static on 2026-12-31, saw an animation of three strengths and chose the gentle one (`FLOW` .55 in CallBridge.kt). At rest it flows towards the answer, in a pull it thins, swells and trails, after the release it settles softly. `Bridge` holds the springs and the outline, `flowing` draws it in the colors of `band`, and `band` itself stays as the still picture for LocalStill. The ends lie under both circles in every frame, also on the way back and while the call is being answered: see BridgeTest. Frames of rest, pull and return come from CallScreenTest (`bridgeFlows`, `darkBridgeFlows`) as sheets in build/screens/bridge, and `[frames]` in a commit message prints them to the log of the tests. Version code 28 and the name 0.7.2 belong to a stronger motion of the round buttons that was called off and never left the machine.
+
 ## Selected call controls
 Shared-clock liquid motion only. See docs/CODEX_LIQUID_MOTION_HANDOFF.md and CallScreenTest frames 200–205.
 0.7.1 takes this in from codex/call-liquid-motion (208e2ff) unchanged. The walk of the calls measures it: "Liquid in the buttons that are on" in scripts/calls-check.sh, results in docs/screenshots/device/calls/liquid.txt.

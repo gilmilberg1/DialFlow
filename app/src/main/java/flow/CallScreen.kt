@@ -811,10 +811,18 @@ private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, ov
     val redPos by red.position()
     val greenLight by green.light()
     val redLight by red.light()
+    val still = LocalStill.current
+    val bridge = remember(leg.id) { Bridge() }
     Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val open = rings.value
         ground(tint, scratch, paper, shift + 1181f - 37f * open, open)
-        band(tint, scratch, paper, shift + 1180.5f, clock.value, ((open - .5f) * 2f).coerceIn(0f, 1f), redPos, greenPos, redLight, greenLight)
+        val seen = ((open - .5f) * 2f).coerceIn(0f, 1f)
+        if (still) band(tint, scratch, paper, shift + 1180.5f, clock.value, seen, redPos, greenPos, redLight, greenLight)
+        else if (seen > 0f) {
+            // Moved here and not by a timer of its own, so that its ends are where the circles are in this very picture.
+            bridge.move(clock.value, redPos / paper.k + Offset(185.5f * (1f - open), 0f), greenPos / paper.k - Offset(60f * (1f - open), 0f), redLight, greenLight, open)
+            flowing(bridge, tint, scratch, paper, shift + 1180.5f, clock.value, seen, redLight, greenLight)
+        }
     }
     val guard = arrival(leg.id)
     guard.covered = covered
