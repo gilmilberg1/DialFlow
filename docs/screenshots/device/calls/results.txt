@@ -51,5 +51,14 @@ PASS end and answer: the second one talks
 PASS dark: nothing covers the screen
 PASS dark: answered by pulling
 PASS moving: answered by pulling
+PASS green pulled inward does nothing
+PASS a short pull of green does nothing
+PASS green pulled right answers
+PASS red pulled up hangs up
+PASS red pulled inward does nothing
+PASS red pulled left declines
+PASS left for a while: it still rings
+PASS left for a while: the notification can still answer
+PASS left for a while: nobody is pulled back
 PASS off: the phone's own dialer is back with one tap
 PASS off again: our service stays out
