@@ -6,7 +6,7 @@ PASS a slanted pull does nothing
 PASS a pull taken back does nothing
 PASS locked: declined by pulling down
 PASS declined: the screen leaves
-PASS locked: answered with the button
+FAIL locked: answered with the button
 PASS the other side hangs up
 PASS a caller who gives up leaves
 PASS given up: no screen stays
