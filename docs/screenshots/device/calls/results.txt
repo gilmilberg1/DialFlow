@@ -51,6 +51,7 @@ PASS end and answer: the second one talks
 PASS dark: nothing covers the screen
 PASS dark: answered by pulling
 PASS moving: answered by pulling
+FAIL the bridge flows while it rings
 PASS green pulled inward does nothing
 PASS a short pull of green does nothing
 PASS green pulled right answers
