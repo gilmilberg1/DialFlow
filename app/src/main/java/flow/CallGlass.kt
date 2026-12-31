@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.drawscope.*
 import kotlin.math.*
 
 /** Local coordinates use a 96-unit diameter. The neck starts underneath the portrait rim. */
-internal fun DrawScope.glass(drop: Drop, tint: CallTint, level: Float, press: Float, enabled: Boolean, orbit: Boolean) {
+internal fun DrawScope.glass(drop: Drop, tint: CallTint, level: Float, press: Float, enabled: Boolean, orbit: Boolean, time: Float? = null) {
     val dye = drop.dye
     val k = size.width / 160f
     translate(center.x, center.y) {
@@ -38,17 +38,37 @@ internal fun DrawScope.glass(drop: Drop, tint: CallTint, level: Float, press: Fl
             if (level > 0f) clipPath(Path().apply { addOval(Rect(origin, 47f)) }) {
                 val y = 49f - 84f * level
                 val wave = 7f + 4f * sin(level * 2f * PI.toFloat())
+                val phase = time?.let { it * 2.15f + drop.ordinal * 1.37f }
+                val motion = ((level - .8f) * 5f).coerceIn(0f, 1f)
                 val liquid = Path().apply {
                     moveTo(-49f, y)
-                    cubicTo(-14f, y - wave, 12f, y + wave, 49f, y)
+                    if (phase == null || motion == 0f) {
+                        cubicTo(-14f, y - wave, 12f, y + wave, 49f, y)
+                    } else {
+                        // Whole periods across the visible chord keep the mean surface at y.
+                        val half = sqrt(47f * 47f - y * y)
+                        for (i in 0..48) {
+                            val u = i / 48f
+                            val x = 98f * u - 49f
+                            val angle = PI.toFloat() * x / half
+                            val rest = 3f * wave * u * (1f - u) * (2f * u - 1f)
+                            val swell = 3.6f * sin(angle - phase) + 1.15f * sin(2f * angle + .73f * phase)
+                            lineTo(x, y + rest + motion * (swell - rest))
+                        }
+                    }
                     lineTo(49f, 50f); lineTo(-49f, 50f); close()
                 }
                 drawPath(liquid, Brush.verticalGradient(listOf(lerp(dye, Color.White, .24f), dye), y, 48f))
                 drawPath(liquid, Color.White.copy(.63f), style = Stroke(2f))
                 clipPath(liquid) {
-                    drawCircle(Color.White.copy(.58f), 2.8f, Offset(-25f, 32f - 10f * level))
-                    drawCircle(Color.White.copy(.47f), 2f, Offset(19f, 35f - 7f * level))
-                    drawCircle(Color.White.copy(.54f), 1.7f, Offset(32f, 20f - 13f * level))
+                    fun drift(x: Float, baseY: Float, delay: Float): Offset {
+                        if (phase == null || motion == 0f) return Offset(x, baseY)
+                        val t = phase * .54f + delay
+                        return Offset(x + motion * 2.4f * sin(t), baseY + motion * 6f * cos(t * 1.23f))
+                    }
+                    drawCircle(Color.White.copy(.58f), 2.8f, drift(-25f, 32f - 10f * level, 0f))
+                    drawCircle(Color.White.copy(.47f), 2f, drift(19f, 35f - 7f * level, 2f))
+                    drawCircle(Color.White.copy(.54f), 1.7f, drift(32f, 20f - 13f * level, 4f))
                     drawArc(Color.White.copy(.7f), 196f, 42f, false, Offset(-42f, -42f), Size(84f,84f), style = Stroke(3f, cap = StrokeCap.Round))
                 }
             }
