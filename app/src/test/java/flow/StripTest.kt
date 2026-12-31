@@ -108,6 +108,34 @@ class StripTest {
         assertTrue("${scroll.value}", scroll.value > 200)
         assertEquals(emptyList<String>(), log)
     }
+    /** Found by the emulator walk: a drag right under the title hit a face that had scrolled out of sight there, and called. */
+    @Test fun whatHasScrolledUnderTheTitleIsNotHit() {
+        ui.setContent {
+            Shell(false) { page ->
+                val now = LocalHere.current
+                SideEffect { if (now) here = page }
+                Column(Modifier.fillMaxSize()) {
+                    Text("at ${page.name}", Modifier.height(120.dp))
+                    Box(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize().fadesUnder()) {
+                            Box(Modifier.testTag("face-${page.name}").fillMaxWidth().height(90.dp).keeps(whole = true).clickable { log += "face" })
+                            Box(Modifier.fillMaxWidth().height(60.dp).pulls(remember { Slide() }, swipe(true) { log += "row $it" }))
+                        }
+                        Veil()
+                    }
+                }
+            }
+        }
+        settled(Page.Favorites)
+        val top = ui.onNodeWithTag("face-Favorites").fetchSemanticsNode().boundsInRoot.top
+        pull(260f, from = Offset(60f, top + 5f)); settled(Page.Keypad)
+        pull(-260f, from = Offset(320f, top + 5f)); settled(Page.Favorites)
+        pull(260f, from = Offset(60f, top + 40f)); settled(Page.Favorites)
+        ui.onRoot().performTouchInput { click(Offset(60f, top + 5f)) }; ui.waitForIdle()
+        assertEquals(emptyList<String>(), log)
+        ui.onRoot().performTouchInput { click(Offset(60f, top + 40f)) }; ui.waitForIdle()
+        assertEquals(listOf("face"), log)
+    }
     @Test fun twoFingersMoveAFullListWithoutChoosing() {
         show()
         settled(Page.Favorites)

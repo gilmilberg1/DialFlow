@@ -76,7 +76,8 @@ answer="$(px 563) $(px 1474)"; red="$(px 378) $(px 1474)"; hide="$(px 546) $(px 
 keys="$(px 215) $(px 924)"; speaker="$(px 378) $(px 924)"; mute="$(px 541) $(px 924)"; hold="$(px 378) $(px 1114)"
 fx=$(px 378); fy=$(px 525); fy2=$(px 578)
 # The notification at the top is a window of its own that the page dump does not show.
-pick() { sh input tap 767 450; }; body() { sh input tap 620 330; }
+# The bubble does not always stand at the same height. These two points are on the button and on the text in both places seen.
+pick() { sh input tap 767 422; }; body() { sh input tap 620 230; }
 still() { sh settings put global animator_duration_scale 0; }; moving() { sh settings put global animator_duration_scale 1; }
 swipe() { sh input swipe "$1" "$2" "$3" "$4" "${5:-350}"; }
 finish() { gsm cancel "$1" || true; }

@@ -173,21 +173,24 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
         } else Row(Modifier.weight(1f)) {
             val list = rememberLazyListState()
             val letters = query.isEmpty()
-            LazyColumn(Modifier.weight(1f).fadesUnder(), list, PaddingValues(start = if (letters) 15.dp else 12.dp, end = if (letters) 14.dp else 0.dp, top = 6.dp, bottom = LocalBottom.current)) {
-                items(filtered, key = { it.key }) { p ->
-                    val star = p.key in saved
-                    fun toggle() {
-                        if (star) return
-                        picked = if (p.key in picked) picked - p.key else picked + p.key
-                    }
-                    ListRow(p.name, active = cards.person == p.key, open = { if (adding) toggle() else cards.person = p.key }, face = { Avatar(p) },
-                        swipe = if (adding) null else swipe(p.chats) { send(it, p, null) }, beside = if (letters) Beside.Letters else Beside.Glass) { travel ->
-                        if (adding) (star || p.key in picked).let { on ->
-                            Box(Modifier.size(48.dp).toggleable(on, remember { MutableInteractionSource() }, null, !star, Role.Checkbox) { toggle() }, contentAlignment = Alignment.Center) { Mark(on, enabled = !star) }
+            Box(Modifier.weight(1f)) {
+                LazyColumn(Modifier.fillMaxSize().fadesUnder(), list, PaddingValues(start = if (letters) 15.dp else 12.dp, end = if (letters) 14.dp else 0.dp, top = 6.dp, bottom = LocalBottom.current)) {
+                    items(filtered, key = { it.key }) { p ->
+                        val star = p.key in saved
+                        fun toggle() {
+                            if (star) return
+                            picked = if (p.key in picked) picked - p.key else picked + p.key
                         }
-                        else RoundCall(p.name, travel) { send(Action.Call, p, null) }
+                        ListRow(p.name, active = cards.person == p.key, open = { if (adding) toggle() else cards.person = p.key }, face = { Avatar(p) },
+                            swipe = if (adding) null else swipe(p.chats) { send(it, p, null) }, beside = if (letters) Beside.Letters else Beside.Glass) { travel ->
+                            if (adding) (star || p.key in picked).let { on ->
+                                Box(Modifier.size(48.dp).toggleable(on, remember { MutableInteractionSource() }, null, !star, Role.Checkbox) { toggle() }, contentAlignment = Alignment.Center) { Mark(on, enabled = !star) }
+                            }
+                            else RoundCall(p.name, travel) { send(Action.Call, p, null) }
+                        }
                     }
                 }
+                Veil()
             }
             if (letters) LetterRail(filtered, Modifier.width(30.dp).fillMaxHeight().padding(top = 8.dp, bottom = LocalBottom.current)) { index ->
                 scope.launch { list.scrollToItem(index) }
@@ -226,6 +229,13 @@ fun Modifier.fadesUnder(): Modifier {
         drawRect(Brush.verticalGradient(listOf(canvas, canvas.copy(alpha = 0f)), 0f, 16.dp.toPx()), size = size.copy(height = 16.dp.toPx()))
     }
 }
+
+/**
+ * Stands last in the box of a list that [fadesUnder]. What has almost dissolved there is not to be hit any more: a finger that
+ * starts right under the title moves the screen and never the picture or the row that has just passed below it.
+ */
+@Composable
+fun BoxScope.Veil() = Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(12.dp).pointerInput(Unit) {})
 
 /** Centered explanation with one clear step, used for empty pages and permissions. */
 @Composable

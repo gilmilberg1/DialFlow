@@ -182,6 +182,7 @@ fun Recents(model: Model, send: (Action, Person?, String?) -> Unit) {
                         }
                     }
                 }
+                Veil()
                 androidx.compose.animation.AnimatedVisibility(only && lost.isEmpty(), Modifier.align(Alignment.Center).padding(bottom = LocalBottom.current),
                     enter = fadeIn(tween(260, 120)) + scaleIn(spring(.8f, 200f), .92f), exit = fadeOut(tween(160)) + scaleOut(tween(200), .94f)) { Answered() }
             }

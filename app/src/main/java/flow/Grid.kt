@@ -208,5 +208,6 @@ fun FavoritesGrid(people: List<Person>, options: Options, editing: Boolean, modi
             // Never alone: the grid holds on to its first item, so people who arrive later would appear above the page.
             if (below != null && shown.isNotEmpty()) item("below", { GridItemSpan(maxLineSpan) }, "below") { below() }
         }
+        Veil()
     }
 }
