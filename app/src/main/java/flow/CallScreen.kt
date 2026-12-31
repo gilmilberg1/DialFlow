@@ -812,7 +812,7 @@ private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, ov
     val greenLight by green.light()
     val redLight by red.light()
     val still = LocalStill.current
-    val bridge = remember(leg.id) { Bridge() }
+    val bridge = remember(leg.id) { Ribbon() }
     Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val open = rings.value
         ground(tint, scratch, paper, shift + 1181f - 37f * open, open)

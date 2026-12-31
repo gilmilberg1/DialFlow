@@ -12,7 +12,7 @@ import kotlin.math.*
  * Units are those of the pictures (756 wide) and y is counted from the middle of the circles. The strength of the flow is
  * the gentle one of three that the owner chose from an animation on 2026-12-31.
  */
-internal class Bridge {
+internal class Ribbon {
     /** The outline above and below, and the fine light along the middle, from decline to answer. */
     val top = FloatArray(2 * ALL); val low = FloatArray(2 * ALL); val light = FloatArray(2 * ALL)
     /** The middle of the ribbon. */
@@ -133,7 +133,7 @@ private fun Path.along(p: FloatArray, back: Boolean = false) {
 }
 
 /** Draws [bridge] as it stands, in the colors of [band]. [y] is the middle of the circles. */
-internal fun DrawScope.flowing(bridge: Bridge, tint: CallTint, scratch: Path, paper: Paper, y: Float, t: Float, alpha: Float, shrink: Float, grow: Float) {
+internal fun DrawScope.flowing(bridge: Ribbon, tint: CallTint, scratch: Path, paper: Paper, y: Float, t: Float, alpha: Float, shrink: Float, grow: Float) {
     if (alpha < .01f) return
     val strength = max(shrink, grow)
     val coral = if (tint.dark) Color(0xffb04a4a) else Color(0xfff5a3a3)
@@ -143,24 +143,24 @@ internal fun DrawScope.flowing(bridge: Bridge, tint: CallTint, scratch: Path, pa
         if (a > .004f) drawCircle(Brush.radialGradient(0f to tint.line, .4f to tint.line, 1f to tint.line.copy(alpha = 0f), center = at, radius = r), r, at, a.coerceAtMost(1f))
     }
     fun on(p: FloatArray, u: Float): Offset {
-        val f = u * Bridge.N; val i = min(Bridge.N - 1, f.toInt()); val m = f - i
+        val f = u * Ribbon.N; val i = min(Ribbon.N - 1, f.toInt()); val m = f - i
         return Offset(p[2 * i] + (p[2 * i + 2] - p[2 * i]) * m, p[2 * i + 1] + (p[2 * i + 3] - p[2 * i + 1]) * m)
     }
     withTransform({ scale(paper.k, paper.k, Offset.Zero); translate(paper.cx - 378f, y) }) {
         scratch.rewind(); scratch.along(bridge.top); scratch.along(bridge.low, back = true); scratch.close()
-        val n = Bridge.N
+        val n = Ribbon.N
         drawPath(scratch, Brush.linearGradient(
             0f to lerp(coral, tint.redSoft, shrink).copy(alpha = .75f),
             (.45f - .22f * grow + .24f * shrink).coerceIn(.05f, .95f) to lerp(sand, if (grow > shrink) mint else coral, strength).copy(alpha = .6f + .2f * strength),
             1f to lerp(mint, tint.go, grow).copy(alpha = .8f + .18f * grow),
             start = Offset(bridge.x[0], bridge.y[0]), end = Offset(bridge.x[n], bridge.y[n])), alpha * if (tint.dark) .7f else 1f)
         clipPath(scratch) {
-            for (j in 0..1) { val u = Bridge.swell(t, j); if (u > 0f && u < 1f) spark(on(bridge.light, u), 46f, alpha * .17f * sin(PI.toFloat() * u)) }
+            for (j in 0..1) { val u = Ribbon.swell(t, j); if (u > 0f && u < 1f) spark(on(bridge.light, u), 46f, alpha * .17f * sin(PI.toFloat() * u)) }
         }
         scratch.rewind(); scratch.along(bridge.light)
         drawPath(scratch, tint.line, alpha * if (tint.dark) .4f else 1f, Stroke(2.6f))
         for (i in 0..2) {
-            val u = (t / Bridge.FLOWS + i * .34f) % 1f
+            val u = (t / Ribbon.FLOWS + i * .34f) % 1f
             spark(on(bridge.light, u) + Offset(0f, (i - 1) * 8f * u), 9f - 2 * i, alpha * min(1f, min(u, 1f - u) * 5f))
         }
     }
