@@ -60,5 +60,14 @@ PASS red pulled left declines
 PASS left for a while: it still rings
 PASS left for a while: the notification can still answer
 PASS left for a while: nobody is pulled back
+PASS liquid: the muted button moves
+PASS liquid: it goes on moving
+PASS liquid: the speaker moves
+PASS liquid: a button that is off is still
+PASS liquid: the long call is still on
+PASS liquid: hold moves
+PASS liquid: nothing is drawn with the screen off
+PASS liquid: nothing is drawn behind another app
+FAIL liquid: still when Android's animations are off
 PASS off: the phone's own dialer is back with one tap
 PASS off again: our service stays out
