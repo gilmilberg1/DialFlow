@@ -130,7 +130,10 @@ class StripTest {
         val top = ui.onNodeWithTag("face-Favorites").fetchSemanticsNode().boundsInRoot.top
         pull(260f, from = Offset(60f, top + 5f)); settled(Page.Keypad)
         pull(-260f, from = Offset(320f, top + 5f)); settled(Page.Favorites)
+        assertEquals(emptyList<String>(), log)
+        // Further down it is a face like any other and keeps the screen. This finger never leaves the wide box, so it taps it.
         pull(260f, from = Offset(60f, top + 40f)); settled(Page.Favorites)
+        log.clear()
         ui.onRoot().performTouchInput { click(Offset(60f, top + 5f)) }; ui.waitForIdle()
         assertEquals(emptyList<String>(), log)
         ui.onRoot().performTouchInput { click(Offset(60f, top + 40f)) }; ui.waitForIdle()
