@@ -202,6 +202,18 @@ class UiTest {
         visible("Add favorites")
         assertTrue(sent.isEmpty())
     }
+    @Test fun navigationPreferenceSurvivesReload() {
+        show(true)
+        visible("Test 1")
+        ui.onNodeWithText("Settings").performClick()
+        visible("Columns")
+        ui.onNodeWithText("Liquid Glass").assertIsSelected()
+        ui.onNodeWithText("Living Wave").performSemanticsAction(SemanticsActions.OnClick)
+        reaches { it.wave }
+        ui.onNodeWithText("Liquid Glass").performSemanticsAction(SemanticsActions.OnClick)
+        reaches { !it.wave }
+        assertTrue(sent.isEmpty())
+    }
     @Test fun groupsAndSettings() {
         show(true)
         visible("Test 1")

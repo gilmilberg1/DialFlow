@@ -31,3 +31,9 @@ Emulator captures beside docs/design/rows: `comparison/rows-drawing-beside-app.j
 - Capsule, bubble, neck, open color, tint and sign follow the drawing. Dark is derived.
 - Known difference: the picture is 48 dp instead of 50 and the text starts where the capsule has it, because the owner asked that nothing moves between rest and pull.
 - The strait has no drawing. It was built from the dip of the bottom bar and the bridge.
+
+## Call glass — native review
+Robolectric native Compose captures used a fixture portrait and synthetic call. Hebrew 384 × 832 shows off, filling, active and drained. English dark 360 × 640 shows off and active. The initial capture clipped the Hebrew mute label and let the waveform show through the disabled Bluetooth target. After widening diagonal labels and making the disabled surface opaque, both defects were absent from the reviewed Hebrew renders. Active mute shows a coral wave and warning with speaker still green. Remaining differences include the test portrait, whitespace on taller screens, missing system bars in the harness and unverified physical animation timing. These captures do not validate Samsung call delivery or lock-screen visibility.
+
+## Preview 7
+Reviewed both styles at Hebrew 360 light, English 411 light and Hebrew 411 dark. The final artwork uses a fixed pearl capsule and feathered moving drop for A, and a continuous moving wave with reflected tails for C. ScreenTest renders Favorites and the Settings edge for both styles. Glyphs and spacing follow the Android layout. Verify motion, contrast and system insets on device.

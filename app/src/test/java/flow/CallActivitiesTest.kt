@@ -37,6 +37,38 @@ class CallActivitiesTest {
     @Before fun start() { ShadowChoreographer.setPaused(true); Desk.hand = hand; Desk.board.value = rings }
     @After fun end() { ShadowChoreographer.setPaused(false); Desk.open.value = false; Desk.hand = null; Desk.board.value = Board() }
 
+    @Test fun notificationTracksWindowVisibilityAndHome() {
+        val service: android.app.Service = Robolectric.buildService(CallService::class.java).get()
+        val notice = CallNotice(service)
+        val bubble = Bubble()
+        val owner = Any()
+        fun checkPost(channel: String, window: Boolean) {
+            notice.show(rings, bubble)
+            val posted = shadowOf(service).lastForegroundNotification
+            assertEquals(channel, posted.channelId)
+            assertEquals(window, posted.fullScreenIntent != null)
+            assertNotNull(posted.contentIntent)
+            assertTrue(posted.actions.size >= 2)
+        }
+        try {
+            bubble.rang(false, false)
+            checkPost("ongoing", false)
+            bubble.late()
+            checkPost("incoming", true)
+            Desk.stands(owner)
+            checkPost("ongoing", false)
+            bubble.opened()
+            Desk.leaves(owner)
+            bubble.left(true)
+            checkPost("incoming", false)
+            bubble.left(false)
+            checkPost("ongoing", false)
+        } finally {
+            Desk.leaves(owner)
+            notice.clear()
+        }
+    }
+
     @Test fun thePlainScreenAnswersAndHangsUp() {
         val screen = Robolectric.buildActivity(PlainCallActivity::class.java).setup().get()
         fun button(text: Int): Button = screen.window.decorView.let { it as android.view.ViewGroup }.descendants.filterIsInstance<Button>().first { it.isVisible && it.text == app.getString(text) }

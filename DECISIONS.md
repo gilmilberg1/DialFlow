@@ -112,3 +112,6 @@ The owner approved building all six from HANDOFF.md, in that order and in small 
 
 ## Dragging the screens (2026-12-30)
 The owner: "I want to drag the screens with drag gestures and not only through the bar". Own strip instead of the navigation library or a pager: the bar has to follow the same number as the screens, and the rows' and faces' first claim on a finger has to be certain, not a race between touch slops. The navigation library is gone. Screens keep their state because they stay composed.
+
+## Call window and glass controls
+Use Android audio state as the source of truth for speaker, Bluetooth and microphone. The finger may light the glass immediately but cannot commit a route. Hold follows the leg state. Keep the existing two-call card and swap/merge positions so accepting a second caller does not lose those controls. A deliberate exit while ringing permits a heads-up alert only. A full-screen intent is reserved for an unseen caller. This reduces surprise re-entry while retaining the locked-screen and missed-window recovery paths.

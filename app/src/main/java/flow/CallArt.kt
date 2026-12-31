@@ -70,9 +70,10 @@ private fun sway(t: Float, i: Int, side: Int) = .9f + .2f * (.6f * wave(t, 1.9f 
 fun DrawScope.voice(tint: CallTint, scratch: Path, c: Offset, s: Float, t: Float, alpha: Float, life: Float, bar: Float) {
     if (alpha < .01f) return
     val halo = alpha * tint.halo * (.94f + .06f * wave(t, 4.2f))
-    val deep = Color(0xff62cf92)
-    glow(c, 260 * s, halo, 0f to deep, .38f to deep.a(.95f), .43f to Color(0xff83dda9).a(.8f), .48f to Color(0xffa4ebc3).a(.62f), .56f to Color(0xffb4edcc).a(.48f),
-        .66f to Color(0xffc4f0d6).a(.3f), .76f to Color(0xffd4f3e0).a(.13f), .88f to Color(0xffe8f7ee).a(0f))
+    fun voiceColor(color: Color) = lerp(Color(0xffff7777), color, ((life - .25f) / .75f).coerceIn(0f, 1f))
+    val deep = voiceColor(Color(0xff62cf92))
+    glow(c, 260 * s, halo, 0f to deep, .38f to deep.a(.95f), .43f to voiceColor(Color(0xff83dda9)).a(.8f), .48f to voiceColor(Color(0xffa4ebc3)).a(.62f), .56f to voiceColor(Color(0xffb4edcc)).a(.48f),
+        .66f to voiceColor(Color(0xffc4f0d6)).a(.3f), .76f to voiceColor(Color(0xffd4f3e0)).a(.13f), .88f to voiceColor(Color(0xffe8f7ee)).a(0f))
     val white = tint.line
     val la = alpha * tint.lineAlpha
     fun ring(r: Float, depth: Float, phase: Float, brush: Brush, width: Float, a: Float, soft: Boolean) {
@@ -81,17 +82,17 @@ fun DrawScope.voice(tint: CallTint, scratch: Path, c: Offset, s: Float, t: Float
         drawPath(scratch, brush, a * la, Stroke(width * s))
     }
     val fall = Brush.verticalGradient(0f to white.a(.15f), .25f to white.a(.85f), .75f to white.a(.85f), 1f to white.a(.15f), startY = c.y - 230 * s, endY = c.y + 230 * s)
-    val green = Color(0xffa5e2c0)
+    val green = voiceColor(Color(0xffa5e2c0))
     val side = Brush.horizontalGradient(0f to green.a(0f), .22f to green.a(.75f), .5f to green.a(.25f), .78f to green.a(.75f), 1f to green.a(0f), startX = c.x - 190 * s, endX = c.x + 190 * s)
-    val slant = Brush.linearGradient(0f to Color(0xff8df5b4), .35f to white, .7f to white, 1f to Color(0xff8df5b4), start = c - Offset(150f, 150f) * s, end = c + Offset(150f, 150f) * s)
+    val slant = Brush.linearGradient(0f to voiceColor(Color(0xff8df5b4)), .35f to white, .7f to white, 1f to voiceColor(Color(0xff8df5b4)), start = c - Offset(150f, 150f) * s, end = c + Offset(150f, 150f) * s)
     ring(209f, 10f, t * .22f, fall, 3f, .95f, true)
     ring(172f, 10f, -t * .28f + 1f, side, 2.5f, .9f, false)
     ring(138f, 11f, t * .36f, slant, 3.2f, 1f, true)
     ring(121f, 9f, -t * .3f, slant, 2.6f, .8f, false)
-    ring(110f, 6f, t * .24f, SolidColor(Color(0xffc9f7dc)), 1.5f, .45f, false)
+    ring(110f, 6f, t * .24f, SolidColor(voiceColor(Color(0xffc9f7dc))), 1.5f, .45f, false)
     val show = alpha * bar
     if (show < .01f) return
-    val ink = if (tint.dark) Color(0xff58c78c) else Color(0xff3fae72)
+    val ink = if (tint.dark) voiceColor(Color(0xff58c78c)) else voiceColor(Color(0xff3fae72))
     for (m in intArrayOf(1, -1)) {
         bars.forEachIndexed { i, (x, shape) ->
             val h = (shape.first * (.12f + .88f * life * sway(t, i, m))).coerceAtLeast(6f) * s
@@ -99,7 +100,7 @@ fun DrawScope.voice(tint: CallTint, scratch: Path, c: Offset, s: Float, t: Float
         }
         // The thin lens the bars stand in.
         fun x(v: Float) = c.x - m * (378 - v) * s
-        val lens = Color(0xff9ad3b3)
+        val lens = voiceColor(Color(0xff9ad3b3))
         val along = Brush.horizontalGradient(0f to lens.a(0f), .3f to lens.a(.8f), .75f to lens.a(.7f), 1f to lens.a(.1f), startX = x(60f), endX = x(255f))
         for (v in intArrayOf(1, -1)) {
             fun y(d: Float) = c.y + s + v * d * s * (.5f + .5f * life) * (1f + .05f * wave(t, 3.7f, m * .2f))
@@ -221,16 +222,36 @@ fun DrawScope.ground(tint: CallTint, scratch: Path, paper: Paper, top: Float, op
 }
 
 /** The band between decline and answer. A small light travels along it, always towards the answer. */
-fun DrawScope.band(tint: CallTint, scratch: Path, paper: Paper, y: Float, t: Float, alpha: Float) {
+fun DrawScope.band(tint: CallTint, scratch: Path, paper: Paper, y: Float, t: Float, alpha: Float, red: Offset, green: Offset, shrink: Float, grow: Float) {
     if (alpha < .01f) return
     val k = paper.k; val o = paper.cx - 378f
-    fun p(x: Float, dy: Float) = Offset((o + x) * k, (y + dy) * k)
+    // Warp the original ribbon, highlight and sparks together. End caps tuck beneath the circles.
+    val strength = max(shrink, grow)
+    fun p(x: Float, dy: Float): Offset {
+        val u = ((x - 240f) / 280f).coerceIn(0f, 1f)
+        val blend = u * u * (3f - 2f * u)
+        val width = 1f + grow * (.45f + .35f * u) - .77f * shrink
+        val bend = 17f * grow * sin(PI.toFloat() * u)
+        val inset = (2f * u - 1f) * (16f + 20f * u) * strength
+        return Offset((o + x + inset) * k, (y + 12f + (dy - 12f) * width + bend) * k) +
+            red * (1f - blend) + green * blend
+    }
     scratch.rewind()
     p(240f, 10.5f).let { scratch.moveTo(it.x, it.y) }
     fun to(a: Offset, b: Offset, c: Offset) = scratch.cubicTo(a.x, a.y, b.x, b.y, c.x, c.y)
     to(p(330f, 15.5f), p(420f, 1.5f), p(520f, -30.5f)); p(520f, 41.5f).let { scratch.lineTo(it.x, it.y) }
     to(p(420f, 45.5f), p(330f, 31.5f), p(240f, 16.5f)); scratch.close()
-    drawPath(scratch, Brush.horizontalGradient(0f to (if (tint.dark) Color(0xffb04a4a) else Color(0xfff5a3a3)).a(.75f), .45f to (if (tint.dark) Color(0xff6d5a45) else Color(0xfff1ddc6)).a(.6f), 1f to (if (tint.dark) Color(0xff2f8f58) else Color(0xff8fdcae)).a(.8f), startX = p(240f, 0f).x, endX = p(520f, 0f).x), alpha * if (tint.dark) .7f else 1f)
+    val start = p(240f, 12f)
+    val end = p(520f, 12f)
+    val coral = if (tint.dark) Color(0xffb04a4a) else Color(0xfff5a3a3)
+    val sand = if (tint.dark) Color(0xff6d5a45) else Color(0xfff1ddc6)
+    val mint = if (tint.dark) Color(0xff2f8f58) else Color(0xff8fdcae)
+    val gradient = Brush.linearGradient(
+        0f to lerp(coral, tint.redSoft, shrink).a(.75f),
+        (.45f - .22f * grow + .24f * shrink) to lerp(sand, if (grow > shrink) mint else coral, strength).a(.6f + .2f * strength),
+        1f to lerp(mint, tint.go, grow).a(.8f + .18f * grow), start = start, end = end)
+    if (strength > 0f) drawPath(scratch, gradient, .18f * strength * alpha, Stroke(14f * k))
+    drawPath(scratch, gradient, alpha * if (tint.dark) .7f else 1f)
     scratch.rewind()
     p(245f, 12.5f).let { scratch.moveTo(it.x, it.y) }
     to(p(330f, 23.5f), p(420f, 25.5f), p(512f, 10.5f))

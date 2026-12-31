@@ -60,6 +60,28 @@ class ReadinessTest {
         book.close()
     }
 
+    @Test fun fourDigitStarCallsKeepTheStarAndOtherCodesStayProtected() {
+        val captured = mutableListOf<Intent>()
+        val context = object : ContextWrapper(RuntimeEnvironment.getApplication()) {
+            override fun startActivity(intent: Intent) { captured.add(intent) }
+        }
+        Shadows.shadowOf(context.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_TELEPHONY, true)
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CALL_PHONE)
+        val routes = mutableListOf<Route>()
+        val dispatcher = AndroidDispatcher(context, Route.Start, "IL") { routes.add(it) }
+        for (number in listOf("*2700", "*3450")) {
+            assertTrue(dispatcher.send(Request(Action.Call, null, number)))
+            assertEquals(Intent.ACTION_CALL, captured.last().action)
+            assertEquals(number, captured.last().data?.schemeSpecificPart)
+        }
+        assertTrue(routes.isEmpty())
+        for (code in listOf("112", "100", "1234", "*123", "*12345", "*1234#", "**1234", "#1234", "*21*1234567#")) {
+            dispatcher.send(Request(Action.Call, null, code))
+            assertEquals(Route.Dial, routes.removeAt(0))
+        }
+        assertEquals(2, captured.size)
+    }
+
     @Test fun noHandlerAndServiceCode() {
         val captured = mutableListOf<Intent>()
         val context = object : ContextWrapper(RuntimeEnvironment.getApplication()) {

@@ -205,14 +205,22 @@ tap "חייגן" 3; shot 30-bar-keypad
 tap "הגדרות" 3; shot 30-bar-settings
 sh input swipe 540 1700 540 210 1500; sleep 2; shot 31-settings-gestures
 for i in 1 2 3; do sh input swipe 540 1700 540 300 300; sleep 1; done; sleep 1; shot 32-settings-end
-tap "עריכת הקבוצה משפחה" 3; shot 33-group; sh input keyevent BACK; sleep 2
-tap "קוד מדינה" 4; shot 33-country; sh input keyevent BACK; sleep 2
-sh input swipe 540 700 540 1500 900; sleep 2
-tap "איפוס העדפות" 3; shot 33-reset; tap "ביטול" 2
-# The page grew by the switch of the full dialer.
-for i in 1 2; do sh input swipe 540 700 540 1200 900; sleep 2; done
-tap "החלקה למעלה: וואטסאפ" 3; shot 33-action; sh input keyevent BACK; sleep 2
+# The page keeps growing, so a row is looked for on the way up from the end instead of counting swipes.
+seek() { local n; for n in $(seq 12); do look "$1" > /dev/null 2>&1 && return 0; sh input swipe 540 900 540 1400 700; sleep 1.5; done; }
+seek "עריכת הקבוצה משפחה"; tap "עריכת הקבוצה משפחה" 3; shot 33-group; sh input keyevent BACK; sleep 2
+seek "איפוס העדפות"; tap "איפוס העדפות" 3; shot 33-reset; tap "ביטול" 2
+seek "תשובות לשיחה נכנסת"; tap "תשובות לשיחה נכנסת" 3; shot 33-replies; sh input keyevent BACK; sleep 2
+seek "קוד מדינה"; tap "קוד מדינה" 4; shot 33-country; sh input keyevent BACK; sleep 2
+seek "החלקה למעלה: וואטסאפ"; tap "החלקה למעלה: וואטסאפ" 3; shot 33-action; sh input keyevent BACK; sleep 2
 sh cmd uimode night yes; sleep 3; shot 34-settings-dark; sh cmd uimode night no; sleep 3
+# The second look of the bar: chosen at once, in every place, half way under a finger, in the dark and after a restart.
+seek "גל זורם"; tap "גל זורם" 3; shot 40-wave-settings
+tap "אנשי קשר" 3; shot 40-wave-contacts; tap "חייגן" 3; shot 40-wave-keypad; tap "מועדפים" 3; shot 40-wave-favorites
+sh "input motionevent DOWN 420 470; input motionevent MOVE 470 470; input motionevent MOVE 700 470"; sleep 1.2; shot 40-wave-half
+sh "input motionevent MOVE 470 470"; sleep .5; sh "input motionevent UP 470 470"; sleep 2; find "עריכה" > /dev/null
+sh cmd uimode night yes; sleep 3; shot 40-wave-dark; sh am force-stop $pkg; start 6; shot 40-wave-restarted; sh cmd uimode night no; sleep 3
+tap "הגדרות" 3; sh input swipe 540 1700 540 500 900; sleep 2; seek "זכוכית נוזלית"; tap "זכוכית נוזלית" 3; shot 41-glass-settings; tap "מועדפים" 3; shot 41-glass-favorites
+sh cmd uimode night yes; sleep 3; shot 41-glass-dark; sh cmd uimode night no; sleep 3
 tap "מועדפים" 2
 # Compose follows the system's animation scale, so a slow one shows the way itself.
 sh settings put global animator_duration_scale 10; sleep 1

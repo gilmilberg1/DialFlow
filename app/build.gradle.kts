@@ -11,13 +11,21 @@ android {
     compileSdk = 37
     defaultConfig {
         applicationId = "app.dialflow.android"
+        manifestPlaceholders["launcherLabel"] = "DialFlow"
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
-        versionCode = 25
-        versionName = "0.6.4"
+        versionCode = 26
+        versionName = "0.7.0"
     }
     buildTypes {
+        debug {
+            if (providers.gradleProperty("sidePreview").orNull == "true") {
+                applicationIdSuffix = ".preview"
+                versionNameSuffix = "-preview.7"
+                manifestPlaceholders["launcherLabel"] = "DialFlow Preview"
+            }
+        }
         // The delivered build is not debuggable, because debuggable Compose drops frames during the drag.
         // Gradle signs it with the throwaway debug key for tests. Delivery replaces that signature, see SIGNING.md.
         release {

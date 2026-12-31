@@ -11,7 +11,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalView
-import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -102,19 +101,34 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
     }
     private fun leaveFor(intent: Intent): Boolean = launchSafe(intent)
 
+    override fun canPreviewSms() = !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+    override fun showReplies(show: () -> Unit) = opened(show)
+
     override fun chat(leg: Leg) = opened {
-        if (leg.state == LegState.Ringing) Desk.hand?.decline(leg.id)
-        val line = leg.who?.person?.let { p -> p.able(Action.Chat).let { able -> able.find { tail(it.raw) == tail(leg.number) } ?: able.firstOrNull() } }?.raw ?: leg.number
         lifecycleScope.launch {
+            val incoming = leg.state == LegState.Ringing
             val region = quietly { options.first().region } ?: "IL"
-            val link = chatLink(line, region)
-            val sent = link != null && listOf("com.whatsapp", "com.whatsapp.w4b").any { leaveFor(Intent(Intent.ACTION_VIEW, link.toUri()).setPackage(it)) }
-            if (!sent) leaveFor(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", line, null)))
+            val saved = if (incoming) replies.first() else null
+            val current = if (incoming) Desk.board.value.find(leg.id)?.takeIf { it.state == LegState.Ringing } ?: return@launch else leg
+            val person = current.who?.person
+            val text = saved?.replyFor(person?.key, getString(R.string.reply_1))
+            val line = person?.able(Action.Chat)?.let { able ->
+                able.find { tail(it.raw) == tail(current.number) } ?: able.firstOrNull()
+            }?.raw ?: current.number
+            val link = chatLink(line, region)?.let { chatDraft(it, text) }
+            if (incoming) Desk.hand?.decline(current.id)
+            val openedChat = link != null && listOf("com.whatsapp", "com.whatsapp.w4b").any {
+                leaveFor(Intent(Intent.ACTION_VIEW, link).setPackage(it))
+            }
+            if (!openedChat) leaveFor(smsDraft(current.number, text))
         }
     }
     override fun message(leg: Leg) = opened {
-        if (leg.state == LegState.Ringing) Desk.hand?.decline(leg.id)
-        leaveFor(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", leg.number, null)))
+        if (leg.state == LegState.Ringing) {
+            if (Desk.board.value.find(leg.id)?.state != LegState.Ringing) return@opened
+            Desk.hand?.decline(leg.id)
+        }
+        leaveFor(smsDraft(leg.number, null))
     }
     override fun favorites() = opened {
         leaveFor(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))

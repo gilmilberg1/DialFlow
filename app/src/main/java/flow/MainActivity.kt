@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
             // What was missed before this could be counted is old news.
             LaunchedEffect(log.allowed, seen) { if (log.allowed && seen == 0L) look() }
             val missed = seen?.takeIf { it > 0 }?.let { since -> remember(log.each, since) { waiting(log.each, since) } } ?: 0
-            options?.let { prefs -> Shell(missed = missed, dark = when (prefs.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) { page ->
+            options?.let { prefs -> Shell(wave = prefs.wave, missed = missed, dark = when (prefs.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }) { page ->
                 val go = LocalGo.current
                 val here = LocalHere.current
                 if (here) Handed.Lead(page, go)
@@ -83,7 +83,7 @@ val LocalVeil = staticCompositionLocalOf<MutableIntState> { mutableIntStateOf(0)
 
 @Preview
 @Composable
-fun Shell(dark: Boolean = isSystemInDarkTheme(), missed: Int = 0, body: @Composable (Page) -> Unit = {}) {
+fun Shell(dark: Boolean = isSystemInDarkTheme(), missed: Int = 0, wave: Boolean = false, body: @Composable (Page) -> Unit = {}) {
     // Day and night dissolve into each other: the last picture of the old one fades over the new one.
     val whole = rememberGraphicsLayer()
     var shown by remember { mutableStateOf(dark) }
@@ -167,7 +167,7 @@ fun Shell(dark: Boolean = isSystemInDarkTheme(), missed: Int = 0, body: @Composa
                         }
                     }
                 }
-                if (!typing) BottomBar(page, arc, behind, Modifier.align(Alignment.BottomCenter), missed, strip, beside, { drop(it) }, go)
+                if (!typing) BottomBar(page, arc, behind, Modifier.align(Alignment.BottomCenter), missed, strip, beside, { drop(it) }, wave, go)
                 StageLayer(stage)
             }
         }

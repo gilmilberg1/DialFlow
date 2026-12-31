@@ -26,7 +26,7 @@ bound() { sh dumpsys activity services $pkg | grep -q CallService; }
 not_bound() { ! bound; }
 offers() { sh cmd package query-activities --brief -a android.intent.action.DIAL | grep -q $pkg; }
 not_offered() { ! offers; }
-noticed() { sh dumpsys notification --noredact | grep -A40 "pkg=$pkg" | grep -q "$1"; }
+noticed() { sh dumpsys notification --noredact | grep -A40 "pkg=$pkg" | grep "$1" >/dev/null; }
 some_call() { [[ "$(phone)" =~ ON_HOLD|ACTIVE ]]; }
 awake() { sh dumpsys power | grep -q 'mWakefulness=Awake'; }
 holder() { sh cmd role get-role-holders android.app.role.DIALER | tr -d '\r'; }
@@ -37,15 +37,9 @@ drawn() { local n; for n in $(seq 30); do sh logcat -d -s DialFlowCall:D | grep 
 out() { sh am start -a android.intent.action.CALL -d "tel:$1" > /dev/null; until_phone ACTIVE; }
 second() { sleep 3; for _ in 1 2; do timeout 20 adb emu gsm call "$1" | tr -d '\r'; until_phone "ACTIVE RINGING" && return 0; done; timeout 20 adb emu gsm list || true; return 1; }
 # The caller as a bubble at the top. Its notification then has the loud channel, on the call screen the quiet one.
-bubble() { for _ in $(seq 16); do sh dumpsys notification --noredact | grep -q "Notification(channel=incoming " && return 0; sleep .5; done; return 1; }
+bubble() { for _ in $(seq 16); do sh dumpsys notification --noredact | grep "Notification(channel=incoming " >/dev/null && return 0; sleep .5; done; return 1; }
 # Looks at the picture itself: beside the top edge of our screen there is nothing but its own ground.
-top_free() { python3 -E - "$out/$1.png" << 'PY'
-import sys
-from PIL import Image
-i=Image.open(sys.argv[1]).convert("RGB"); g=i.getpixel((60,1500)); bad=[(x,y,i.getpixel((x,y))) for x in (62,1018) for y in (200,260) if max(abs(a-b) for a,b in zip(i.getpixel((x,y)),g))>6]
-print("something stands at the top:",g,bad) if bad else None; sys.exit(bool(bad))
-PY
-}
+top_free() { python3 "$(dirname "$0")/check-call-overlay.py" "$out/$1.png"; }
 dark_glass() { ! awake; }
 # Nobody stays on the line for the next step. The modem does not end a call that went out and is on hold, so the red button does.
 all_gone() {
@@ -73,7 +67,7 @@ tap() { local p; p=$(find "$@") || return 1; sh input tap $p; sleep 1; }
 # Points of the drawing, 756 units wide, on this 1080 x 2340 screen. See Plan in CallScreen.kt.
 px() { echo $(($1 * 1080 / 756)); }
 answer="$(px 563) $(px 1474)"; red="$(px 378) $(px 1474)"; hide="$(px 546) $(px 1545)"
-keys="$(px 215) $(px 924)"; speaker="$(px 378) $(px 924)"; mute="$(px 541) $(px 924)"; hold="$(px 378) $(px 1114)"
+keys="$(px 124) $(px 855)"; speaker="$(px 251) $(px 1075)"; mute="$(px 505) $(px 1075)"; hold="$(px 505) $(px 635)"; swap="$(px 378) $(px 1114)"
 fx=$(px 378); fy=$(px 525); fy2=$(px 578)
 # The notification at the top is a window of its own that the page dump does not show.
 # The bubble does not always stand at the same height. These two points are on the button and on the text in both places seen.
@@ -176,7 +170,7 @@ step "Second call"
 expect "a call out" out $mum; until_front CallActivity || true
 expect "second call rings" second $dan; sleep 4; shot 20-second; expect "second call: nothing covers the screen" top_free 20-second
 swipe $fx $fy2 $((fx + 300)) $((fy2 + 10)); expect "second call answered by pulling right" until_phone "ACTIVE ON_HOLD"; sleep 3; shot 21-two
-sh input tap $hold; sleep 3; expect "swap keeps both" until_phone "ACTIVE ON_HOLD"; expect "swap: the first one talks" noticed "אמא"; shot 22-swapped
+sh input tap $swap; sleep 3; expect "swap keeps both" until_phone "ACTIVE ON_HOLD"; expect "swap: the first one talks" noticed "אמא"; shot 22-swapped
 sh input tap $red; sleep 3; expect "hanging up leaves the other" some_call; shot 23-one-left
 sh input tap $red; expect "both ended" until_phone ""; sleep 6
 # In another app during a call: the second caller brings the screen as well.
@@ -215,6 +209,25 @@ moving; sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || t
 timeout 40 adb shell screenrecord --size 720x1560 --bit-rate 8000000 --time-limit 16 /sdcard/call.mp4 < /dev/null & rec=$!
 sleep 3; swipe $fx $fy $((fx + 300)) $((fy + 10)) 1500; expect "moving: answered by pulling" until_phone ACTIVE; sleep 7; finish $mum
 wait $rec || true; adb pull /sdcard/call.mp4 "$out/call.mp4" > /dev/null || true; sleep 3; still
+
+step "Pulling the round buttons"
+# Green goes right or up, red goes left or up, whatever the language. The other ways and short pulls do nothing.
+gx=$(px 563); rx=$(px 193); cx=$(px 378); by=$(px 1474)
+ring() { sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; drawn Incoming || true; sleep 2; }
+sh logcat -c; ring
+swipe $gx $by $((gx - 250)) $by; sleep 1; expect "green pulled inward does nothing" until_phone RINGING
+swipe $gx $by $((gx + 60)) $by; sleep 1; expect "a short pull of green does nothing" until_phone RINGING
+sh "input motionevent DOWN $gx $by; input motionevent MOVE $((gx + 40)) $by; input motionevent MOVE $((gx + 120)) $((by - 20))"; sleep 1.5; shot 32-green-pulled
+sh "input motionevent MOVE $((gx + 200)) $((by - 20)); input motionevent UP $((gx + 200)) $((by - 20))"; expect "green pulled right answers" until_phone ACTIVE; sleep 3
+sh "input motionevent DOWN $cx $by; input motionevent MOVE $cx $((by - 60)); input motionevent MOVE $cx $((by - 140))"; sleep 1.5; shot 33-hang-up-pulled
+sh "input motionevent MOVE $cx $((by - 280)); input motionevent UP $cx $((by - 280))"; expect "red pulled up hangs up" until_phone ""; finish $mum; sleep 6
+sh logcat -c; ring; swipe $rx $by $((rx + 250)) $by; sleep 1; expect "red pulled inward does nothing" until_phone RINGING
+swipe $rx $by $((rx - 200)) $by; expect "red pulled left declines" until_phone ""; finish $mum; sleep 5
+
+step "Left ringing for a while"
+sh logcat -c; ring; sh input keyevent HOME; bubble || true; sleep 12; shot 34-left-later
+expect "left for a while: it still rings" until_phone RINGING; expect "left for a while: the notification can still answer" bubble
+expect "left for a while: nobody is pulled back" not_in_front CallActivity; finish $mum; until_phone "" || true; sleep 4
 
 step "Turning it off"
 to_switch; tap "חייגן מלא"; sleep 5; shot 40-off-again

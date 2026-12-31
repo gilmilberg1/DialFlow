@@ -188,12 +188,29 @@ class Bubble {
         private set
     /** The screen has been there for this caller. Who left it did so on purpose, and it does not come back by itself. */
     private var seen = false
+    val requestWindow get() = up && !seen
     /** Somebody calls. On a sleeping or locked phone Android turns the bubble into the screen, a second way to get there. */
     fun rang(open: Boolean, asleep: Boolean) { seen = open; up = !open && asleep }
     /** The screen has had its time ([WAIT_MS]). True if it never came. */
     fun late(): Boolean { if (!seen) up = true; return !seen }
     fun opened() { seen = true; up = false }
     /** Left for another app. The power button only silences: nothing may light the phone up again after it. */
-    fun left(awake: Boolean) { if (awake) up = true }
+    fun left(awake: Boolean) { seen = true; up = awake }
     companion object { const val WAIT_MS = 1500L }
+}
+
+/** Physical directions stay fixed in RTL. The center hang-up button only moves up. */
+internal enum class CallHandle(val outward: Int) {
+    Answer(1), Decline(-1), HangUp(0), Redial(0);
+
+    fun progress(x: Float, y: Float): Float {
+        if (this == Redial) return 0f
+        val horizontal = x * outward
+        val up = -y
+        val valid = if (outward == 0) up > kotlin.math.abs(x) else
+            horizontal >= -up * .35f && up >= -horizontal * .35f
+        // The outer edge is closer than the space above the handle.
+        val reach = if (outward == 0) ARM_DP else 56f
+        return if (valid) kotlin.math.hypot(x / reach, y / ARM_DP).coerceIn(0f, 1f) else 0f
+    }
 }

@@ -34,6 +34,7 @@ import kotlinx.coroutines.*
 private sealed interface Over {
     data class Act(val motion: Motion) : Over
     data object Country : Over
+    data object Replies : Over
     data class Group(val group: Circle?) : Over
     data class Drop(val group: Circle) : Over
     data object Reset : Over
@@ -82,6 +83,13 @@ fun PreferencesPanel(options: Options, model: Model, arrange: () -> Unit = {}) {
                         Choice(stringResource(R.string.dark), Glyphs.moon)), options.theme, m) { n -> save { it[intPreferencesKey("theme")] = n } }
                 }
                 Rule()
+                val navTitle = stringResource(R.string.navigation_style)
+                Label(navTitle, Modifier.padding(top = 12.dp, bottom = 8.dp))
+                Segments(navTitle, listOf(Choice(stringResource(R.string.liquid_glass)), Choice(stringResource(R.string.living_wave))),
+                    if (options.wave) 1 else 0, Modifier.fillMaxWidth().padding(bottom = 12.dp)) { n ->
+                    save { it[WAVE] = n == 1 }
+                }
+                Rule()
                 Opens(stringResource(R.string.arrange), onClick = arrange)
             }
             Panel(R.string.gestures) {
@@ -113,6 +121,8 @@ fun PreferencesPanel(options: Options, model: Model, arrange: () -> Unit = {}) {
                 }
                 Rule()
                 FullDialer()
+                Rule()
+                Opens(stringResource(R.string.screen_replies), icon = CallGlyphs.message) { over = Over.Replies }
             }
             Panel(R.string.groups) {
                 groups.forEach { g ->
@@ -142,6 +152,7 @@ fun PreferencesPanel(options: Options, model: Model, arrange: () -> Unit = {}) {
         }
         Over.Reset -> Sure(R.string.reset_title, stringResource(R.string.reset_question), R.string.favorites_stay, R.string.reset_short, done) { save { it.clear() } }
         Over.Help -> HelpTray(done)
+        Over.Replies -> ReplySettings(address.people, done)
     }
 }
 
@@ -455,6 +466,93 @@ private fun HelpTray(dismiss: () -> Unit) = Tray(stringResource(R.string.help), 
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).background(look.chosen.copy(alpha = .6f), CircleShape), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(19.dp), tint = look.leafInk) }
                 Text(stringResource(text), Modifier.weight(1f), fontSize = 17.sp, lineHeight = 23.sp)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ReplySettings(people: List<Person>, dismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val saved by remember(context) { context.replies }.collectAsStateWithLifecycle(initialValue = null)
+    val data = saved ?: return
+    val fallback = stringResource(R.string.reply_1)
+    val generic = data.replyFor(null, fallback)
+    val look = LocalLook.current
+    var query by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(false) }
+    var target by remember { mutableStateOf<Person?>(null) }
+    var draft by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    fun edit(person: Person?) {
+        target = person
+        draft = data[replyKey(person?.key)] ?: if (person == null) generic else ""
+        editing = true
+        error = false
+    }
+    fun save(text: String) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                context.saveReply(target?.key, text)
+                editing = false
+            } catch (_: java.io.IOException) {
+                error = true
+            } finally { busy = false }
+        }
+    }
+    Tray(stringResource(R.string.screen_replies), dismiss) { _ ->
+        if (editing) {
+            Column(Modifier.verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Label(target?.name ?: stringResource(R.string.reply_default))
+                val inherit = if (target == null) fallback else generic
+                Field(draft, stringResource(R.string.screen_replies), hint = inherit, lines = 5) { if (it.length <= 300) draft = it }
+                Text(if (draft.isBlank()) inherit else "${draft.length} / 300", color = look.muted, fontSize = 14.sp)
+                if (error) Text(stringResource(R.string.reply_failed), color = look.danger)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Block(stringResource(R.string.save), Modifier.weight(1f), look.leaf, !busy && draft.isNotBlank()) { save(draft) }
+                    Block(stringResource(R.string.cancel), Modifier.weight(1f), enabled = !busy) { editing = false }
+                }
+                if (data[replyKey(target?.key)] != null) {
+                    Block(stringResource(R.string.reply_reset), Modifier.fillMaxWidth(), enabled = !busy) { save("") }
+                }
+            }
+        } else {
+            val shown = remember(people, query, data) {
+                people.filter { it.matches(query) }.sortedByDescending { data[replyKey(it.key)] != null }
+            }
+            Column(Modifier.fillMaxHeight(.72f).imePadding()) {
+                val auto = data[autoSmsKey] == true
+                val source = remember { MutableInteractionSource() }
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(auto, source, null, role = Role.Switch) { value ->
+                    scope.launch {
+                        try {
+                            context.setAutoSms(value)
+                            error = false
+                        } catch (_: java.io.IOException) { error = true }
+                    }
+                }, verticalAlignment = Alignment.CenterVertically) {
+                    Label(stringResource(R.string.auto_sms), Modifier.weight(1f).padding(end = 10.dp))
+                    Toggle(auto)
+                }
+                if (error) Text(stringResource(R.string.reply_failed), color = look.danger)
+                Text(stringResource(if (auto) R.string.auto_sms_hint else R.string.reply_explain), color = look.muted, fontSize = 15.sp)
+                val hint = stringResource(R.string.search)
+                Field(query, hint, Modifier.padding(vertical = 8.dp), hint, Glyphs.search) { query = it }
+                LazyColumn(Modifier.weight(1f)) {
+                    if (query.isBlank()) item {
+                        Pick(stringResource(R.string.reply_default), false, { Icon(Glyphs.pencil, null, tint = it) }, generic) { edit(null) }
+                        Rule()
+                    }
+                    items(shown, key = { it.key }) { p ->
+                        Pick(p.name, false, { Avatar(p, Modifier.requiredSize(32.dp).clearAndSetSemantics {}) },
+                            data[replyKey(p.key)] ?: p.lines.firstOrNull()?.raw) { edit(p) }
+                    }
+                    if (shown.isEmpty()) item { Text(stringResource(R.string.empty), color = look.muted) }
+                }
             }
         }
     }

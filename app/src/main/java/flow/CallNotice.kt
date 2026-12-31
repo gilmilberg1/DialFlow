@@ -32,18 +32,18 @@ class CallNotice(private val service: Service) {
     fun heard() = manager.areNotificationsEnabled() && (manager.getNotificationChannel(RINGING)?.importance ?: 0) >= NotificationManager.IMPORTANCE_HIGH
 
     /** With [bubble] a caller stands at the top of the screen, otherwise the notification only waits in the list. */
-    fun show(board: Board, bubble: Boolean) {
+    fun show(board: Board, bubble: Bubble) {
         val leg = board.front
         if (leg == null || !leg.state.live) return clear()
         val ringing = leg.state == LegState.Ringing
         // A change of sound or of a button is no news here.
-        val loud = ringing && bubble
-        val news = listOf(loud, leg.id, leg.state, leg.since, service.nameOf(leg), leg.who?.face, board.other?.id, board.other?.state)
+        val loud = ringing && bubble.up && !Desk.open.value
+        val window = loud && bubble.requestWindow
+        val news = listOf(loud, window, leg.id, leg.state, leg.since, service.nameOf(leg), leg.who?.face, board.other?.id, board.other?.state)
         if (news == last) return
-        last = news
         // Our own drawing of the notification may be refused. A plain one with the same buttons follows then.
         for (rich in listOf(true, false)) {
-            try { return post(if (loud) INCOMING else ONGOING, build(board, leg, ringing, loud, rich)) }
+            try { post(if (loud) INCOMING else ONGOING, build(board, leg, ringing, loud, window, rich)); last = news; return }
             catch (e: RuntimeException) { Log.w("DialFlowCall", "notification failed, rich $rich", e) }
         }
     }
@@ -60,7 +60,7 @@ class CallNotice(private val service: Service) {
         shown = true
     }
 
-    private fun build(board: Board, leg: Leg, ringing: Boolean, loud: Boolean, rich: Boolean): Notification {
+    private fun build(board: Board, leg: Leg, ringing: Boolean, loud: Boolean, window: Boolean, rich: Boolean): Notification {
         val name = service.nameOf(leg)
         val screen = PendingIntent.getActivity(service, 1, screen(service), FLAGS)
         val answer = PendingIntent.getActivity(service, 2, screen(service).setAction(ANSWER).putExtra(ID, leg.id), FLAGS)
@@ -74,7 +74,7 @@ class CallNotice(private val service: Service) {
         since?.let { out.setWhen(it) }
         if (Build.VERSION.SDK_INT >= 31) out.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         // Lights the screen of a locked phone. On a phone in use Android shows the notification at the top instead.
-        if (loud) out.setFullScreenIntent(screen, true)
+        if (window) out.setFullScreenIntent(screen, true)
         val face = if (rich) leg.who?.face?.asAndroidBitmap()?.let { round(it) } else null
         if (rich && Build.VERSION.SDK_INT >= 31) {
             val person = android.app.Person.Builder().setName(name).setImportant(true).apply { if (face != null) setIcon(Icon.createWithBitmap(face)) }.build()

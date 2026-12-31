@@ -51,3 +51,6 @@ DESIGN_SYSTEM.md governs visual fidelity. The original reference controls every 
 
 ## 15. Continuous gesture feedback
 During a slow deliberate avatar drag the portrait must follow the physical direction and gradually reveal the mapped icon, including a phone in a speech bubble for WhatsApp. Feedback is reversible with distance. Indicate arming distinctly, vibrate at most once when enabled and execute only on a valid release. Returning below threshold, losing focus or interrupting a gesture must never fall back to a call. Keep labels and gutters available for scrolling.
+
+### In-call revision
+Follow DESIGN_SYSTEM.md, Single live call. The six controls form an orbit with glass surfaces that fill from the bottom and connect to the portrait when active. Muting changes the wave to coral and shows an explicit warning. The foreground call window must remain clear of duplicate heads-up alerts. A missed window must recover, and Home must leave an actionable notification without forcing the window back. Verify Home, return, lock, refusal, power silence and a waiting caller on Android.

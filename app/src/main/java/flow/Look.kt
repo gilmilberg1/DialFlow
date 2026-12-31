@@ -124,3 +124,12 @@ fun FlowTheme(dark: Boolean, content: @Composable () -> Unit) {
             LocalTextStyle provides type.bodyLarge, content = content)
     }
 }
+
+internal enum class Drop(val dx: Float, val dy: Float, val dye: Color) {
+    Add(-127f, -220f, Color(0xff30b6ba)),
+    Hold(127f, -220f, Color(0xffdfa342)),
+    Keys(-254f, 0f, Color(0xff9078e3)),
+    Bluetooth(254f, 0f, Color(0xff508ff3)),
+    Speaker(-127f, 220f, Color(0xff30b76c)),
+    Mute(127f, 220f, Color(0xffef6165))
+}

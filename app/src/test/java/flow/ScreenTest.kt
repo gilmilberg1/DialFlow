@@ -53,9 +53,10 @@ class ScreenTest {
         model.address.value = AddressState(people)
         try {
             lateinit var view: android.view.View
+            val wave = androidx.compose.runtime.mutableStateOf(false)
             ui.setContent {
                 view = LocalView.current
-                Shell(dark) { page -> People(model, page, Options()) { action, _, _ -> sent.add(action) } }
+                Shell(dark, wave = wave.value) { page -> People(model, page, Options()) { action, _, _ -> sent.add(action) } }
             }
             val label = if (empty) app.getString(R.string.welcome) else names.last()
             ui.waitUntil(10000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
@@ -78,6 +79,18 @@ class ScreenTest {
                 file.outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
             }
             snapshot(name)
+            if (!drag && !empty) {
+                wave.value = true
+                ui.mainClock.advanceTimeBy(500)
+                snapshot("$name-wave")
+                ui.onNodeWithText(app.getString(Page.Settings.label)).performClick()
+                ui.mainClock.advanceTimeBy(1200)
+                ui.onNodeWithText(app.getString(Page.Settings.label)).assertIsSelected()
+                snapshot("$name-wave-edge")
+                wave.value = false
+                ui.mainClock.advanceTimeBy(500)
+                snapshot("$name-edge")
+            }
             if (!drag) check(sent.isEmpty())
             if (drag) {
                 val tile = ui.onNodeWithContentDescription(names.first())

@@ -1,5 +1,6 @@
 package flow
 
+import androidx.compose.ui.graphics.asImageBitmap
 import android.Manifest
 import android.content.*
 import android.database.Cursor
@@ -24,13 +25,162 @@ import org.robolectric.shadows.ShadowContentResolver
 @LooperMode(LooperMode.Mode.PAUSED)
 @Config(sdk = [35], qualifiers = "iw-rIL-w384dp-h832dp-mdpi")
 class CallScreenTest {
+    private fun dragButton(id: Int, x: Float, y: Float, retreat: Boolean = false, abort: Boolean = false) {
+        ui.onNode(hasContentDescription(text(id)) and hasClickAction()).performTouchInput {
+            down(center)
+            for (i in 1..10) moveTo(center + Offset(x, y) * (i / 10f), delayMillis = 20)
+            if (retreat) moveTo(center, delayMillis = 40)
+            if (abort) cancel() else up()
+        }
+        ui.waitForIdle()
+    }
+
+    @Test fun draggableIncomingControls() {
+        show(Board(listOf(leg("1", LegState.Ringing)), sound))
+        dragButton(R.string.answer, 0f, -35f)
+        dragButton(R.string.answer, -90f, 0f)
+        dragButton(R.string.decline, 0f, 100f)
+        dragButton(R.string.decline, -80f, 0f, retreat = true)
+        dragButton(R.string.decline, 80f, 0f)
+        dragButton(R.string.answer, 0f, -100f, abort = true)
+        assertTrue(log.isEmpty())
+        dragButton(R.string.answer, 65f, 0f)
+        dragButton(R.string.decline, -65f, 0f)
+        dragButton(R.string.answer, 0f, -90f)
+        dragButton(R.string.decline, 0f, -90f)
+        assertEquals(listOf("answer 1", "decline 1", "answer 1", "decline 1"), log)
+    }
+
+    @Test fun dragUpToHangUpNeverRedials() {
+        show(Board(listOf(leg("1", LegState.Active)), sound))
+        dragButton(R.string.hang_up, 90f, 0f)
+        dragButton(R.string.hang_up, 0f, -90f)
+        board = board.drop("1", 207_000)
+        ui.waitForIdle()
+        android.os.SystemClock.sleep(1000)
+        dragButton(R.string.redial, 0f, -90f)
+        assertEquals(listOf("hangUp 1"), log)
+    }
+
+    @After fun resetSwipeSetting() { runBlocking { app.setAutoSms(false) } }
+    @Test fun automaticSmsPreviewsAndSendsOnlyOnRelease() {
+        val body = "אחזור בערב"
+        runBlocking { app.saveReply(person.key, body); app.setAutoSms(true) }
+        show(Board(listOf(leg("1", LegState.Ringing)), sound))
+        val face = ui.onNodeWithContentDescription(text(R.string.pull_hint))
+        fun drag() = face.performTouchInput {
+            down(center)
+            for (i in 1..10) moveTo(center + Offset(-11f * i, 0f), delayMillis = 20)
+        }
+        drag()
+        ui.onNodeWithText(body).assertIsDisplayed()
+        assertTrue(log.isEmpty())
+        face.performTouchInput { cancel() }
+        ui.waitForIdle()
+        assertTrue(log.isEmpty())
+        face.performTouchInput { down(center); moveTo(center + Offset(-20f, 0f), delayMillis = 150); up() }
+        ui.waitForIdle()
+        assertTrue(log.isEmpty())
+        drag()
+        face.performTouchInput { up() }
+        assertEquals(listOf("reply 1"), log)
+        assertEquals(body, lastReply)
+        locked = true
+        drag()
+        ui.onNodeWithText(body).assertDoesNotExist()
+        face.performTouchInput { up() }
+        assertEquals(listOf("reply 1"), log)
+        runBlocking { app.setAutoSms(false); app.saveReply(person.key, "") }
+    }
+
+    @Test fun personalReplyNeedsAnExplicitSelection() {
+        runBlocking { app.saveReply(person.key, "אחזור בערב") }
+        show(Board(listOf(leg("1", LegState.Ringing)), sound))
+        ui.onNodeWithContentDescription(text(R.string.pull_hint)).performTouchInput {
+            down(center)
+            for (i in 1..10) moveTo(center + Offset(-11f * i, 0f), delayMillis = 20)
+            up()
+        }
+        ui.waitUntil(8000) { ui.onAllNodesWithText("אחזור בערב").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(log.isEmpty())
+        ui.onNodeWithText("אחזור בערב").performClick()
+        assertEquals(listOf("reply 1"), log)
+        runBlocking { app.saveReply(person.key, "") }
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun glassOrbit() = renderOrbit(false)
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "en-rUS-w360dp-h640dp-mdpi")
+    fun compactDarkOrbit() = renderOrbit(true)
+
+    private fun renderOrbit(dark: Boolean) {
+        val face = android.graphics.BitmapFactory.decodeFile("src/test/resources/portraits/mock0.jpg").asImageBitmap()
+        val caller = leg("1", LegState.Active).copy(who = Who(if (dark) "Mom" else "אמא", if (dark) "Mobile" else "נייד", face))
+        val audio = sound.copy(ways = sound.ways.filter { it.kind != WayKind.Bluetooth })
+        board = Board(listOf(caller), audio)
+        lateinit var view: android.view.View
+        ui.mainClock.autoAdvance = false
+        ui.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            CompositionLocalProvider(LocalStill provides false) {
+                FlowTheme(dark) { CallScreen(board, hand, beside, now = { 103_000 }) }
+            }
+        }
+        ui.mainClock.advanceTimeBy(1200)
+        val folder = java.io.File("build/screens/" + if (dark) "compact" else "orbit").apply { mkdirs() }
+        fun frame(n: Int) {
+            ui.mainClock.advanceTimeBy(32)
+            ui.waitForIdle()
+            val bitmap = ui.runOnIdle {
+                android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888).also {
+                    view.draw(android.graphics.Canvas(it))
+                }
+            }
+            folder.resolve("$n.png").outputStream().use { check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+        }
+        frame(0)
+        board = board.copy(sound = audio.copy(now = "2", muted = true))
+        for (i in 1..23) if (dark && i < 23) ui.mainClock.advanceTimeBy(32) else frame(i)
+        ui.onNodeWithText(text(R.string.cannot_hear)).assertIsDisplayed()
+        ui.onNodeWithText(text(R.string.bluetooth)).assertIsNotEnabled()
+        board = board.copy(sound = audio)
+        for (i in 24..46) if (dark && i < 46) ui.mainClock.advanceTimeBy(32) else frame(i)
+        ui.onNodeWithText(text(R.string.cannot_hear)).assertDoesNotExist()
+        assertTrue(log.isEmpty())
+        if (!dark) {
+            board = Board(listOf(caller.copy(state = LegState.Ringing, since = 0)), audio)
+            ui.mainClock.advanceTimeBy(1400)
+            android.os.SystemClock.sleep(1000)
+            val answer = ui.onNode(hasContentDescription(text(R.string.answer)) and hasClickAction())
+            answer.performTouchInput { down(center) }
+            for (i in 1..16) {
+                answer.performTouchInput { moveBy(Offset(2f, -5f), delayMillis = 32) }
+                frame(46 + i)
+            }
+            assertTrue(log.isEmpty())
+            answer.performTouchInput { cancel() }
+            for (i in 63..76) frame(i)
+            val decline = ui.onNode(hasContentDescription(text(R.string.decline)) and hasClickAction())
+            decline.performTouchInput { down(center) }
+            for (i in 1..16) {
+                decline.performTouchInput { moveBy(Offset(-2f, -5f), delayMillis = 32) }
+                frame(76 + i)
+            }
+            decline.performTouchInput { cancel() }
+            for (i in 93..106) frame(i)
+            assertTrue(log.isEmpty())
+        }
+    }
     @get:Rule val ui = createComposeRule()
     private val app get() = RuntimeEnvironment.getApplication()
     private val log = mutableListOf<String>()
+    private var lastReply: String? = null
     private val hand = object : Hand {
         override fun answer(id: String) { log += "answer $id" }
         override fun endAndAnswer(id: String) { log += "endAndAnswer $id" }
-        override fun decline(id: String, text: String?) { log += if (text == null) "decline $id" else "reply $id" }
+        override fun decline(id: String, text: String?) { lastReply = text; log += if (text == null) "decline $id" else "reply $id" }
         override fun hangUp(id: String) { log += "hangUp $id" }
         override fun hold(id: String, on: Boolean) { log += "hold $id $on" }
         override fun swap() { log += "swap" }
@@ -43,7 +193,10 @@ class CallScreenTest {
         override fun choose(id: String, sim: String?) { log += "choose $sim" }
         override fun sims(id: String) = listOf(Sim("a", "Partner"), Sim("b", "Cellcom"))
     }
+    private var locked = false
     private val beside = object : Turn {
+        override fun canPreviewSms() = !locked
+        override fun showReplies(show: () -> Unit) { if (!locked) show() }
         override fun chat(leg: Leg) { log += "chat ${leg.id}" }
         override fun message(leg: Leg) { log += "message ${leg.id}" }
         override fun favorites() { log += "favorites" }
@@ -113,6 +266,8 @@ class CallScreenTest {
         covered = true
         show(Board(listOf(leg("1", LegState.Ringing)), sound))
         press(R.string.answer); press(R.string.decline)
+        dragButton(R.string.answer, 0f, -100f)
+        dragButton(R.string.decline, -65f, 0f)
         assertTrue(log.isEmpty())
         ui.onNodeWithText(text(R.string.covered)).assertExists()
         ui.onNodeWithContentDescription(text(R.string.pull_hint)).performTouchInput { down(center); for (i in 1..12) moveTo(center + Offset(10f * i, 0f), delayMillis = 20); up() }

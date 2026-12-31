@@ -67,7 +67,7 @@ class CallService : InCallService(), Hand {
         }
         scope.launch { Desk.open.drop(1).collect { open -> step("bubble") {
             if (open) bubble.opened() else if (board.rings) bubble.left(getSystemService(PowerManager::class.java).isInteractive)
-            if (board.live) { Log.d(TAG, "open=$open bubble=${bubble.up}"); notice.show(board, bubble.up) }
+            if (board.live) { Log.d(TAG, "open=$open bubble=${bubble.up}"); notice.show(board, bubble) }
         } } }
         scope.launch { quietly { if (unlocked) options.first().let { region = it.region; Desk.options = it } } }
     }
@@ -244,7 +244,7 @@ class CallService : InCallService(), Hand {
             if (now.find(id)?.state != LegState.Ringing) next = null
             else if (now.freeFor(id)) { next = null; answer(id) }
         }
-        step("notice") { notice.show(now, bubble.up) }
+        step("notice") { notice.show(now, bubble) }
         step("sensor") { dim(now.dark) }
     }
 
@@ -262,9 +262,9 @@ class CallService : InCallService(), Hand {
 
     /** Should a phone refuse the screen all the same, the caller comes as a bubble, and the screen gets a second try. */
     private fun missing(id: String) {
-        if (board.find(id)?.state != LegState.Ringing || !bubble.late()) return
+        if (Desk.open.value || board.find(id)?.state != LegState.Ringing || !bubble.late()) return
         Log.w(TAG, "the screen did not come up")
-        notice.show(board, bubble.up)
+        notice.show(board, bubble)
         bring()
     }
 
@@ -323,7 +323,7 @@ class CallService : InCallService(), Hand {
     }
     override fun decline(id: String, text: String?) = step("decline") {
         val call = calls[id] ?: return@step
-        if (stateOf(call) == LegState.Ringing) call.reject(text != null, text) else call.disconnect()
+        if (stateOf(call) == LegState.Ringing) call.reject(text != null, text)
     }
     override fun hangUp(id: String) = step("hang up") { calls[id]?.disconnect() }
     override fun hold(id: String, on: Boolean) = step("hold") { calls[id]?.let { if (on) it.hold() else it.unhold() } }
