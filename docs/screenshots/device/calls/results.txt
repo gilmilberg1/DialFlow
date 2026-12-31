@@ -69,6 +69,6 @@ PASS liquid: the long call is still on
 PASS liquid: hold moves
 PASS liquid: nothing is drawn with the screen off
 PASS liquid: nothing is drawn behind another app
-FAIL liquid: still when Android's animations are off
+PASS liquid: still when Android's animations are off
 PASS off: the phone's own dialer is back with one tap
 PASS off again: our service stays out
