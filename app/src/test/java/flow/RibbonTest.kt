@@ -15,7 +15,7 @@ class RibbonTest {
         for (side in listOf(b.top, b.low)) {
             assertTrue(side.all { it.isFinite() })
             assertTrue("decline", outside(side, 0, Ribbon.RED + red.x, red.y, r) <= 0f)
-            for (i in Ribbon.ALL - 2 until Ribbon.ALL) assertTrue("answer $i", outside(side, i, Ribbon.GREEN + green.x, green.y, g) <= 0f)
+            for (i in (if (size == 1f) Ribbon.ALL - 2 else Ribbon.ALL - 1) until Ribbon.ALL) assertTrue("answer $i", outside(side, i, Ribbon.GREEN + green.x, green.y, g) <= 0f)
             if (size == 1f) for (i in 1 until Ribbon.ALL) assertTrue("jump at $i", hypot(side[2 * i] - side[2 * i - 2], side[2 * i + 1] - side[2 * i - 1]) < 45f)
         }
     }

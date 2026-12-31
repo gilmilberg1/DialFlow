@@ -76,7 +76,7 @@ internal class Ribbon {
             val nx = -dy / l * half[i]; val ny = dx / l * half[i]
             top[2 * i] = x[i] - nx; top[2 * i + 1] = y[i] - ny; low[2 * i] = x[i] + nx; low[2 * i + 1] = y[i] + ny
             light[2 * i] = x[i] + .16f * nx; light[2 * i + 1] = y[i] + .16f * ny
-            tuck(top, i, rx, ry, under); tuck(top, i, cx, cy, hidden); tuck(low, i, rx, ry, under); tuck(low, i, cx, cy, hidden)
+            tuck(top, i, rx, ry, under); tuck(top, i, cx, cy, hidden, i > N); tuck(low, i, rx, ry, under); tuck(low, i, cx, cy, hidden, i > N)
         }
         repeat(3) { calm(top); calm(low) }
     }
@@ -88,9 +88,9 @@ internal class Ribbon {
         py = 12f + (dy - 12f) * (1f + grow * (.45f + .35f * u) - .77f * shrink) + 17f * grow * sin(PI.toFloat() * u) + red.y * (1f - blend) + green.y * blend
     }
 
-    /** Draws an edge under the circle at ([cx], [cy]) once the middle of the ribbon is well inside it. */
-    private fun tuck(side: FloatArray, i: Int, cx: Float, cy: Float, r: Float) {
-        val w = smooth((.85f - hypot(x[i] - cx, y[i] - cy) / r) / .35f)
+    /** Draws an edge under the circle at ([cx], [cy]) once the middle of the ribbon is well inside it, or [always]. */
+    private fun tuck(side: FloatArray, i: Int, cx: Float, cy: Float, r: Float, always: Boolean = false) {
+        val w = if (always) 1f else smooth((.85f - hypot(x[i] - cx, y[i] - cy) / r) / .35f)
         val l = hypot(side[2 * i] - cx, side[2 * i + 1] - cy)
         if (w == 0f || l <= r) return
         val f = 1f + (r / l - 1f) * w

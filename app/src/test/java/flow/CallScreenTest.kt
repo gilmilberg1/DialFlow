@@ -203,8 +203,8 @@ class CallScreenTest {
             ui.mainClock.advanceTimeBy(after)
             ui.waitForIdle()
             val strip = ui.runOnIdle {
-                val top = view.height * 11 / 20
-                android.graphics.Bitmap.createBitmap(view.width, view.height * 7 / 20, android.graphics.Bitmap.Config.ARGB_8888).also {
+                val top = view.height * 74 / 100
+                android.graphics.Bitmap.createBitmap(view.width, view.height * 26 / 100, android.graphics.Bitmap.Config.ARGB_8888).also {
                     view.draw(android.graphics.Canvas(it).apply { translate(0f, -top.toFloat()) })
                 }
             }
