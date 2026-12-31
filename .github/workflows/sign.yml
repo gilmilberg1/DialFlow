@@ -1,0 +1,115 @@
+# Builds one commit and signs it with the delivery key. Started by hand or by any session, never by a push. See SIGNING.md.
+# The secrets live in the environment "signing", which must accept the branch main alone. So this file and
+# scripts/ci-sign.sh are always taken from main, and no other branch and no pull request can reach the key.
+name: Sign a version
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit id to build and sign, from a branch of this repository
+        required: true
+permissions: {}
+concurrency:
+  group: sign
+  cancel-in-progress: false
+env:
+  # The one place that pins the signing identity.
+  EXPECTED_CERTIFICATE: f433722b9365cce55d06a2f4f4fd84f8e27b88e19af2f05dcb13cb812137e366
+jobs:
+  # Runs the code of the commit, Gradle and all libraries. It has no secrets.
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Check the commit id
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: '[[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Give the full commit id, 40 characters."; exit 1; }'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Take the commit from a branch of this repository only
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          [[ -n "$(git branch -r --contains "$COMMIT" 2> /dev/null)" ]] || { echo "::error::No branch of this repository holds this commit."; exit 1; }
+          git checkout --detach "$COMMIT"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: ./gradlew assembleRelease
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+  # Holds the key. It runs nothing from the commit that is being signed, only ci-sign.sh of main.
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: unsigned, path: unsigned }
+      - name: Sign with the pinned identity
+        env:
+          DIALFLOW_KEYSTORE_BASE64: ${{ secrets.DIALFLOW_KEYSTORE_BASE64 }}
+          DIALFLOW_KEYSTORE_PASSWORD: ${{ secrets.DIALFLOW_KEYSTORE_PASSWORD }}
+          DIALFLOW_KEY_ALIAS: ${{ secrets.DIALFLOW_KEY_ALIAS }}
+          DIALFLOW_KEY_PASSWORD: ${{ secrets.DIALFLOW_KEY_PASSWORD }}
+        run: ./scripts/ci-sign.sh unsigned/app-release.apk signed/DialFlow.apk
+      - name: Describe the version
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          package=$("$tools/aapt" dump badging signed/DialFlow.apk | head -1)
+          [[ "$package" == "package: name='app.dialflow.android' "* ]] || { echo "::error::Not a DialFlow build."; rm -r signed; exit 1; }
+          version=$(sed -E "s/.*versionCode='([0-9]+)' versionName='([^']+)'.*/\2 (versionCode \1)/" <<< "$package")
+          {
+            echo "DialFlow $version, app.dialflow.android"
+            echo "Source commit $COMMIT"
+            echo "APK SHA-256 $(sha256sum < signed/DialFlow.apk | cut -d' ' -f1)"
+            echo "Certificate SHA-256 $EXPECTED_CERTIFICATE"
+          } | tee signed/BUILD.txt >> "$GITHUB_STEP_SUMMARY"
+          cat signed/BUILD.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: signed
+          path: signed
+          if-no-files-found: error
+          retention-days: 14
+  # Sessions cannot download artifacts, only read Git. Nothing here reaches the permanent link, see SIGNING.md.
+  hand-over:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { ref: downloads }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: signed, path: signed }
+      - name: Put the signed version in incoming/ on the downloads branch
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          mkdir -p incoming
+          mv signed/DialFlow.apk incoming/signed.apk
+          mv signed/BUILD.txt incoming/BUILD.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add incoming
+          git commit -m "Signed build of ${COMMIT::7}, not checked for delivery yet"
+          for try in 1 2 3; do git push origin HEAD:downloads && exit 0; git pull --rebase origin downloads; done
+          exit 1
