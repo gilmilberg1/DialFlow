@@ -1,5 +1,5 @@
 PASS locked: the call screen opens by itself
-FAIL locked: nothing covers the screen
+PASS locked: nothing covers the screen
 PASS locked: the screen is lit
 PASS a short pull does nothing
 PASS a slanted pull does nothing
