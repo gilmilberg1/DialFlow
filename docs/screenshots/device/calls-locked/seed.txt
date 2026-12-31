@@ -1,11 +1,7 @@
 
 flow.SeedContacts:.
 
-<<<<<<< HEAD
 Time: 3.737
-=======
-Time: 1.423
->>>>>>> origin/claude/premium-design-drag-ydkes5
 
 OK (1 test)
 
