@@ -35,6 +35,7 @@ internal fun answerFrom(intent: Intent?) {
 /** Shows [Desk.board] and nothing else. It can be closed, turned or killed without any effect on the call. */
 class CallActivity : ComponentActivity(), SensorEventListener, Turn {
     private var covered by mutableStateOf(false)
+    private var still by mutableStateOf(false)
     private val sensors by lazy { getSystemService(SensorManager::class.java) }
     private var listening = false
 
@@ -54,8 +55,6 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
         } }
         // For the emulator walk: how long a caller waited for the screen.
         window.decorView.post { android.util.Log.d("DialFlowCall", "screen after ${SystemClock.uptimeMillis() - Desk.added} ms") }
-        // Asked of the settings, because what ValueAnimator knows in this process can be out of date.
-        val still = android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         val prefs = if (unlocked) options.catch { emit(Options()) } else flowOf(Options())
         setContent {
             val options by remember { prefs }.collectAsStateWithLifecycle(Desk.options ?: Options())
@@ -75,7 +74,12 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
         setIntent(intent)
         answerFrom(intent)
     }
-    override fun onStart() { super.onStart(); Desk.stands(this) }
+    override fun onStart() {
+        super.onStart()
+        // Asked every time: a screen whose call ended behind another app is still there for the next caller.
+        still = android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        Desk.stands(this)
+    }
     override fun onStop() {
         super.onStop()
         Desk.leaves(this)

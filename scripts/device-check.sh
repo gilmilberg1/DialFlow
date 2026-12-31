@@ -209,7 +209,8 @@ for i in 1 2 3; do sh input swipe 540 1700 540 300 300; sleep 1; done; sleep 1; 
 # It has to stand clear of the title, where it has almost dissolved and takes no touch.
 seek() { local n p; for n in $(seq 12); do p=$(look "$1" 2> /dev/null) && [[ ${p#* } -gt 420 ]] && return 0; sh input swipe 540 900 540 1400 700; sleep 1.5; done; }
 seek "עריכת הקבוצה משפחה"; tap "עריכת הקבוצה משפחה" 3; shot 33-group; sh input keyevent BACK; sleep 2
-seek "איפוס העדפות"; tap "איפוס העדפות" 3; shot 33-reset; tap "ביטול" 2
+# Its first place is the button beside the title, which never scrolls.
+tap "איפוס העדפות" 3; shot 33-reset; tap "ביטול" 2
 seek "תשובות לשיחה נכנסת"; tap "תשובות לשיחה נכנסת" 3; shot 33-replies; sh input keyevent BACK; sleep 2
 seek "קוד מדינה"; tap "קוד מדינה" 4; shot 33-country; sh input keyevent BACK; sleep 2
 seek "החלקה למעלה: וואטסאפ"; tap "החלקה למעלה: וואטסאפ" 3; shot 33-action; sh input keyevent BACK; sleep 2
