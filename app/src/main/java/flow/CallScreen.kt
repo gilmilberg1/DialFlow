@@ -3,7 +3,7 @@ package flow
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
@@ -30,6 +30,9 @@ import kotlinx.coroutines.*
 
 /** What a call screen asks for besides the call itself. Each of these leaves the screen. */
 interface Turn {
+
+    fun canPreviewSms() = true
+    fun showReplies(show: () -> Unit) = show()
     /** WhatsApp with the caller. A call that still rings is declined first. */
     fun chat(leg: Leg) {}
     fun message(leg: Leg) {}
@@ -105,7 +108,9 @@ private val spots = TwoWayConverter<Spot, AnimationVector3D>({ AnimationVector3D
 private class Plan(paper: Paper, scene: Scene, two: Boolean, keys: Boolean, foot: Float) {
     private val more = paper.extra
     val head = more * when { keys -> .22f; scene == Scene.Incoming -> .34f; else -> .30f }
-    val face = head + when { keys -> 238f; scene == Scene.Incoming -> if (two) 478f else 425f; else -> 365f }
+    val ring = !keys && !two && (scene == Scene.Talking || scene == Scene.Holding || scene == Scene.Dialing || scene == Scene.Choosing)
+    val title = 193f + more * .39f
+    val face = if (ring) 708f + more * .5f else head + when { keys -> 238f; scene == Scene.Incoming -> if (two) 478f else 425f; else -> 365f }
     val radius = when { keys -> 50f; scene == Scene.Incoming -> 118f; else -> 90f }
     /** Pictures 1 and 2 are drawn at this size, the ring grows and shrinks with the picture. */
     val scale = if (scene == Scene.Incoming) 1f else radius / 90f
@@ -176,7 +181,14 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
 
     // The pull of the picture. Everything that answers to it is read while drawing only.
     val pull = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-    var reveal by remember { mutableStateOf<Reveal?>(null) }
+    var reveal by remember(leg.id) { mutableStateOf<Reveal?>(null) }
+    var preview by remember(leg.id, scene) { mutableStateOf<String?>(null) }
+    val autoText = if (scene == Scene.Incoming && !covered && Can.Message in leg.can &&
+        leg.shown == Shown.Number && leg.number.isNotBlank() && LocalContext.current.unlocked) {
+        val context = LocalContext.current
+        val data by remember(context) { context.replies }.collectAsState(initial = null)
+        data?.takeIf { it[autoSmsKey] == true }?.replyFor(leg.who?.person?.key, stringResource(R.string.reply_1))
+    } else null
     val scope = rememberCoroutineScope()
 
     // Every call has its own picture and carries it from place to place.
@@ -205,6 +217,10 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
         val seen = reveal
         val open = rings.value
         orbit(tint, c, k * place.r / 118f, t, open, seen?.direction, seen?.progress ?: 0f)
+        if (plan.ring) {
+            drawCircle(tint.soft.copy(.1f), 270f*k, c, style = Stroke(1.4f*k))
+            drawCircle(Color.White.copy(.52f), 254f*k, c, style = Stroke(2f*k))
+        }
         voice(tint, scratch, c, s, t, talks.value * (1f - open), .25f + .75f * life.value, speaks.value)
         calling(tint, c, s, t, dials.value * (1f - open), 104f, 300f, if (tint.dark) Color(0xff74d9a3) else Color(0xff7fd6a2))
         quiet(tint, c, s, t, waits.value * (1f - open))
@@ -215,7 +231,7 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
     // The other call, as a card at the top.
     Appear(other != null, from = -60f) { other?.let { OtherCard(it, plan.card, now) { if (latest.swaps) hand.swap() else if (it.state == LegState.Held) hand.hold(it.id, false) } } }
 
-    val row = keys || (other != null && scene != Scene.Incoming)
+    val row = plan.ring || keys || (other != null && scene != Scene.Incoming)
     val stateText = stringResource(when (scene) {
         Scene.Incoming -> R.string.call_incoming
         Scene.Dialing, Scene.Choosing -> R.string.call_dialing
@@ -229,7 +245,7 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
         Arrangement.spacedBy(u(15f)), Alignment.CenterVertically) {
         Word(stateText, 25f, tint.soft)
         leg.sim?.let { sim -> Box(Modifier.background(tint.chip, RoundedCornerShape(u(8f))).padding(horizontal = u(9f)).height(u(30f)), contentAlignment = Alignment.Center) { Word(sim, 19f, tint.chipInk, weight = FontWeight.Medium) } }
-    } else if (row) Row(Modifier.at(378f, if (keys) plan.face - 122f else plan.face - 171f), Arrangement.spacedBy(u(13f)), Alignment.CenterVertically) {
+    } else if (row) Row(Modifier.at(378f, if (plan.ring) plan.title - 81f else if (keys) plan.face - 122f else plan.face - 171f), Arrangement.spacedBy(u(13f)), Alignment.CenterVertically) {
         Word(stateText, 26f, tint.soft); leg.sim?.let { SimChip(it) }
     } else {
         leg.sim?.let { Box(Modifier.at(378f, plan.face - 230.5f)) { SimChip(it) } }
@@ -255,17 +271,24 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
         }
     }
     // The finger works on a still surface over the picture, because the picture itself moves away under it.
-    if (scene == Scene.Incoming) Box(Modifier.zIndex(3f).at(378f, plan.face).size(u(250f)).clip(CircleShape).answering(leg, covered, paper, { r, armed ->
+    if (scene == Scene.Incoming) Box(Modifier.zIndex(3f).at(378f, plan.face).size(u(250f)).clip(CircleShape).answering(leg, covered, paper, { beside.showReplies { replies = leg.id } }, { r, armed ->
         if (armed && vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (r?.direction != Motion.Left) preview = null
+        else if (reveal?.direction != Motion.Left && beside.canPreviewSms()) preview = autoText
         reveal = r
     }, { move -> scope.launch { pull.snapTo(move) } }) { way ->
         when (way) {
             Pull.Answer -> hand.answer(leg.id)
             Pull.Decline -> hand.decline(leg.id)
             Pull.Chat -> beside.chat(leg)
-            Pull.Reply -> replies = leg.id
+            Pull.Reply -> {
+                val text = preview
+                if (text != null && text == autoText && beside.canPreviewSms()) hand.decline(leg.id, text)
+                else beside.showReplies { replies = leg.id }
+            }
             null -> Unit
         }
+        preview = null
         scope.launch {
             // An answered or declined call leaves the picture where it was pulled until the next scene takes it on.
             if (way == Pull.Answer || way == Pull.Decline) delay(420)
@@ -277,7 +300,7 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
     // Name, number and time.
     val named = LocalContext.current
     val name = named.nameOf(leg)
-    val names = plan.face + when { keys -> 105f; scene == Scene.Incoming -> 344f; else -> 160f }
+    val names = if (plan.ring) plan.title else plan.face + when { keys -> 105f; scene == Scene.Incoming -> 344f; else -> 160f }
     val size = when { keys -> 38f; scene == Scene.Incoming -> 56f; else -> 52f } * when { name.length > 22 -> .62f; name.length > 13 -> .78f; else -> 1f }
     val fresh = rememberFresh(leg.id)
     val line = remember(leg.id) { Animatable(names) }
@@ -302,7 +325,7 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
             Word(hint, 23f, if (covered) tint.soft else tint.amber)
         } }
     } else if (!keys) {
-        val y = plan.face + 214f
+        val y = names + 54f
         when (scene) {
             Scene.Holding -> Word(stringResource(R.string.held_line), 25f, tint.amber, Modifier.at(378f, y))
             Scene.Ended -> {
@@ -311,14 +334,16 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
             }
             else -> {
                 val line = leg.members.filter { it.isNotBlank() }.joinToString(", ").ifEmpty { leg.who?.label.orEmpty() }
-                if (line.isNotEmpty() || scene == Scene.Talking) Row(Modifier.at(378f, y), Arrangement.spacedBy(u(12f)), Alignment.CenterVertically) {
+                if (scene == Scene.Talking && shown.sound.muted) {
+                    Word(stringResource(R.string.cannot_hear), 27f, tint.red, Modifier.at(378f, y))
+                } else if (line.isNotEmpty() || scene == Scene.Talking) Row(Modifier.at(378f, y), Arrangement.spacedBy(u(12f)), Alignment.CenterVertically) {
                     if (line.isNotEmpty()) Word(line, 26f, tint.green, wide = 520f)
                     if (scene == Scene.Talking) Equalizer(clock, life)
                 }
             }
         }
     }
-    if (scene == Scene.Talking || scene == Scene.Holding) Box(Modifier.at(378f, plan.face + if (keys) 150f else 270f)) {
+    if (scene == Scene.Talking || scene == Scene.Holding) Box(Modifier.at(378f, if (keys) plan.face + 150f else names + 110f)) {
         Timer(leg.since, if (keys) 28f else 34f, scene == Scene.Holding, clock, now)
     }
     }
@@ -335,20 +360,20 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
             val loud = sound.current?.kind == WayKind.Speaker
             val blue = sound.of(WayKind.Bluetooth)
             val onBlue = sound.current?.kind == WayKind.Bluetooth
-            CallButton(215f, y, CallGlyphs.keys, stringResource(R.string.call_keys), enabled = !holding) { keys = true }
-            CallButton(378f, y, CallGlyphs.speaker, stringResource(if (loud) R.string.speaker_on else R.string.speaker), loud, speaker != null) {
+            CallButton(plan, Drop.Keys, 215f, y, CallGlyphs.keys, stringResource(R.string.call_keys), enabled = !holding) { keys = true }
+            CallButton(plan, Drop.Speaker, 378f, y, CallGlyphs.speaker, stringResource(if (loud) R.string.speaker_on else R.string.speaker), loud, speaker != null) {
                 (if (loud) sound.quiet else speaker)?.let(hand::route)
             }
-            CallButton(541f, y, CallGlyphs.silent, stringResource(if (sound.muted) R.string.muted else R.string.mute), sound.muted && !holding, !holding) { hand.mute(!sound.muted) }
+            CallButton(plan, Drop.Mute, 541f, y, if (sound.muted) CallGlyphs.silent else Glyphs.mic, stringResource(if (sound.muted) R.string.muted else R.string.mute), sound.muted && !holding, !holding) { hand.mute(!sound.muted) }
             if (other == null) {
-                CallButton(215f, y2, CallGlyphs.add, stringResource(R.string.add_call), enabled = scene == Scene.Talking || holding) { beside.favorites() }
-                CallButton(378f, y2, if (holding) CallGlyphs.play else CallGlyphs.pause, stringResource(if (holding) R.string.resume else R.string.hold), holding, holding || (scene == Scene.Talking && Can.Hold in leg.can)) { hand.hold(leg.id, !holding) }
+                CallButton(plan, Drop.Add, 215f, y2, CallGlyphs.add, stringResource(R.string.add_call), enabled = scene == Scene.Talking || holding) { beside.favorites() }
+                CallButton(plan, Drop.Hold, 378f, y2, if (holding) CallGlyphs.play else CallGlyphs.pause, stringResource(if (holding) R.string.resume else R.string.hold), holding, holding || (scene == Scene.Talking && Can.Hold in leg.can)) { hand.hold(leg.id, !holding) }
             } else {
-                CallButton(215f, y2, CallGlyphs.merge, stringResource(R.string.merge), enabled = shown.joins) { hand.merge() }
-                CallButton(378f, y2, CallGlyphs.swap, stringResource(R.string.swap), enabled = shown.swaps) { hand.swap() }
+                CallButton(plan, Drop.Add, 215f, y2, CallGlyphs.merge, stringResource(R.string.merge), enabled = shown.joins) { hand.merge() }
+                CallButton(plan, Drop.Hold, 378f, y2, CallGlyphs.swap, stringResource(R.string.swap), enabled = shown.swaps) { hand.swap() }
             }
             val device = sound.current?.takeIf { onBlue }?.name?.takeIf { it.isNotBlank() }
-            CallButton(541f, y2, CallGlyphs.bluetooth, device ?: stringResource(R.string.bluetooth), onBlue, blue.isNotEmpty()) {
+            CallButton(plan, Drop.Bluetooth, 541f, y2, CallGlyphs.bluetooth, device ?: stringResource(R.string.bluetooth), onBlue, blue.isNotEmpty()) {
                 if (blue.size > 1) ways = true else (if (onBlue) sound.quiet else blue.firstOrNull())?.let(hand::route)
             }
         }
@@ -361,17 +386,30 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
     }
     leg.digits?.let { digits -> WidePill(plan.bottom + 1050f, stringResource(R.string.send_digits, "\u2066$digits\u2069"), CallGlyphs.keys, tint.green) { hand.digits(leg.id, true) } }
 
+    var handleProgress by remember(leg.id, scene) { mutableFloatStateOf(0f) }
+    val thirdAlpha by animateFloatAsState((1f - handleProgress * 1.8f).coerceIn(0f, 1f), tween(90), label = "third")
     // A third choice above the bottom.
     if (scene == Scene.Incoming) {
         val active = other?.takeIf { it.state == LegState.Active }
-        if (active != null) WidePill(plan.bottom + 1030f, stringResource(R.string.end_and_answer, named.nameOf(active)), CallGlyphs.down, tint.redSoft) { hand.endAndAnswer(leg.id) }
-        else if (Can.Message in leg.can) WidePill(plan.bottom + 1033f, stringResource(R.string.reply), CallGlyphs.message, tint.soft, below = true) { replies = leg.id }
+        val sms = preview
+        if (sms != null && sms == autoText) {
+            Column(Modifier.at(378f, plan.bottom + 1002f).width(u(646f))
+                .background(tint.pill, RoundedCornerShape(u(32f))).padding(horizontal = u(22f), vertical = u(12f)),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Word(stringResource(if (reveal?.armed == true) R.string.sms_release else R.string.sms_pull),
+                    23f, tint.chipInk, weight = FontWeight.Medium)
+                Word(sms, 27f, tint.ink, wide = 600f, lines = 3)
+            }
+        } else if (thirdAlpha > .01f) Box(Modifier.matchParentSize().graphicsLayer { alpha = thirdAlpha }) {
+            if (active != null) WidePill(plan.bottom + 1030f, stringResource(R.string.end_and_answer, named.nameOf(active)), CallGlyphs.down, tint.redSoft) { hand.endAndAnswer(leg.id) }
+            else if (Can.Message in leg.can) WidePill(plan.bottom + 1033f, stringResource(R.string.reply), CallGlyphs.message, tint.soft, below = true) { beside.showReplies { replies = leg.id } }
+        }
     }
     Appear(scene == Scene.Ended && leg.who?.chats == true, from = 30f) { WidePill(plan.face + 381f, stringResource(R.string.chat), Glyphs.conversation, tint.green) { beside.chat(leg) } }
 
-    Bottom(shown, leg, plan.bottom, rings, over, clock, covered, keys, hand, beside) { keys = false }
+    Bottom(shown, leg, plan.bottom, rings, over, clock, covered, keys, vibrate, { handleProgress = it }, hand, beside) { keys = false }
 
-    if (replies != null && replies == leg.id && scene == Scene.Incoming) ReplyTray({ replies = null }, { replies = null; beside.message(leg) }) { text -> replies = null; hand.decline(leg.id, text) }
+    if (replies != null && replies == leg.id && scene == Scene.Incoming) ReplyTray(leg, { replies = null }, { replies = null; beside.message(leg) }) { text -> replies = null; hand.decline(leg.id, text) }
     if (ways) WayTray(sound, { ways = false }) { hand.route(it) }
     if (scene == Scene.Choosing) SimTray(remember(leg.id) { hand.sims(leg.id) }, { hand.choose(leg.id, null) }) { hand.choose(leg.id, it) }
 }
@@ -508,26 +546,28 @@ private fun Equalizer(clock: State<Float>?, life: State<Float>?, modifier: Modif
 
 /** One of the six round buttons. Switched on it lies in soft green light. */
 @Composable
-private fun CallButton(x: Float, y: Float, icon: ImageVector, label: String, on: Boolean = false, enabled: Boolean = true, act: () -> Unit) {
+private fun CallButton(plan: Plan, drop: Drop, gridX: Float, gridY: Float, icon: ImageVector, label: String, on: Boolean = false, enabled: Boolean = true, act: () -> Unit) {
     val tint = LocalTint.current
     val still = LocalStill.current
-    val lit by if (still) rememberUpdatedState(if (on) 1f else 0f) else animateFloatAsState(if (on) 1f else 0f, tween(260), label = "lit")
-    val there by if (still) rememberUpdatedState(if (enabled) 1f else .38f) else animateFloatAsState(if (enabled) 1f else .38f, tween(260), label = "there")
+    val x = if (plan.ring) 378f + drop.dx else gridX
+    val y = if (plan.ring) plan.face + drop.dy else gridY
+    val above = plan.ring && drop.dy < 0f
     val source = remember { MutableInteractionSource() }
-    val ink = androidx.compose.ui.graphics.lerp(tint.soft, tint.green, lit)
-    Box(Modifier.at(x, y + 45f).size(u(162f), u(194f)).graphicsLayer { alpha = there }.gives(source).clickable(source, null, enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = act)
+    val pressed by source.collectIsPressedAsState()
+    val lit by animateFloatAsState(if (on && enabled) 1f else 0f, if (still) snap() else tween(560), label = "liquid")
+    val glow by animateFloatAsState(if (pressed) 1f else 0f, if (still) snap() else tween(110), label = "press")
+    val ink = lerp(tint.soft, Color.White, ((lit - .42f) * 4f).coerceIn(0f, 1f))
+    val accent = lerp(drop.dye, if (tint.dark) Color.White else Color.Black, .24f)
+    Canvas(Modifier.at(x, y).size(u(160f))) {
+        glass(drop, tint, lit, glow, enabled, plan.ring)
+    }
+    Box(Modifier.at(x, y + if (above) -17f else 17f).size(u(if (plan.ring && drop.dy != 0f) 228f else 158f), u(144f)).graphicsLayer { alpha = if (enabled) 1f else .42f }
+        .gives(source).clickable(source, null, enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = act)
         .semantics(mergeDescendants = true) { if (on) selected = true }) {
-        Canvas(Modifier.matchParentSize()) {
-            val k = size.width / 162f
-            val c = Offset(size.width / 2, 52f * k)
-            if (lit > .01f) drawCircle(Brush.radialGradient(.6f to Color(0xff7be0a4).copy(alpha = .35f * lit), 1f to Color(0x007be0a4), center = c, radius = 78f * k), 78f * k, c)
-            drawCircle(androidx.compose.ui.graphics.lerp(tint.key, tint.on, lit), 52f * k, c)
-            drawCircle(androidx.compose.ui.graphics.lerp(tint.keyRim, tint.onRim, lit), 52f * k, c, style = Stroke(1.6f * k))
+        Box(Modifier.align(Alignment.Center).offset(y = u(if (above) 17f else -17f)).size(u(96f)), contentAlignment = Alignment.Center) {
+            Crossfade(icon, animationSpec = if (still) snap() else tween(200), label = "icon") { Icon(it, null, Modifier.size(u(43f)), tint = ink) }
         }
-        Box(Modifier.align(Alignment.TopCenter).size(u(104f)), contentAlignment = Alignment.Center) {
-            Crossfade(icon, animationSpec = if (still) snap() else tween(200), label = "icon") { Icon(it, null, Modifier.size(u(50f)), tint = ink) }
-        }
-        Word(label, 22.6f, ink, Modifier.align(Alignment.TopCenter).wrapContentWidth(unbounded = true).padding(top = u(118f)), if (on) FontWeight.Medium else FontWeight.Normal, wide = 172f)
+        Word(label, 22.6f, if (on) accent else tint.soft, Modifier.align(if (above) Alignment.TopCenter else Alignment.BottomCenter), if (on) FontWeight.Bold else FontWeight.Normal, wide = if (plan.ring && drop.dy != 0f) 228f else 158f)
     }
 }
 
@@ -695,13 +735,13 @@ private fun arrival(id: String): PocketGuard {
 
 /** The pointer stream of the caller's picture. [CallPull] alone decides, the rest only shows it. */
 @Composable
-private fun Modifier.answering(leg: Leg, covered: Boolean, paper: Paper, show: (Reveal?, Boolean) -> Unit, move: (Offset) -> Unit, done: (Pull?) -> Unit): Modifier {
+private fun Modifier.answering(leg: Leg, covered: Boolean, paper: Paper, manualReply: () -> Unit, show: (Reveal?, Boolean) -> Unit, move: (Offset) -> Unit, done: (Pull?) -> Unit): Modifier {
     val showing by rememberUpdatedState(show); val moving by rememberUpdatedState(move); val ending by rememberUpdatedState(done)
     val chats = leg.who?.chats == true
     val texts = Can.Message in leg.can
     val names = Pull.entries.filter { when (it) { Pull.Chat -> chats; Pull.Reply -> texts; else -> true } }
     val actions = names.map { p ->
-        CustomAccessibilityAction(stringResource(when (p) { Pull.Answer -> R.string.answer; Pull.Decline -> R.string.decline; Pull.Chat -> R.string.quick_chat; Pull.Reply -> R.string.reply })) { ending(p); true }
+        CustomAccessibilityAction(stringResource(when (p) { Pull.Answer -> R.string.answer; Pull.Decline -> R.string.decline; Pull.Chat -> R.string.quick_chat; Pull.Reply -> R.string.reply })) { if (p == Pull.Reply) manualReply() else ending(p); true }
     }
     val slop = LocalViewConfiguration.current.touchSlop
     val label = stringResource(R.string.pull_hint)
@@ -719,6 +759,7 @@ private fun Modifier.answering(leg: Leg, covered: Boolean, paper: Paper, show: (
                 while (true) {
                     val event = awaitPointerEvent()
                     val change = event.changes.find { it.id == first.id } ?: break
+                    if (change.isConsumed || event.changes.size != 1) break
                     val ms = change.uptimeMillis - first.uptimeMillis
                     val d = change.position - start
                     if (!change.pressed) {
@@ -740,18 +781,39 @@ private fun Modifier.answering(leg: Leg, covered: Boolean, paper: Paper, show: (
     }
 }
 
+/** Circle and bridge read exactly the same position, even during spring return. */
+private class HandleMotion {
+    var drag by mutableStateOf(Offset.Zero)
+    var amount by mutableFloatStateOf(0f)
+    var held by mutableStateOf(false)
+}
+
+@Composable
+private fun HandleMotion.position(): State<Offset> =
+    animateOffsetAsState(drag, if (held || LocalStill.current) snap() else spring(.83f, 430f), label = "handle")
+
+@Composable
+private fun HandleMotion.light(): State<Float> =
+    animateFloatAsState(amount, if (held || LocalStill.current) snap() else tween(180), label = "light")
+
 /** The bottom of the screen. Answering lets the two circles of a caller become the one that hangs up. */
 @Composable
-private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, over: State<Float>, clock: State<Float>, covered: Boolean, keys: Boolean, hand: Hand, beside: Turn, hide: () -> Unit) {
+private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, over: State<Float>, clock: State<Float>, covered: Boolean, keys: Boolean, vibrate: Boolean, onPull: (Float) -> Unit, hand: Hand, beside: Turn, hide: () -> Unit) {
     val paper = LocalPaper.current
     val tint = LocalTint.current
     val scratch = remember { Path() }
     val incoming = board.scene == Scene.Incoming
     val closed = board.scene == Scene.Ended
+    val green = remember(leg.id, incoming) { HandleMotion() }
+    val red = remember(leg.id, incoming, closed, board.ends?.id) { HandleMotion() }
+    val greenPos by green.position()
+    val redPos by red.position()
+    val greenLight by green.light()
+    val redLight by red.light()
     Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val open = rings.value
         ground(tint, scratch, paper, shift + 1181f - 37f * open, open)
-        band(tint, scratch, paper, shift + 1180.5f, clock.value, ((open - .5f) * 2f).coerceIn(0f, 1f))
+        band(tint, scratch, paper, shift + 1180.5f, clock.value, ((open - .5f) * 2f).coerceIn(0f, 1f), redPos, greenPos, redLight, greenLight)
     }
     val guard = arrival(leg.id)
     guard.covered = covered
@@ -769,14 +831,15 @@ private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, ov
     // The green circle. After the end of a call it comes back in the middle to call again.
     val rest = remember { derivedStateOf { rings.value > .01f } }
     if (rest.value) {
-        BigCircle({ Offset(paper.cx + 185f - 60f * (1f - rings.value), shift + 1180.5f) }, { rings.value }, 48f, tint.go, CallGlyphs.handset, 56f, stringResource(R.string.answer), incoming, clock, guard, true) { hand.answer(leg.id) }
+        BigCircle({ Offset(paper.cx + 185f - 60f * (1f - rings.value), shift + 1180.5f) }, { rings.value }, 48f, tint.go, CallGlyphs.handset, 56f, stringResource(R.string.answer), incoming, clock, guard, true, CallHandle.Answer, vibrate, onPull, green, greenPos, greenLight) { hand.answer(leg.id) }
         Word(stringResource(R.string.answer), 24.5f, tint.soft, Modifier.at(563f, shift + 1263.5f).graphicsLayer { alpha = rings.value }.clearAndSetSemantics {})
     }
     val text = stringResource(when { incoming -> R.string.decline; closed -> R.string.redial; else -> R.string.hang_up })
     val redials = !closed || (leg.number.isNotEmpty() && leg.shown == Shown.Number)
     if (redials) {
         val fill = androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.lerp(tint.red, tint.redSoft, rings.value), tint.go, over.value * (1f - rings.value))
-        BigCircle({ Offset(paper.cx - 185.5f * rings.value, shift + 1179f + 1.5f * rings.value) }, { 1f }, 58.5f - 10.5f * rings.value, fill, if (closed) CallGlyphs.handset else CallGlyphs.down, 62f - 6f * rings.value, text, true, clock, if (incoming) guard else turned, incoming) {
+        BigCircle({ Offset(paper.cx - 185.5f * rings.value, shift + 1179f + 1.5f * rings.value) }, { 1f }, 58.5f - 10.5f * rings.value, fill, if (closed) CallGlyphs.handset else CallGlyphs.down, 62f - 6f * rings.value, text, true, clock, if (incoming) guard else turned, incoming,
+            when { incoming -> CallHandle.Decline; closed -> CallHandle.Redial; else -> CallHandle.HangUp }, vibrate, onPull, red, redPos, redLight) {
             when { incoming -> hand.decline(leg.id); closed -> beside.redial(leg); else -> (live.ends ?: leg).let { hand.hangUp(it.id) } }
         }
         Word(text, 23.5f, tint.soft, Modifier.at(paper.k) { Offset(paper.cx - 185.5f * rings.value, shift + 1265f) }.clearAndSetSemantics {})
@@ -794,43 +857,105 @@ private fun SideAction(x: Float, shift: Float, icon: ImageVector, label: String,
 
 /** A large round button. While someone calls it breathes in its own light and takes no touch from a pocket. */
 @Composable
-private fun BigCircle(spot: () -> Offset, size: () -> Float, radius: Float, fill: Color, icon: ImageVector, sign: Float, label: String, enabled: Boolean, clock: State<Float>, guard: PocketGuard?, glows: Boolean, act: () -> Unit) {
+private fun BigCircle(spot: () -> Offset, size: () -> Float, radius: Float, fill: Color, icon: ImageVector, sign: Float, label: String, enabled: Boolean, clock: State<Float>, guard: PocketGuard, glows: Boolean, handle: CallHandle, vibrate: Boolean, onPull: (Float) -> Unit, motion: HandleMotion, offset: Offset, light: Float, act: () -> Unit) {
     val paper = LocalPaper.current
     val tint = LocalTint.current
     val source = remember { MutableInteractionSource() }
     val latest by rememberUpdatedState(act)
-    val down = remember { longArrayOf(0L) }
-    Box(Modifier.at(paper.k, spot).graphicsLayer { val s = size(); scaleX = s; scaleY = s; alpha = (s * 1.4f).coerceIn(0f, 1f) }.size(u(150f)).gives(source)
-        // The guard looks at the moment the finger came down, before the click is decided.
-        .pointerInput(guard) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); down[0] = android.os.SystemClock.uptimeMillis() } }
-        .clickable(source, null, enabled, role = androidx.compose.ui.semantics.Role.Button) {
-            // A screen reader clicks without a finger. That is never an accident.
-            val touched = down[0].also { down[0] = 0L }
-            if (guard == null || touched == 0L || guard.takes(touched)) latest()
+    val haptic = LocalHapticFeedback.current
+    val slop = LocalViewConfiguration.current.touchSlop
+    val press by animateFloatAsState(if (motion.held) .94f else 1f, tween(90), label = "press")
+    val progress = motion.amount
+    Box(Modifier.at(paper.k, spot).size(u(150f))
+        // Keep the touch surface stationary. Consume physical touches here and leave keyboard and accessibility to clickable.
+        .pointerInput(guard, handle, enabled, guard.covered, vibrate, motion) {
+            awaitEachGesture {
+                val first = awaitFirstDown(pass = PointerEventPass.Initial)
+                first.consume()
+                val at = android.os.SystemClock.uptimeMillis()
+                if (!enabled || !guard.takes(at)) return@awaitEachGesture
+                motion.held = true
+                var moved = false
+                var armed = false
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.singleOrNull() ?: break
+                        if (change.id != first.id || change.isConsumed || !guard.takes(at)) break
+                        val delta = change.position - first.position
+                        change.consume()
+                        val distance = delta.getDistance()
+                        moved = moved || distance > slop
+                        val fraction = handle.progress(delta.x / density, delta.y / density)
+                        if (!change.pressed) {
+                            if (!moved || fraction >= 1f) latest()
+                            break
+                        }
+                        if (moved) {
+                            motion.amount = fraction
+                            if (glows) onPull(fraction)
+                            val travel = delta * min(1f, 88.dp.toPx() / distance.coerceAtLeast(1f))
+                            val limit = 102f * paper.k
+                            motion.drag = if (fraction > 0f) Offset(travel.x.coerceIn(-limit, limit), travel.y)
+                                else travel * .12f
+                            if (!armed && fraction >= 1f && vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            armed = fraction >= 1f
+                        }
+                    }
+                } finally {
+                    motion.held = false
+                    motion.drag = Offset.Zero
+                    motion.amount = 0f
+                    if (glows) onPull(0f)
+                }
+            }
         }
+        .clickable(source, null, enabled, role = androidx.compose.ui.semantics.Role.Button) { latest() }
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            val k = this.size.width / 150f
-            val beat = if (glows) .5f + .5f * sin(clock.value * 2.6f + if (icon === CallGlyphs.down) 2f else 0f) else 0f
-            if (glows) {
-                drawCircle(Brush.radialGradient(.5f to fill.copy(alpha = .34f + .12f * beat), 1f to fill.copy(alpha = 0f), center = center + Offset(0f, 3f * k), radius = 75f * k), 75f * k, center + Offset(0f, 3f * k))
-                drawCircle(if (tint.dark) tint.sheet else Color.White, 57f * k)
-                drawCircle(fill, (54f + 2f * beat) * k, alpha = .28f)
-            } else drawCircle(Brush.radialGradient(.72f to Color(0xff1f2937).copy(alpha = .2f), 1f to Color(0x001f2937), center = center + Offset(0f, 5f * k), radius = 70f * k), 70f * k, center + Offset(0f, 5f * k))
-            drawCircle(fill, radius * k)
+        if (!glows && progress > 0f) Canvas(Modifier.matchParentSize()) {
+            val r = radius * this.size.width / 150f
+            drawCircle(fill.copy(alpha = .15f), r)
+            drawLine(fill.copy(alpha = .24f), center, center + motion.drag, r * .68f, StrokeCap.Round)
         }
-        Icon(icon, null, Modifier.size(u(sign)), tint = Color.White)
+        Box(Modifier.matchParentSize().graphicsLayer {
+            translationX = offset.x; translationY = offset.y
+            val s = size() * (press + light * if (handle == CallHandle.Decline) .38f else .17f)
+            scaleX = s; scaleY = s; alpha = (s * 1.4f).coerceIn(0f, 1f)
+        }, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.matchParentSize()) {
+                val k = this.size.width / 150f
+                val beat = if (glows) .5f + .5f * sin(clock.value * 2.6f + if (icon === CallGlyphs.down) 2f else 0f) else 0f
+                if (glows) {
+                    drawCircle(Brush.radialGradient(.5f to fill.copy(alpha = .34f + .12f * beat), 1f to fill.copy(alpha = 0f), center = center + Offset(0f, 3f * k), radius = 75f * k), 75f * k, center + Offset(0f, 3f * k))
+                    drawCircle(if (tint.dark) tint.sheet else Color.White, 57f * k)
+                    drawCircle(fill, (54f + 2f * beat) * k, alpha = .28f)
+                } else drawCircle(Brush.radialGradient(.72f to Color(0xff1f2937).copy(alpha = .2f), 1f to Color(0x001f2937), center = center + Offset(0f, 5f * k), radius = 70f * k), 70f * k, center + Offset(0f, 5f * k))
+                drawCircle(fill, radius * k)
+                if (progress > 0f) {
+                    val rim = (radius + 8f) * k
+                    drawArc(fill, -90f, 360f * progress, false, center - Offset(rim, rim),
+                        Size(2 * rim, 2 * rim), style = Stroke(5f * k, cap = StrokeCap.Round))
+                }
+            }
+            Icon(icon, null, Modifier.size(u(sign)), tint = Color.White)
+        }
     }
 }
 
 /** Ready answers. Android sends the chosen one as a text message and declines the call. */
 @Composable
-private fun ReplyTray(dismiss: () -> Unit, write: () -> Unit, send: (String) -> Unit) = Paged {
+private fun ReplyTray(leg: Leg, dismiss: () -> Unit, write: () -> Unit, send: (String) -> Unit) = Paged {
     Tray(stringResource(R.string.reply), dismiss, stringResource(R.string.reply_note)) { _ ->
-        listOf(R.string.reply_1, R.string.reply_2, R.string.reply_3, R.string.reply_4).map { stringResource(it) }.forEach { text ->
-            Pick(text, false, { Icon(CallGlyphs.message, null, Modifier.size(20.dp), tint = it) }) { send(text) }
+        val context = LocalContext.current
+        val saved by remember(context) { context.replies }.collectAsState(initial = null)
+        val chosen = saved?.replyFor(leg.who?.person?.key, stringResource(R.string.reply_1)) ?: return@Tray
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            val other = listOf(R.string.reply_2, R.string.reply_3, R.string.reply_4).map { stringResource(it) }
+            (listOf(chosen) + other).distinct().forEach { text ->
+                Pick(text, false, { Icon(CallGlyphs.message, null, Modifier.size(20.dp), tint = it) }) { send(text) }
+            }
+            Pick(stringResource(R.string.reply_own), false, { Icon(Glyphs.pencil, null, Modifier.size(20.dp), tint = it) }) { write() }
         }
-        Pick(stringResource(R.string.reply_own), false, { Icon(Glyphs.pencil, null, Modifier.size(20.dp), tint = it) }) { write() }
     }
 }
 

@@ -67,3 +67,20 @@ An emulator cannot prove: sound, Bluetooth and a car, two SIMs, merging in a rea
 11. Turn the switch off in the settings and check that a call opens in Samsung's dialer and is recorded again.
 
 If anything goes wrong: phone settings, Apps, Choose default apps, Phone app, and choose Samsung's Phone.
+
+### Window regression checkpoint
+When the screen was already seen and the user leaves for Home, keep the high-priority answer/decline notification but omit the full-screen intent. Reserve that intent for an unseen call on lock/sleep or timeout. A delayed timeout checks the current screen owner before attempting recovery. Failed rich and plain posts must not poison the last successful post cache. The archived nine top-edge failures do not establish that an overlay occurred. Re-run the emulator scenarios after the Pillow environment correction and check on Samsung before delivery.
+
+### Incoming replies
+Settings → Call replies opens the shared default and a searchable list of contacts. Personal replies are indexed by Android contact lookup key in the private call_replies DataStore. Clearing an override follows the latest default, clearing the default restores the localized first reply. Unresolved callers use the default. A lookup key change can require reassigning an override. No contacts are modified.
+
+SMS opens the response sheet after unlock. Choosing a row explicitly invokes Android Telecom reject-with-message if the call still rings and messaging is available. The free-form composer stays blank. WhatsApp declines after unlock and opens a URL-encoded draft, with a prefilled SMS composer fallback if WhatsApp cannot launch. Neither draft sends automatically. Regular messages and post-call actions do not include the screening text. Delivery depends on device, carrier and installed apps.
+
+### Preview 4 — optional SMS on release
+The call replies switch defaults off in the separate reply store. When enabled, an unlocked caller-photo left pull previews the resolved SMS (up to three lines). A valid release with unchanged text requests a single Telecom reject-with-message. Never send from preview, cancellation, another pointer, or a locked screen. If the draft is missing or changed, fall back to the chooser. The message button and accessibility action still open the chooser, and WhatsApp remains manual.
+
+### Preview 5 — drag from the handset
+The two incoming circles accept a tap, an upward drag or a pull toward the center. The live hang-up control accepts a tap or upward drag. Redial remains tap only. All drags require 72 dp at release. Ignore canceled, consumed, multi-pointer or covered incoming touches. Keep the hit area fixed while drawing the moving circle, progress rim and tether. Guard changes cancel tracking when the caller or button duty changes. The portrait gestures remain independent.
+
+### Preview 6 — supersedes Preview 5 incoming directions
+Answer moves right or up, decline left or up, independent of language. An elliptical threshold uses 56 dp of horizontal travel or 72 dp of upward travel. This leaves room before the screen edge. Visual travel is bounded independently so a wider red glow stays on-screen. Both circles and the existing curved light band share HandleMotion offsets through drag and return. The incoming controls use no separate stub. Live hang-up and redial behavior remain unchanged.

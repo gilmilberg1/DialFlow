@@ -79,4 +79,14 @@
   <string name="back_to_call">Back to the call</string>
   <string name="maker_samsung">Samsung</string>
   <string name="maker_any">the phone</string>
+    <string name="cannot_hear">They can’t hear you</string>
+  <string name="screen_replies">Call replies</string>
+  <string name="reply_default">Default message</string>
+  <string name="reply_reset">Use default message</string>
+  <string name="reply_explain">Select an SMS reply to decline and send. WhatsApp opens a draft. Choose a contact to set a personal reply.</string>
+  <string name="reply_failed">Could not save. Try again.</string>
+  <string name="auto_sms">Send SMS automatically on left swipe</string>
+  <string name="auto_sms_hint">Swipe left on the caller photo and release to decline and send the displayed reply. When locked, choose a reply after unlocking. WhatsApp remains a draft.</string>
+  <string name="sms_release">Release to decline and send SMS</string>
+  <string name="sms_pull">Swipe further to send SMS</string>
 </resources>

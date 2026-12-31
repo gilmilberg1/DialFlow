@@ -57,9 +57,11 @@ class AndroidDispatcher(private val context: Context, private val route: Route, 
         val pm = context.packageManager
         when (request.action) {
             Action.Call -> {
-                // Emergency numbers and service codes belong to the phone's own dialer, also while DialFlow is the phone app.
+                // Allow only the four-digit star service format through the short-code guard.
                 if (route == Route.OpenDial) return context.launchSafe(Intent(Intent.ACTION_DIAL, uri).setPackage(context.ownDialer()))
-                val unsafe = dialable.any { it == '*' || it == '#' } || dialable.length < 7 ||
+                val starService = dialable.matches(Regex("[*][0-9]{4}"))
+                val restricted = dialable.length < 7 || '*' in dialable || '#' in dialable
+                val unsafe = (restricted && !starService) ||
                     runCatching { PhoneNumberUtils.isEmergencyNumber(dialable) }.getOrDefault(true)
                 when {
                     unsafe || !pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) -> offer(Route.Dial)

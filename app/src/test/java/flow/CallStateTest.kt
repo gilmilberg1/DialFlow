@@ -75,6 +75,13 @@ class CallStateTest {
         assertEquals("2", b.ends!!.id)
     }
 
+    @Test fun homeAllowsHeadsUpWithoutPullingBack() {
+        val b = Bubble()
+        b.rang(false, true); assertTrue(b.requestWindow)
+        b.opened(); b.left(true); assertTrue(b.up); assertFalse(b.requestWindow)
+        b.left(false); assertFalse(b.late()); assertFalse(b.up)
+    }
+
     @Test fun theBubbleIsOnlyForACallerNobodyWouldSee() {
         fun bubble(open: Boolean = false, asleep: Boolean = false, then: Bubble.() -> Unit = {}) = Bubble().apply { rang(open, asleep); then() }.up
         assertFalse("the screen comes instead", bubble()); assertFalse("a second caller on the call screen", bubble(open = true))

@@ -155,10 +155,10 @@ fun Block(text: String, modifier: Modifier = Modifier, fill: Color? = null, enab
 
 /** Single line field of the sheets. */
 @Composable
-fun Field(value: String, label: String, modifier: Modifier = Modifier, hint: String = "", icon: ImageVector? = null, change: (String) -> Unit) {
+fun Field(value: String, label: String, modifier: Modifier = Modifier, hint: String = "", icon: ImageVector? = null, lines: Int = 1, change: (String) -> Unit) {
     val look = LocalLook.current
     val shape = RoundedCornerShape(12.dp)
-    BasicTextField(value, change, modifier.fillMaxWidth().semantics { contentDescription = label }, singleLine = true,
+    BasicTextField(value, change, modifier.fillMaxWidth().semantics { contentDescription = label }, singleLine = lines == 1, maxLines = lines,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = look.ink, fontSize = 18.sp), cursorBrush = SolidColor(look.leaf)) { inner ->
         Row(Modifier.heightIn(min = 48.dp).background(if (look.dark) look.field else Color.White, shape).border(1.dp, look.track, shape)
             .padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {

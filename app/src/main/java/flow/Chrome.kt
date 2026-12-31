@@ -185,10 +185,8 @@ class Arc(val width: Float, val bottom: Float, val labels: Boolean) {
     private val reach = minOf(width, 520f)
     /** Centers of the five nodes from the left edge. The outer ones leave the dip room for its shoulder at the screen edge. */
     val nodes = listOf(-.365f, -.1825f, 0f, .1825f, .365f).map { width / 2 + it * reach }
-    /** Top edge of the surface at [x], without the dip. */
-    fun edge(x: Float) = TOP + 21f * ((x - width / 2) / (width / 2)).pow(2)
-    /** Height of a node's center above or below the surface: a small one rests inside the bar, the large one rides in the dip. */
-    fun rest(x: Float) = 37f - .38f * (edge(x) - TOP)
+    fun edge(x: Float) = TOP
+    fun rest(x: Float) = 32f
     /** The dip at [at], which counts nodes and may lie between two of them. It is slightly shallower on its way. */
     fun dip(at: Float): Dip {
         val i = floor(at).toInt().coerceIn(0, nodes.lastIndex - 1)
@@ -201,37 +199,13 @@ class Arc(val width: Float, val bottom: Float, val labels: Boolean) {
 
     companion object {
         const val TOP = 30f
-        const val RIDE = 14f
+        const val RIDE = 5f
         const val NOTCH = 38f
         const val BIG = 30f
         const val SMALL = 21.5f
         const val SHALLOW = .12f
     }
 
-    fun surface(dip: Dip?, dp: Float) = Path().apply {
-        val left = if (dip == null) width else dip.x - NOTCH
-        val right = if (dip == null) 0f else dip.x + NOTCH
-        // Shoulders ease into the circle around the raised node. Beside the screen edge they take what is left there.
-        val wl = (left - 1f).coerceIn(3f, 25f); val wr = (width - right - 1f).coerceIn(3f, 25f)
-        val gateL = left - wl; val gateR = right + wr
-        val cl = if (dip == null) 11f else gateL.coerceIn(0f, 11f); val cr = if (dip == null) 11f else (width - gateR).coerceIn(0f, 11f)
-        moveTo(0f, (edge(0f) + 13f) * dp)
-        quadraticTo(0f, (edge(0f) + 1.5f) * dp, cl * dp, edge(cl) * dp)
-        fun run(from: Float, to: Float) { val steps = 24; if (to > from) for (i in 1..steps) (from + (to - from) * i / steps).let { lineTo(it * dp, edge(it) * dp) } }
-        if (dip != null) {
-            run(cl, gateL)
-            val turn = 20f + 9f * (1f - dip.depth) / SHALLOW
-            val co = cos(Math.toRadians(turn.toDouble())).toFloat(); val si = sin(Math.toRadians(turn.toDouble())).toFloat()
-            val pull = 20f - 3f * (1f - dip.depth) / SHALLOW
-            val y = dip.y + NOTCH * si
-            cubicTo((gateL + wl * .68f) * dp, (edge(gateL) - 1.2f) * dp, (dip.x - NOTCH * co - pull * si * .72f) * dp, (y - pull * co) * dp, (dip.x - NOTCH * co) * dp, y * dp)
-            arcTo(Rect(Offset(dip.x * dp, dip.y * dp), NOTCH * dp), 180f - turn, 2 * turn - 180f, false)
-            cubicTo((dip.x + NOTCH * co + pull * si * .72f) * dp, (y - pull * co) * dp, (gateR - wr * .68f) * dp, (edge(gateR) - 1.2f) * dp, gateR * dp, edge(gateR) * dp)
-            run(gateR, width - cr)
-        } else run(11f, width - 11f)
-        quadraticTo(width * dp, (edge(0f) + 1.5f) * dp, width * dp, (edge(0f) + 13f) * dp)
-        lineTo(width * dp, height * dp); lineTo(0f, height * dp); close()
-    }
 }
 
 /** Soft shadow outside [path] only, so it never dirties a translucent surface. */
@@ -257,21 +231,19 @@ fun rememberArc(width: Dp): Arc {
     return remember(width, inset, labels) { Arc(width.value, inset, labels) }
 }
 
-/**
- * Curved bar of the concept with five items, right to left in Hebrew: contacts, calls, favorites, keypad, settings.
- * The dip travels to the chosen item and the large circle rides in it all the way, so the dip is never empty. The
- * small circles melt into it as it arrives and come back as it leaves, and it shows the icon it is passing.
- * It stands where the [strip] of the screens stands, so it travels with a finger that drags a screen, and it can be dragged itself.
- * [page] behind it is blurred through [content], the recorded layer of the screen above.
- */
+/** Both surfaces follow the continuous physical page position, including interrupted swipes. */
 @Composable
 fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier = Modifier, missed: Int = 0, strip: Strip? = null, begin: () -> Unit = {},
-              drop: (Int) -> Unit = {}, go: (Page) -> Unit) {
+              drop: (Int) -> Unit = {}, wave: Boolean = false, go: (Page) -> Unit) {
     val look = LocalLook.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     fun place(p: Page) = if (rtl) tabs.lastIndex - p.ordinal else p.ordinal
     val own = animateFloatAsState(place(page).toFloat(), liquid, label = "dip")
     fun spot() = strip?.at ?: own.value
+    val style = animateFloatAsState(if (wave) 1f else 0f, tween(300), label = "navigation")
+    val pearl = ImageBitmap.imageResource(R.drawable.nav_pearl)
+    val dropArt = ImageBitmap.imageResource(R.drawable.nav_drop)
+    val crest = ImageBitmap.imageResource(R.drawable.nav_wave)
     val frost = rememberGraphicsLayer()
     val density = LocalDensity.current
     val taken = if (strip == null) Modifier else Modifier.pointerInput(strip, arc) {
@@ -279,31 +251,16 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
     }
     Box(modifier.fillMaxWidth().height(arc.height.dp).then(taken).drawWithCache {
         val dp = density.density
-        val back = arc.surface(null, dp)
         if (canBlur) frost.renderEffect = BlurEffect(18f * dp, 18f * dp, TileMode.Clamp)
         val area = IntSize(size.width.roundToInt(), size.height.roundToInt())
-        val rim = Stroke(1.2.dp.toPx())
+        val art = NavigationArt(pearl, dropArt, crest, size.width, arc, look)
         onDrawBehind {
             val dip = arc.dip(spot().coerceIn(-.04f, tabs.lastIndex + .04f))
-            val front = arc.surface(dip, dp)
-            halo(back, look.bar, look.shadow.copy(alpha = if (look.dark) .5f else .13f), 16.dp, (-3).dp)
-            if (content != null && canBlur) {
-                frost.record(density, layoutDirection, area) { translate(0f, size.height - content.size.height) { drawLayer(content) } }
-                clipPath(back) { drawLayer(frost) }
+            val blur = content != null && canBlur && style.value < 1f
+            if (blur) frost.record(density, layoutDirection, area) {
+                translate(0f, size.height - content!!.size.height) { drawLayer(content) }
             }
-            val solid = if (content != null && canBlur) .68f else .97f
-            // Only the dip gets the darker slice. Two layers over the page would make the surface opaque.
-            clipPath(front, ClipOp.Difference) { drawPath(back, look.behind.copy(alpha = if (canBlur) .62f else .97f)) }
-            drawPath(back, look.edge.copy(alpha = .75f), style = rim)
-            // The light travels with the dip. It sits a little lower than the node, so it gathers at the bottom.
-            val c = Offset(dip.x, dip.y + 10f) * dp
-            fun glow(strength: Float) = drawCircle(Brush.radialGradient(0f to look.mint.copy(alpha = strength), .66f to look.mint.copy(alpha = strength),
-                .84f to look.mint.copy(alpha = strength * .45f), 1f to look.mint.copy(alpha = 0f), center = c, radius = 42f * dp), 42f * dp, c)
-            // The light fills only the dip, it does not shine onto the page above.
-            clipPath(back) { glow(.55f * dip.depth) }
-            drawPath(front, look.bar.copy(alpha = solid))
-            clipPath(front) { glow(.06f) }
-            drawPath(front, look.edge, style = rim)
+            with(art) { paintBar(dip, style.value) { if (blur) drawLayer(frost) } }
         }
     }) {
         // Touches on the surface stay with the bar instead of reaching the list under it.
@@ -316,7 +273,7 @@ fun BottomBar(page: Page, arc: Arc, content: GraphicsLayer?, modifier: Modifier 
             }, Modifier.fillMaxSize().selectableGroup()) { items, limits ->
                 val dp = density.density
                 val slot = ((arc.nodes[1] - arc.nodes[0]) * dp).roundToInt()
-                val tops = tabs.map { (arc.edge(arc.nodes[place(it)]) * dp).roundToInt() }
+                val tops = tabs.map { (8f * dp).roundToInt() }
                 val placed = items.dropLast(1).mapIndexed { i, item -> item.measure(Constraints.fixed(slot, (limits.maxHeight - tops[i]).coerceAtLeast(0))) }
                 val lens = items.last().measure(Constraints())
                 layout(limits.maxWidth, limits.maxHeight) {
@@ -345,7 +302,7 @@ private fun soften(t: Float) = t.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 private fun Lens(spot: () -> Float, place: (Page) -> Int) {
     val look = LocalLook.current
     val icons = tabs.associateWith { rememberVectorPainter(it.icon()) }
-    Box(Modifier.testTag("lens").size((2 * Arc.BIG).dp).soft(6.dp, CircleShape, look).background(look.node, CircleShape).border(1.3.dp, look.edge, CircleShape).clip(CircleShape)
+    Box(Modifier.testTag("lens").size((2 * Arc.BIG).dp).clip(CircleShape)
         .drawBehind {
             for ((page, icon) in icons) {
                 val off = place(page) - spot()
@@ -353,7 +310,7 @@ private fun Lens(spot: () -> Float, place: (Page) -> Int) {
                 if (shown < .01f) continue
                 val side = page.glyph * density * (1f - .22f * abs(off))
                 translate((size.width - side) / 2 + off * 34f * density, (size.height - side) / 2) {
-                    with(icon) { draw(Size(side, side), shown, ColorFilter.tint(look.star)) }
+                    with(icon) { draw(Size(side, side), shown, ColorFilter.tint(look.accent)) }
                 }
             }
         })
@@ -381,10 +338,10 @@ private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, labe
             alpha = b
             scaleX = .62f + .38f * b
             scaleY = scaleX
-        }.testTag("node-${page.name}").gives(source).size((2 * Arc.SMALL).dp).soft(4.dp, CircleShape, look).background(look.node, CircleShape).border(1.dp, look.edge, CircleShape)
+        }.testTag("node-${page.name}").gives(source).size((2 * Arc.SMALL).dp)
             .drawBehind {
                 val side = page.glyph * density * Arc.SMALL / Arc.BIG
-                translate((size.width - side) / 2, (size.height - side) / 2) { with(icon) { draw(Size(side, side), colorFilter = ColorFilter.tint(look.faint)) } }
+                translate((size.width - side) / 2, (size.height - side) / 2) { with(icon) { draw(Size(side, side), colorFilter = ColorFilter.tint(look.soft)) } }
                 if (press > .01f) drawCircle(Color.Black, alpha = .05f * press)
             })
         if (label) BasicText(name, style = LocalTextStyle.current.merge(TextStyle(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal)),
@@ -400,9 +357,9 @@ private fun BarItem(page: Page, on: Boolean, far: () -> Float, rest: Float, labe
         layout(limits.maxWidth, limits.maxHeight) {
             val up = 1f - soften(far())
             fun mix(a: Float, b: Float) = (a + (b - a) * up).dp.roundToPx()
-            placed[0].place((limits.maxWidth - placed[0].width) / 2, mix(rest, rest - 8f) - placed[0].height / 2)
-            if (marked) placed.last().let { it.placeRelative(limits.maxWidth / 2 + 7.dp.roundToPx(), mix(rest, rest - 8f) - Arc.SMALL.dp.roundToPx() - 3.dp.roundToPx()) }
-            if (label) placed[1].let { it.place((limits.maxWidth - it.width) / 2, mix(rest + Arc.SMALL + 5f, Arc.RIDE + Arc.BIG + 11f)) }
+            placed[0].place((limits.maxWidth - placed[0].width) / 2, mix(rest + 22f, rest + 14f) - placed[0].height / 2)
+            if (marked) placed.last().let { it.placeRelative(limits.maxWidth / 2 + 7.dp.roundToPx(), mix(rest + 22f, rest + 14f) - Arc.SMALL.dp.roundToPx() - 3.dp.roundToPx()) }
+            if (label) placed[1].let { it.place((limits.maxWidth - it.width) / 2, 72.dp.roundToPx()) }
         }
     }
 }

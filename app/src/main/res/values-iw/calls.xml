@@ -79,4 +79,14 @@
   <string name="back_to_call">חזרה לשיחה</string>
   <string name="maker_samsung">סמסונג</string>
   <string name="maker_any">הטלפון</string>
+    <string name="cannot_hear">לא שומעים אותך</string>
+  <string name="screen_replies">תשובות לשיחה נכנסת</string>
+  <string name="reply_default">הודעת ברירת מחדל</string>
+  <string name="reply_reset">חזרה לברירת המחדל</string>
+  <string name="reply_explain">בחירת תשובת SMS דוחה את השיחה ושולחת את ההודעה. בוואטסאפ תיפתח טיוטה. אפשר לבחור איש קשר ולהגדיר לו תשובה אישית.</string>
+  <string name="reply_failed">השמירה נכשלה. נסו שוב.</string>
+  <string name="auto_sms">שליחת SMS אוטומטית בגרירה שמאלה</string>
+  <string name="auto_sms_hint">גרירה שמאלה מהתמונה ושחרור ידחו את השיחה וישלחו את ההודעה המוצגת. במסך נעול בוחרים תשובה אחרי פתיחת הנעילה. וואטסאפ נשאר כטיוטה.</string>
+  <string name="sms_release">שחרור לדחיית השיחה ושליחת SMS</string>
+  <string name="sms_pull">המשך גרירה לשליחת SMS</string>
 </resources>

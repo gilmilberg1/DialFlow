@@ -143,4 +143,7 @@
   <string name="sim">סים לשיחות</string>
   <string name="sim_same">לפי הגדרת הטלפון</string>
   <string name="voicemail">תא קולי</string>
+  <string name="navigation_style">סגנון הסרגל התחתון</string>
+  <string name="liquid_glass">זכוכית נוזלית</string>
+  <string name="living_wave">גל זורם</string>
 </resources>

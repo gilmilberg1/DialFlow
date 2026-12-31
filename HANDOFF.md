@@ -1,4 +1,16 @@
 # DialFlow handoff
+## Codex continuation through Preview 7 and the approved A/C artwork
+
+This single handoff commit starts at 75b4489, immediately after Claude's 321e718 and its two emulator capture commits. It contains the cumulative source and test changes through local Preview 7 (23b8a91) plus the final A/C patch. The intermediate private history and reference media are not needed to build.
+
+- Call delivery: preserve Home behavior, quiet on-screen alerts, late and locked recovery, notification coverage and stale-call checks. See docs/CALLS.md.
+- Active call: six glass controls use actual audio state. Keep the two-call layout and keypad. Incoming green drags right/up, red left/up, even in RTL. The light bridge follows the moving handset. Hang-up drags up. Preserve tap, cancellation and accessibility.
+- Preview builds: opt-in debug package via -PsidePreview=true. Star plus four digits uses existing safety checks. Per-contact replies support drafts and optional SMS on completed swipe. Keep the default off, manual fallback and lock-screen checks.
+- Navigation: Settings persists wave_navigation. Chrome and NavigationArt move clean artwork with the existing gesture coordinate. The three nav_*.png textures contain no labels or portraits. Keep live icons and touch targets separate.
+- Previously verified on this source tree: 33/33 focused navigation tests with native Robolectric rendering. See TEST_PLAN.md. No device, upgrade or live call claims. Repeat checks after integration.
+- Integrate on a new branch from the intended Claude tip. Preserve newer version numbers, header gesture fixes, tests and emulator tap locations. Use the extracted check-call-overlay.py helper when reconciling top_free. Keep both sets of handoff notes. Do not change signing or release settings.
+
+## Earlier project notes at the fork
 Read this first. Updated 2026-12-30.
 
 ## State

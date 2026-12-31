@@ -17,7 +17,7 @@
         <package android:name="com.whatsapp.w4b"/>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent>
     </queries>
-    <application android:icon="@mipmap/launcher" android:theme="@style/Launch" android:label="DialFlow" android:supportsRtl="true" android:fullBackupContent="false" android:dataExtractionRules="@xml/privacy" android:allowBackup="false">
+    <application android:icon="@mipmap/launcher" android:theme="@style/Launch" android:label="${launcherLabel}" android:supportsRtl="true" android:fullBackupContent="false" android:dataExtractionRules="@xml/privacy" android:allowBackup="false">
         <activity android:name="flow.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -51,9 +51,9 @@
             <intent-filter><action android:name="android.telecom.InCallService"/></intent-filter>
         </service>
         <receiver android:name="flow.CallReceiver" android:exported="false" android:directBootAware="true"/>
-        <activity android:name="flow.CallActivity" android:exported="false" android:directBootAware="true" android:launchMode="singleTask" android:taskAffinity="app.dialflow.android.call"
+        <activity android:name="flow.CallActivity" android:exported="false" android:directBootAware="true" android:launchMode="singleTask" android:taskAffinity="${applicationId}.call"
             android:excludeFromRecents="true" android:screenOrientation="portrait" android:showWhenLocked="true" android:turnScreenOn="true" android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"/>
-        <activity android:name="flow.PlainCallActivity" android:exported="false" android:directBootAware="true" android:launchMode="singleTask" android:taskAffinity="app.dialflow.android.call"
+        <activity android:name="flow.PlainCallActivity" android:exported="false" android:directBootAware="true" android:launchMode="singleTask" android:taskAffinity="${applicationId}.call"
             android:excludeFromRecents="true" android:showWhenLocked="true" android:turnScreenOn="true"/>
     </application>
 </manifest>

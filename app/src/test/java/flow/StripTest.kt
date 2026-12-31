@@ -27,8 +27,8 @@ class StripTest {
     private val scroll = ScrollState(0)
 
     /** Every screen has a free top, a row with the pull of the lists, a face and a long scrolling part. */
-    private fun show() = ui.setContent {
-        Shell(false) { page ->
+    private fun show(wave: Boolean = false) = ui.setContent {
+        Shell(false, wave = wave) { page ->
             val now = LocalHere.current
             SideEffect { if (now) here = page }
             Column(Modifier.fillMaxSize().then(if (page == Page.Favorites) Modifier.verticalScroll(scroll) else Modifier)) {
@@ -49,6 +49,17 @@ class StripTest {
     }
     private fun settled(page: Page) { ui.waitForIdle(); assertEquals(page, here); ui.onNodeWithText("at ${page.name}").assertIsDisplayed() }
 
+    @Test fun waveFollowsTheSameRtlPages() {
+        show(wave = true)
+        settled(Page.Favorites)
+        val center = lens()
+        pull(120f); settled(Page.Favorites)
+        assertEquals(center, lens(), 1f)
+        pull(-260f); settled(Page.Calls)
+        assertTrue(lens() > center)
+        ui.onNodeWithTag("node-Settings", useUnmergedTree = true).performTouchInput { click() }
+        settled(Page.Settings)
+    }
     @Test fun everyScreenGivesWayToItsNeighbours() {
         show()
         settled(Page.Favorites)

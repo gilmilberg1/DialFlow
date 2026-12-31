@@ -111,7 +111,7 @@ class GestureReducer(private val slop: Float, private val vertical: Boolean = tr
 data class Options(
     val mapping: Map<Motion, Action> = Motion.entries.associateWith { it.default },
     val vertical: Boolean = true, val vibrate: Boolean = true, val confirm: Boolean = false,
-    val region: String = "IL", val columns: Int = 3, val size: Int = 1, val font: Int = 1, val theme: Int = 0
+    val region: String = "IL", val columns: Int = 3, val size: Int = 1, val font: Int = 1, val theme: Int = 0, val wave: Boolean = false
 )
 
 /** Someone without WhatsApp has nothing in the direction of WhatsApp. */

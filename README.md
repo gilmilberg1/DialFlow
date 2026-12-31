@@ -21,3 +21,11 @@ See [TEST_PLAN.md](TEST_PLAN.md) and [HANDOFF.md](HANDOFF.md) for current result
 
 ## Preview a gesture
 Hold a picture: the ring shows what each direction does. Drag towards one: its button grows and pulls the picture in, and a label says what letting go will do. Return at any time, nothing happens until you lift the finger. Scroll from the names or spaces. For safe exploration enable confirmation in Settings first. Directions are physical and do not change with the language.
+
+### Side-by-side test build
+Run `./gradlew -PsidePreview=true assembleDebug` and copy app/build/outputs/apk/debug/app-debug.apk as DialFlow-Preview.apk before running a normal debug build. Verify the package is app.dialflow.android.preview before installing. Only this opt-in debug build uses the Preview label and separate package. Normal builds retain the production ID and label. Never distribute Preview as an update.
+
+Preview has its own permissions and preferences. Grant contacts access to display Android starred contacts. Custom groups, order and preferred numbers are private to each installation. Android allows one default phone app. To test incoming UI, enable Full dialer in Preview and confirm the system prompt. Restore the previous default in Android settings after testing, before removing Preview. OEM recording and other features may be unavailable during the switch.
+
+### Bottom navigation
+In Settings, choose Liquid Glass (default) or Living Wave under Bottom navigation. The active bar previews the choice immediately. Both follow page swipes and work in light and dark themes. The selection is stored locally in the current installation and does not change the in-call controls.

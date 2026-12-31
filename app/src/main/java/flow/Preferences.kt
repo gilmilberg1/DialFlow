@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.map
 
+val WAVE = booleanPreferencesKey("wave_navigation")
 val Context.store by preferencesDataStore("options")
 /** When the calls page was last looked at. */
 val SEEN = longPreferencesKey("seen")
@@ -18,6 +19,7 @@ val Context.options get() = store.data.map { data ->
         data[booleanPreferencesKey("confirm")] ?: false,
         data[stringPreferencesKey("region")] ?: "IL",
         data[intPreferencesKey("columns")] ?: 3, data[intPreferencesKey("size")] ?: 1,
-        data[intPreferencesKey("font")] ?: 1, data[intPreferencesKey("theme")] ?: 0
+        data[intPreferencesKey("font")] ?: 1, data[intPreferencesKey("theme")] ?: 0,
+        data[WAVE] ?: false
     )
 }
