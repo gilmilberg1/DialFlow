@@ -54,7 +54,8 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
         } }
         // For the emulator walk: how long a caller waited for the screen.
         window.decorView.post { android.util.Log.d("DialFlowCall", "screen after ${SystemClock.uptimeMillis() - Desk.added} ms") }
-        val still = Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()
+        // Asked of the settings, because what ValueAnimator knows in this process can be out of date.
+        val still = android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         val prefs = if (unlocked) options.catch { emit(Options()) } else flowOf(Options())
         setContent {
             val options by remember { prefs }.collectAsStateWithLifecycle(Desk.options ?: Options())

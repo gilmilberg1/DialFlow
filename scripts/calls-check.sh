@@ -215,8 +215,6 @@ step "Pulling the round buttons"
 gx=$(px 563); rx=$(px 193); cx=$(px 378); by=$(px 1474)
 ring() { sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; drawn Incoming || true; sleep 2; }
 sh logcat -c; ring
-shot 32-bridge-1; sleep .7; shot 32-bridge-2; flow=$(python3 "$(dirname "$0")/check-liquid.py" "$out/32-bridge-1.png" "$out/32-bridge-2.png" $cx $((by + 20)))
-echo "bridge: $flow percent changed in the middle"; expect "the bridge flows while it rings" python3 -c "import sys; sys.exit(not float(sys.argv[1]) > 2)" "$flow"
 swipe $gx $by $((gx - 250)) $by; sleep 1; expect "green pulled inward does nothing" until_phone RINGING
 swipe $gx $by $((gx + 60)) $by; sleep 1; expect "a short pull of green does nothing" until_phone RINGING
 sh "input motionevent DOWN $gx $by; input motionevent MOVE $((gx + 40)) $by; input motionevent MOVE $((gx + 120)) $((by - 20))"; sleep 1.5; shot 32-green-pulled
@@ -237,7 +235,10 @@ frames() { sh dumpsys gfxinfo $pkg reset > /dev/null; sleep "$1"; sh dumpsys gfx
 costs() { echo "$1: $2 frames in $3 s, $(grep -m3 -E '^(50|90)th percentile' /tmp/gfx.txt | tr '\n' ' ') memory $(sh dumpsys meminfo $pkg | grep -m1 -oE 'TOTAL PSS: +[0-9]+' | grep -oE '[0-9]+') KB" | tee -a "$out/liquid.txt"; }
 differs() { python3 "$(dirname "$0")/check-liquid.py" "$out/$1.png" "$out/$2.png" $3; }
 more() { python3 -c "import sys; sys.exit(not float(sys.argv[1]) > float(sys.argv[2]))" "$1" "$2"; }
-moving; sh logcat -c; ring; sh input tap $answer; until_phone ACTIVE || true; sleep 4
+moving; sh logcat -c; ring
+shot 32-bridge-1; sleep .7; shot 32-bridge-2; flow=$(python3 "$(dirname "$0")/check-liquid.py" "$out/32-bridge-1.png" "$out/32-bridge-2.png" $cx $((by + 20)))
+echo "bridge: $flow percent changed in the middle"; expect "the bridge flows while it rings" python3 -c "import sys; sys.exit(not float(sys.argv[1]) > 2)" "$flow"
+sh input tap $answer; until_phone ACTIVE || true; sleep 4
 n=$(frames 10); costs "nothing muted" "$n" 10
 sh input tap $mute; until_scene "muted=true" || true; sleep 3; shot 35-liquid-1; sleep .7; shot 35-liquid-2; sleep .7; shot 35-liquid-3
 m1=$(differs 35-liquid-1 35-liquid-2 "$mute"); m2=$(differs 35-liquid-2 35-liquid-3 "$mute"); s1=$(differs 35-liquid-1 35-liquid-2 "$speaker"); k1=$(differs 35-liquid-1 35-liquid-2 "$keys")
