@@ -63,7 +63,7 @@ echo "== with the full dialer on"
 sh pm enable $pkg/flow.PhoneDoor > /dev/null; sh cmd role add-role-holder android.app.role.DIALER $pkg; sh pm grant $pkg android.permission.POST_NOTIFICATIONS
 expect "DialFlow is the phone app" test "$(holder)" == "$pkg"
 sh input keyevent HOME; sleep 2; gsm call 0545550102; ringing; sleep 3; shot 4-call-in-use
-expect "in use: our service has the call" bound; expect "in use: the caller is named" bash -c "adb shell dumpsys notification --noredact < /dev/null | grep -A40 'pkg=$pkg' | grep -q Ben"
+expect "in use: our service has the call" bound; expect "in use: the call screen opens by itself" in_front CallActivity; expect "in use: the caller is named" bash -c "adb shell dumpsys notification --noredact < /dev/null | grep -A40 'pkg=$pkg' | grep -q Ben"
 gsm cancel 0545550102; sleep 5
 sh settings put global stay_on_while_plugged_in 0; sh locksettings set-pin 1234 > /dev/null; sh input keyevent SLEEP; sleep 3
 gsm call 0545550103; ringing; expect "locked: the call screen opens by itself" in_front CallActivity; sleep 6; shot 5-call-locked; gsm cancel 0545550103; sleep 3
