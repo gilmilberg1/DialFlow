@@ -360,20 +360,20 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
             val loud = sound.current?.kind == WayKind.Speaker
             val blue = sound.of(WayKind.Bluetooth)
             val onBlue = sound.current?.kind == WayKind.Bluetooth
-            CallButton(plan, Drop.Keys, 215f, y, CallGlyphs.keys, stringResource(R.string.call_keys), enabled = !holding) { keys = true }
-            CallButton(plan, Drop.Speaker, 378f, y, CallGlyphs.speaker, stringResource(if (loud) R.string.speaker_on else R.string.speaker), loud, speaker != null) {
+            CallButton(plan, clock, Drop.Keys, 215f, y, CallGlyphs.keys, stringResource(R.string.call_keys), enabled = !holding) { keys = true }
+            CallButton(plan, clock, Drop.Speaker, 378f, y, CallGlyphs.speaker, stringResource(if (loud) R.string.speaker_on else R.string.speaker), loud, speaker != null) {
                 (if (loud) sound.quiet else speaker)?.let(hand::route)
             }
-            CallButton(plan, Drop.Mute, 541f, y, if (sound.muted) CallGlyphs.silent else Glyphs.mic, stringResource(if (sound.muted) R.string.muted else R.string.mute), sound.muted && !holding, !holding) { hand.mute(!sound.muted) }
+            CallButton(plan, clock, Drop.Mute, 541f, y, if (sound.muted) CallGlyphs.silent else Glyphs.mic, stringResource(if (sound.muted) R.string.muted else R.string.mute), sound.muted && !holding, !holding) { hand.mute(!sound.muted) }
             if (other == null) {
-                CallButton(plan, Drop.Add, 215f, y2, CallGlyphs.add, stringResource(R.string.add_call), enabled = scene == Scene.Talking || holding) { beside.favorites() }
-                CallButton(plan, Drop.Hold, 378f, y2, if (holding) CallGlyphs.play else CallGlyphs.pause, stringResource(if (holding) R.string.resume else R.string.hold), holding, holding || (scene == Scene.Talking && Can.Hold in leg.can)) { hand.hold(leg.id, !holding) }
+                CallButton(plan, clock, Drop.Add, 215f, y2, CallGlyphs.add, stringResource(R.string.add_call), enabled = scene == Scene.Talking || holding) { beside.favorites() }
+                CallButton(plan, clock, Drop.Hold, 378f, y2, if (holding) CallGlyphs.play else CallGlyphs.pause, stringResource(if (holding) R.string.resume else R.string.hold), holding, holding || (scene == Scene.Talking && Can.Hold in leg.can)) { hand.hold(leg.id, !holding) }
             } else {
-                CallButton(plan, Drop.Add, 215f, y2, CallGlyphs.merge, stringResource(R.string.merge), enabled = shown.joins) { hand.merge() }
-                CallButton(plan, Drop.Hold, 378f, y2, CallGlyphs.swap, stringResource(R.string.swap), enabled = shown.swaps) { hand.swap() }
+                CallButton(plan, clock, Drop.Add, 215f, y2, CallGlyphs.merge, stringResource(R.string.merge), enabled = shown.joins) { hand.merge() }
+                CallButton(plan, clock, Drop.Hold, 378f, y2, CallGlyphs.swap, stringResource(R.string.swap), enabled = shown.swaps) { hand.swap() }
             }
             val device = sound.current?.takeIf { onBlue }?.name?.takeIf { it.isNotBlank() }
-            CallButton(plan, Drop.Bluetooth, 541f, y2, CallGlyphs.bluetooth, device ?: stringResource(R.string.bluetooth), onBlue, blue.isNotEmpty()) {
+            CallButton(plan, clock, Drop.Bluetooth, 541f, y2, CallGlyphs.bluetooth, device ?: stringResource(R.string.bluetooth), onBlue, blue.isNotEmpty()) {
                 if (blue.size > 1) ways = true else (if (onBlue) sound.quiet else blue.firstOrNull())?.let(hand::route)
             }
         }
@@ -546,7 +546,7 @@ private fun Equalizer(clock: State<Float>?, life: State<Float>?, modifier: Modif
 
 /** One of the six round buttons. Switched on it lies in soft green light. */
 @Composable
-private fun CallButton(plan: Plan, drop: Drop, gridX: Float, gridY: Float, icon: ImageVector, label: String, on: Boolean = false, enabled: Boolean = true, act: () -> Unit) {
+private fun CallButton(plan: Plan, clock: State<Float>, drop: Drop, gridX: Float, gridY: Float, icon: ImageVector, label: String, on: Boolean = false, enabled: Boolean = true, act: () -> Unit) {
     val tint = LocalTint.current
     val still = LocalStill.current
     val x = if (plan.ring) 378f + drop.dx else gridX
@@ -559,7 +559,8 @@ private fun CallButton(plan: Plan, drop: Drop, gridX: Float, gridY: Float, icon:
     val ink = lerp(tint.soft, Color.White, ((lit - .42f) * 4f).coerceIn(0f, 1f))
     val accent = lerp(drop.dye, if (tint.dark) Color.White else Color.Black, .24f)
     Canvas(Modifier.at(x, y).size(u(160f))) {
-        glass(drop, tint, lit, glow, enabled, plan.ring)
+        val time = if (on && enabled && !still && lit > 0f) clock.value else null
+        glass(drop, tint, lit, glow, enabled, plan.ring, time)
     }
     Box(Modifier.at(x, y + if (above) -17f else 17f).size(u(if (plan.ring && drop.dy != 0f) 228f else 158f), u(144f)).graphicsLayer { alpha = if (enabled) 1f else .42f }
         .gives(source).clickable(source, null, enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = act)

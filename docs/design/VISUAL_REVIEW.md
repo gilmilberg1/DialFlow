@@ -37,3 +37,6 @@ Robolectric native Compose captures used a fixture portrait and synthetic call. 
 
 ## Preview 7
 Reviewed both styles at Hebrew 360 light, English 411 light and Hebrew 411 dark. The final artwork uses a fixed pearl capsule and feathered moving drop for A, and a continuous moving wave with reflected tails for C. ScreenTest renders Favorites and the Settings edge for both styles. Glyphs and spacing follow the Android layout. Verify motion, contrast and system insets on device.
+
+### In-call liquid motion
+Compared native CallScreenTest frames 200–205 in Hebrew light and compact English dark with the existing 0.7.0 call layout. Speaker and mute surfaces and three submerged highlights move. The rims, glyph positions and neck stay aligned. Six speaker interior crops were distinct in each configuration, with constant semantic bounds. These are synthetic calls, not hardware or owner approval.

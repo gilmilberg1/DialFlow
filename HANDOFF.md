@@ -1,4 +1,8 @@
 # DialFlow handoff
+## Selected call controls
+Shared-clock liquid motion only. See docs/CODEX_LIQUID_MOTION_HANDOFF.md and CallScreenTest frames 200–205.
+0.7.1 takes this in from codex/call-liquid-motion (208e2ff) unchanged. The walk of the calls measures it: "Liquid in the buttons that are on" in scripts/calls-check.sh, results in docs/screenshots/device/calls/liquid.txt.
+
 ## 0.7.0: the work of Codex is merged into this branch
 The owner decided on 2026-12-31: the version of Codex rules for the call screen and the bar. Nothing older comes back and the design stays as it is. From this branch came the strip under the titles that takes no touch (`Veil`), its test, and the tap points of the bubble in scripts/calls-check.sh. The three drawings of in-call buttons from docs outside the repo are superseded. Signing stays as SIGNING.md has it, preview builds are a package of their own and never an update.
 

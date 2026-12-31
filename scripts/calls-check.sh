@@ -229,6 +229,34 @@ sh logcat -c; ring; sh input keyevent HOME; bubble || true; sleep 12; shot 34-le
 expect "left for a while: it still rings" until_phone RINGING; expect "left for a while: the notification can still answer" bubble
 expect "left for a while: nobody is pulled back" not_in_front CallActivity; finish $mum; until_phone "" || true; sleep 4
 
+step "Liquid in the buttons that are on"
+# Frames drawn in some seconds, read from Android itself. This renderer is slow, so only the comparison means something.
+frames() { sh dumpsys gfxinfo $pkg reset > /dev/null; sleep "$1"; sh dumpsys gfxinfo $pkg | tr -d '\r' > /tmp/gfx.txt; grep -m1 "Total frames rendered" /tmp/gfx.txt | grep -oE '[0-9]+'; }
+costs() { echo "$1: $2 frames in $3 s, $(grep -m3 -E '^(50|90)th percentile' /tmp/gfx.txt | tr '\n' ' ') memory $(sh dumpsys meminfo $pkg | grep -m1 -oE 'TOTAL PSS: +[0-9]+' | grep -oE '[0-9]+') KB" | tee -a "$out/liquid.txt"; }
+differs() { python3 "$(dirname "$0")/check-liquid.py" "$out/$1.png" "$out/$2.png" $3; }
+more() { python3 -c "import sys; sys.exit(not float(sys.argv[1]) > float(sys.argv[2]))" "$1" "$2"; }
+moving; sh logcat -c; ring; sh input tap $answer; until_phone ACTIVE || true; sleep 4
+n=$(frames 10); costs "nothing muted" "$n" 10
+sh input tap $mute; until_scene "muted=true" || true; sleep 3; shot 35-liquid-1; sleep .7; shot 35-liquid-2; sleep .7; shot 35-liquid-3
+m1=$(differs 35-liquid-1 35-liquid-2 "$mute"); m2=$(differs 35-liquid-2 35-liquid-3 "$mute"); s1=$(differs 35-liquid-1 35-liquid-2 "$speaker"); k1=$(differs 35-liquid-1 35-liquid-2 "$keys")
+echo "changed inside: mute $m1 and $m2, speaker $s1, keypad (off) $k1 percent" | tee -a "$out/liquid.txt"
+expect "liquid: the muted button moves" more "$m1" 2; expect "liquid: it goes on moving" more "$m2" 2; expect "liquid: the speaker moves" more "$s1" 2; expect "liquid: a button that is off is still" more 1 "$k1"
+n=$(frames 10); costs "muted" "$n" 10
+timeout 30 adb shell screenrecord --size 720x1560 --bit-rate 12000000 --time-limit 9 /sdcard/liquid.mp4 < /dev/null || true; adb pull /sdcard/liquid.mp4 "$out/liquid.mp4" > /dev/null || true
+sleep 120; n=$(frames 10); costs "muted, two minutes later" "$n" 10
+expect "liquid: the long call is still on" until_phone ACTIVE
+sh input tap $mute; until_scene "muted=false" || true; sh input tap $hold; until_phone ON_HOLD || true; sleep 3; shot 36-liquid-hold-1; sleep .7; shot 36-liquid-hold-2
+h=$(differs 36-liquid-hold-1 36-liquid-hold-2 "$hold"); echo "changed inside: hold $h percent" | tee -a "$out/liquid.txt"; expect "liquid: hold moves" more "$h" 2
+sh input tap $hold; until_phone ACTIVE || true; sleep 1; sh input tap $mute; sleep 2
+sh input keyevent SLEEP; sleep 4; n=$(frames 10); costs "screen off" "$n" 10; expect "liquid: nothing is drawn with the screen off" test "$n" -le 3
+sh input keyevent WAKEUP; until_front CallActivity || true; sleep 2; sh input keyevent HOME; sleep 4; n=$(frames 10); costs "another app in front" "$n" 10
+expect "liquid: nothing is drawn behind another app" test "$n" -le 3
+finish $mum; until_phone "" || true; sleep 6
+still; sh logcat -c; ring; sh input tap $answer; until_phone ACTIVE || true; sleep 3; sh input tap $mute; until_scene "muted=true" || true; sleep 3; shot 37-liquid-still-1; sleep 1.5; shot 37-liquid-still-2
+q=$(differs 37-liquid-still-1 37-liquid-still-2 "$mute"); w=$(differs 37-liquid-still-1 37-liquid-still-2 "$speaker"); n=$(frames 10); costs "animations off, muted" "$n" 10
+echo "changed inside with animations off: mute $q, speaker $w percent" | tee -a "$out/liquid.txt"; expect "liquid: still when Android's animations are off" test "$q $w" == "0.00 0.00"
+finish $mum; until_phone "" || true; sleep 5
+
 step "Turning it off"
 to_switch; tap "חייגן מלא"; sleep 5; shot 40-off-again
 echo "phone app after: $(holder)"

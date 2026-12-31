@@ -145,6 +145,13 @@ class CallScreenTest {
         for (i in 1..23) if (dark && i < 23) ui.mainClock.advanceTimeBy(32) else frame(i)
         ui.onNodeWithText(text(R.string.cannot_hear)).assertIsDisplayed()
         ui.onNodeWithText(text(R.string.bluetooth)).assertIsNotEnabled()
+        val speaker = ui.onNodeWithText(text(R.string.speaker_on))
+        val bounds = speaker.fetchSemanticsNode().boundsInRoot
+        for (i in 0..5) {
+            ui.mainClock.advanceTimeBy(384)
+            frame(200 + i)
+            assertEquals(bounds, speaker.fetchSemanticsNode().boundsInRoot)
+        }
         board = board.copy(sound = audio)
         for (i in 24..46) if (dark && i < 46) ui.mainClock.advanceTimeBy(32) else frame(i)
         ui.onNodeWithText(text(R.string.cannot_hear)).assertDoesNotExist()
