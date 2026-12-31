@@ -49,6 +49,10 @@ before=$(dump); kept=$(saved); rights=$(granted); echo "$before"; echo "$kept"
 expect "there is something to keep" test "$(echo "$before" | wc -l)" -ge 4
 
 echo "== the candidate over it"
+bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+for f in DialFlow.apk incoming/candidate.apk; do echo "$f: $("$bt/aapt2" dump badging "$f" | head -1 | cut -d' ' -f2-4) cert $("$bt/apksigner" verify --print-certs "$f" 2>/dev/null | grep -m1 -oE 'SHA-256 digest: [0-9a-f]+' | cut -d' ' -f3)"; done
+id() { "$bt/aapt2" dump badging "$1" | head -1 | grep -o "name='[^']*'" | head -1; "$bt/apksigner" verify --print-certs "$1" 2>/dev/null | grep -m1 -oE 'SHA-256 digest: [0-9a-f]+'; }
+expect "same package and same certificate as at the link" test "$(id DialFlow.apk)" == "$(id incoming/candidate.apk)"
 expect "installs over it" adb install -r incoming/candidate.apk
 sh logcat -c; start 8; shot 2-after; expect "no question on the first start" in_front MainActivity
 sh am force-stop $pkg; sleep 1
