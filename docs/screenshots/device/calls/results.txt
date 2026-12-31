@@ -14,18 +14,18 @@ PASS left while it rings: nobody is pulled back
 PASS the bubble leads back
 PASS back: nothing covers the screen
 PASS left while it rings: answered from the top
-FAIL in use: the call screen opens
+PASS in use: the call screen opens
 PASS in use: the running call is drawn
-FAIL running: nothing covers the screen
-FAIL mute
+PASS running: nothing covers the screen
+PASS mute
 PASS speaker
-FAIL hold
+PASS hold
 PASS resume
-FAIL hung up
-FAIL a second tap on hang up calls nobody
+PASS hung up
+PASS a second tap on hang up calls nobody
 PASS the end leaves by itself
 PASS a call out
-FAIL second call rings
+PASS second call rings
 PASS second call: nothing covers the screen
 PASS second call answered by pulling right
 PASS swap keeps both
