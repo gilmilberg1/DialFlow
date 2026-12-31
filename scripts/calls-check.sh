@@ -39,7 +39,7 @@ second() { sleep 3; for _ in 1 2; do timeout 20 adb emu gsm call "$1" | tr -d '\
 # The caller as a bubble at the top. Its notification then has the loud channel, on the call screen the quiet one.
 bubble() { for _ in $(seq 16); do sh dumpsys notification --noredact | grep -q "Notification(channel=incoming " && return 0; sleep .5; done; return 1; }
 # Looks at the picture itself: beside the top edge of our screen there is nothing but its own ground.
-top_free() { python3 -I - "$out/$1.png" << 'PY'
+top_free() { python3 -E - "$out/$1.png" << 'PY'
 import sys
 from PIL import Image
 i=Image.open(sys.argv[1]).convert("RGB"); g=i.getpixel((60,1500)); bad=[(x,y,i.getpixel((x,y))) for x in (62,1018) for y in (200,260) if max(abs(a-b) for a,b in zip(i.getpixel((x,y)),g))>6]

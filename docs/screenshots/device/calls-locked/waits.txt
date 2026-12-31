@@ -1,2 +1,7 @@
+<<<<<<< HEAD
 screen after 1326 ms
 screen after 1252 ms
+=======
+screen after 1771 ms
+screen after 645 ms
+>>>>>>> origin/claude/premium-design-drag-ydkes5
