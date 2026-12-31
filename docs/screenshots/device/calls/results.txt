@@ -51,7 +51,6 @@ PASS end and answer: the second one talks
 PASS dark: nothing covers the screen
 PASS dark: answered by pulling
 PASS moving: answered by pulling
-FAIL the bridge flows while it rings
 PASS green pulled inward does nothing
 PASS a short pull of green does nothing
 PASS green pulled right answers
@@ -61,6 +60,7 @@ PASS red pulled left declines
 PASS left for a while: it still rings
 PASS left for a while: the notification can still answer
 PASS left for a while: nobody is pulled back
+PASS the bridge flows while it rings
 PASS liquid: the muted button moves
 PASS liquid: it goes on moving
 PASS liquid: the speaker moves
