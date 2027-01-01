@@ -39,6 +39,9 @@ internal class Drift {
     var right = false; var down = .14f
     var open by mutableStateOf(false)
     var held = false
+    /** The window for movements is not up yet. The bubble waits for it and then catches up with the finger. */
+    var waits = false
+    private var hand = Offset.Zero; private var lag = Offset.Zero
     /** 0 closed, 1 opened into the disc. */
     var disc = 0f; private var discSpeed = 0f
     var spread = 0f; var red = 0f; var amber = 0f
@@ -69,14 +72,18 @@ internal class Drift {
         this.wide = wide; this.high = high; this.top = top; this.foot = foot
         if (!held && !open) { x = homeX; y = homeY; vx = 0f; vy = 0f }
     }
-    fun arrive() { leaving = false; open = false; held = false; x = homeX; y = homeY; vx = 0f; vy = 0f; disc = 0f; discSpeed = 0f; spread = 0f; here = 0f; hereSpeed = 0f; beads.forEach { it.out = 0f; it.speed = 0f } }
+    fun arrive() { leaving = false; open = false; held = false; waits = false; lag = Offset.Zero; x = homeX; y = homeY; vx = 0f; vy = 0f; disc = 0f; discSpeed = 0f; spread = 0f; here = 0f; hereSpeed = 0f; beads.forEach { it.out = 0f; it.speed = 0f } }
     fun drag(to: Offset, speed: Offset) {
         held = true; open = false
-        x = to.x.coerceIn(40f, max(40f, wide - 40f)); y = to.y.coerceIn(top + 46f, max(top + 46f, high - foot - 66f)); vx = speed.x; vy = speed.y
+        hand = Offset(to.x.coerceIn(40f, max(40f, wide - 40f)), to.y.coerceIn(top + 46f, max(top + 46f, high - foot - 66f))); vx = speed.x; vy = speed.y
+        if (waits) lag = hand - Offset(x, y) else follow()
     }
+    private fun follow() { x = hand.x - lag.x; y = hand.y - lag.y }
+    /** One more picture of the same. */
+    fun again() { frame++ }
     /** Let go: it flies on for a moment and rests at the nearer side. */
     fun drop() {
-        held = false
+        held = false; lag = Offset.Zero
         right = x + vx * .12f >= wide / 2
         down = if (last > first) ((y + vy * .12f - first) / (last - first)).coerceIn(0f, 1f) else 0f
     }
@@ -85,7 +92,7 @@ internal class Drift {
         val e = seconds.coerceIn(0f, .034f)
         if (still) {
             val before = look()
-            if (!held) { x = goalX; y = goalY }
+            if (!held) { x = goalX; y = goalY } else { lag = Offset.Zero; follow() }
             vx = 0f; vy = 0f; disc = if (open) 1f else 0f; spread = disc; here = if (leaving) 0f else 1f
             beads.forEach { it.out = disc; it.lit = if (it.on) 1f else 0f; it.press = 0f }
             red = beads[Orb.Mute.ordinal].lit; amber = beads[Orb.Hold.ordinal].lit
@@ -93,6 +100,7 @@ internal class Drift {
             if (before == look()) return
         } else {
             time += e
+            if (held && lag != Offset.Zero) { lag = if (lag.getDistance() < .2f) Offset.Zero else lag * max(0f, 1f - e * 22f); follow() }
             val h = e / 3
             repeat(3) {
                 if (!held) {

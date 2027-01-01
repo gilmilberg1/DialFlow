@@ -1,6 +1,7 @@
 package flow
 
 import android.content.*
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.net.Uri
@@ -35,10 +36,15 @@ internal class FloatWindow(private val service: Context) {
         // A context of the screen itself, which knows its size and whether it is dark.
         if (Build.VERSION.SDK_INT >= 31) service.createWindowContext(service.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY), TYPE, null) else service
     } catch (e: RuntimeException) { Log.w(TAG, "no window context", e); service }
+    /** The same with the language of the app, which a context of the screen does not know. */
+    private val words: Context = context.createConfigurationContext(Configuration().apply { setLocales(service.resources.configuration.locales) })
     private val windows = context.getSystemService(WindowManager::class.java)
     private val density get() = context.resources.displayMetrics.density
     private var small: Page? = null
     private var big: Page? = null
+    /** The small window of the last place, until the one at the new place is there. */
+    private var old: Page? = null
+    private var waited = 0
     private var clock = 0L
     private var skipped = false
     private var measured = 0L
@@ -62,8 +68,8 @@ internal class FloatWindow(private val service: Context) {
 
     fun close() {
         Choreographer.getInstance().removeFrameCallback(tick)
-        for (page in listOfNotNull(big, small)) page.end()
-        big = null; small = null; up.value = false
+        for (page in listOfNotNull(big, small, old)) page.end()
+        big = null; small = null; old = null; up.value = false
     }
 
     private val tick = object : Choreographer.FrameCallback {
@@ -81,23 +87,37 @@ internal class FloatWindow(private val service: Context) {
         skipped = calm && !skipped
         if (skipped) return true
         if (time - measured > 1_000_000_000L) { measured = time; measure(); if (calm) own.place() }
-        drift.step(if (clock == 0L) 0f else (time - clock) / 1e9f); clock = time
+        hand(own)
+        if (drift.waits) drift.again() else drift.step(if (clock == 0L) 0f else (time - clock) / 1e9f)
+        clock = time
         if (drift.gone) return false
         // For the emulator walk: where a finger would find it. Nothing about the call.
         if (Log.isLoggable("DialFlowCall", Log.DEBUG) && !drift.held && abs(drift.vx) + abs(drift.vy) < 1f) {
             val now = "float=${if (drift.open) "open" else "rest"} at ${(drift.x * density).toInt()} ${(drift.y * density).toInt()}"
             if (now != said && (drift.disc > .98f || drift.rests)) { said = now; Log.d("DialFlowCall", now) }
         }
+        return true
+    }
+
+    /** Passes the picture from one window to the other. Nothing moves until that is done, a few frames, or both would be seen. */
+    private fun hand(own: Page) {
         val wide = big
         if (!drift.rests) {
-            if (wide == null) big = Page(true).also { windows.addView(it.view, it.params()) }
-            else { wide.ending = 0; if (wide.drawn > 2) own.shown = false }
+            waited++
+            if (wide == null) { waited = 0; big = Page(true).also { windows.addView(it.view, it.params()) } }
+            else { wide.ending = 0; if (wide.drawn > 1) own.show(false) }
+            drift.waits = waited < 24 && (wide == null || own.shown || own.blank < 2)
+            if (own.blank in 0..1) own.blanks()
         } else if (wide != null) {
-            // First the small one is in its place and has drawn, then the large one goes.
-            if (wide.ending == 0) { own.place(); own.shown = true }
-            if (++wide.ending > 4) { wide.end(); big = null }
+            drift.waits = false; waited = 0; drift.again()
+            // First a small one stands in its place and has drawn, then the large one goes. A new window instead of a moved
+            // one, because Android lets a window that is moved glide there.
+            if (wide.ending++ == 0) {
+                if (own.stands()) own.show(true)
+                else { old?.end(); old = own; small = Page(false).also { windows.addView(it.view, it.params()) } }
+            }
+            if (wide.ending > 1 && small.let { it != null && it.shown && it.drawn > 1 } || wide.ending > 24) { wide.end(); big = null; old?.end(); old = null }
         }
-        return true
     }
 
     private fun measure() {
@@ -137,12 +157,16 @@ internal class FloatWindow(private val service: Context) {
     private inner class Page(private val whole: Boolean) {
         var drawn = 0
         var ending = 0
-        var shown by mutableStateOf(true)
+        var shown by mutableStateOf(true); private set
+        /** Frames since it has drawn itself empty, -1 as long as it has not. */
+        var blank = -1; private set
+        fun show(on: Boolean) { if (shown != on) { shown = on; drawn = 0; blank = -1 } }
+        fun blanks() { blank++ }
         private val at = IntArray(2)
         private val owner = Owner()
         /** Where this window really is, in dp. A phone may put it somewhere else than it was told. */
         private val origin: () -> Offset = { view.getLocationOnScreen(at); Offset(at[0] / density, at[1] / density) }
-        val view: ComposeView = ComposeView(context).apply {
+        val view: ComposeView = ComposeView(words).apply {
             setViewTreeLifecycleOwner(owner); setViewTreeSavedStateRegistryOwner(owner)
             owner.begin()
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -155,7 +179,7 @@ internal class FloatWindow(private val service: Context) {
                 FlowTheme(dark) {
                     CompositionLocalProvider(LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr, LocalDensity provides androidx.compose.ui.unit.Density(density, 1f)) {
                         CallFloat(drift, kept, origin, System::currentTimeMillis, ::act, Modifier.fillMaxSize().floats(drift, origin, ::able, ::act)
-                            .drawWithContent { if (shown) drawContent(); drawn++ }, !whole)
+                            .drawWithContent { if (shown) drawContent() else if (blank < 0) blank = 0; drawn++ }, !whole)
                     }
                 }
             }
@@ -165,16 +189,14 @@ internal class FloatWindow(private val service: Context) {
             gravity = Gravity.TOP or Gravity.LEFT
             title = if (whole) "DialFlow call" else "DialFlow bubble"
             windowAnimations = 0
+            if (Build.VERSION.SDK_INT >= 34) setCanPlayMoveAnimation(false)
             if (Build.VERSION.SDK_INT >= 30) { fitInsetsTypes = 0; layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
             else if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             if (whole) { width = WindowManager.LayoutParams.MATCH_PARENT; height = WindowManager.LayoutParams.MATCH_PARENT }
             else { width = (SIDE * density).toInt(); height = width; x = ((drift.homeX - SIDE / 2) * density).toInt(); y = ((drift.homeY - SIDE / 2) * density).toInt() }
         }
-        fun place() {
-            val now = view.layoutParams as? WindowManager.LayoutParams ?: return
-            val goal = params()
-            if (now.x != goal.x || now.y != goal.y || now.width != goal.width) windows.updateViewLayout(view, goal)
-        }
+        fun stands(): Boolean { val now = view.layoutParams as? WindowManager.LayoutParams ?: return false; val goal = params(); return now.x == goal.x && now.y == goal.y && now.width == goal.width }
+        fun place() { if (!stands()) windows.updateViewLayout(view, params()) }
         fun end() { owner.end(); try { windows.removeViewImmediate(view) } catch (_: RuntimeException) {} }
     }
 

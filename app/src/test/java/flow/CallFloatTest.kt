@@ -40,6 +40,13 @@ class CallFloatTest {
         d.drag(Offset(5000f, 5000f), Offset.Zero); assertTrue("never off the screen", d.x <= 384f && d.y <= 832f); d.drop(); d.run(2f)
         assertTrue("the time below it stays visible", d.y + 63f <= 832f - 24f)
     }
+    @Test fun waitsForItsWindowAndThenCatchesTheFinger() {
+        val d = Drift().apply { arrive(); run(1f); waits = true }
+        d.drag(Offset(200f, 400f), Offset.Zero); assertEquals(Drift.EDGE, d.x, .5f)
+        d.waits = false; d.step(.016f); assertTrue("no jump: ${d.x}", d.x in Drift.EDGE + 1f..140f)
+        d.run(.6f); assertEquals(200f, d.x, .5f); assertEquals(400f, d.y, .5f)
+        d.drag(Offset(210f, 410f), Offset.Zero); assertEquals(210f, d.x, .1f)
+    }
     @Test fun opensInTheMiddleAndFits() {
         for ((w, h) in listOf(384f to 832f, 320f to 560f, 832f to 384f, 360f to 640f)) for (down in listOf(0f, .5f, 1f)) {
             val d = Drift().apply { size(w, h, 24f, 24f); this.down = down; arrive(); run(1f); open = true; run(2f) }

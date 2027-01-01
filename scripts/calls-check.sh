@@ -286,7 +286,7 @@ expect "bubble: the app explains it by itself" find "לאישור"; tap "לא ע
 sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 5; if find "לאישור" > /dev/null 2>&1; then fail "bubble: asked only once"; else ok "bubble: asked only once"; fi; sh input keyevent HOME
 
 step "The bubble over other apps"
-still; to_switch; tap "בועה בזמן שיחה" || true; sleep 2; shot 41-bubble-ask; tap "לאישור" || true; sleep 4; shot 41-bubble-android
+still; to_switch; for n in 1 2 3; do find "בועה בזמן שיחה" > /dev/null 2>&1 && break; sh input swipe 540 1500 540 1100 500; sleep 1.5; done; tap "בועה בזמן שיחה" || true; sleep 2; shot 41-bubble-ask; tap "לאישור" || true; sleep 4; shot 41-bubble-android
 floats() { sh appops get $pkg SYSTEM_ALERT_WINDOW | grep "SYSTEM_ALERT_WINDOW: allow" > /dev/null; }
 window() { sh dumpsys window windows | tr -d '\r' | grep "Window{.*DialFlow bubble" > /dev/null; }
 no_window() { local n; for n in $(seq 10); do window || return 0; sleep .5; done; return 1; }
@@ -299,7 +299,7 @@ orb() { local at; at=$(said open); sh input tap $((${at% *} + $1)) $((${at#* } +
 open_it() { sh logcat -c; sh input tap $1; until_said open; sleep .7; }
 sh logcat -c; ring; sh input tap $answer; until_phone ACTIVE || true; drawn Talking || true; expect "bubble: not over the call screen" no_window
 sh input keyevent HOME; expect "bubble: it comes when the call screen is left" until_said rest; expect "bubble: it is a window" window; rest=$(said rest); sleep 1; shot 42-bubble-rest
-open_it "$rest"; shot 42-bubble-open
+moving; sh logcat -c; sh input tap $rest; shot 42-bubble-opening; until_said open || true; still; sleep 1; shot 42-bubble-open
 orb 226 203; expect "bubble: mute" until_scene "muted=true"; sleep 1; shot 42-bubble-muted
 orb 226 203; until_scene "muted=false" || true; orb -226 203; expect "bubble: speaker" until_scene "route=Speaker"; sleep 1; shot 42-bubble-speaker; orb -226 203; sleep 1
 orb 299 -53; expect "bubble: hold" until_phone ON_HOLD; sleep 1; shot 42-bubble-hold; orb 299 -53; expect "bubble: and back" until_phone ACTIVE
@@ -316,7 +316,7 @@ step "Missed calls"
 # Our own note instead of the phone's, with a number for the icon. See Missed.kt.
 note() { sh dumpsys notification --noredact | tr -d '\r' | grep -F "Notification(channel=missed " | head -1; }
 missed() { gsm call "$1"; until_phone RINGING || true; sleep 2; finish "$1"; until_phone "" || true; }
-theirs() { sh dumpsys notification --noredact | tr -d '\r' | grep -oE "NotificationRecord\(0x[0-9a-f]+: pkg=[a-z.A-Z0-9]+ .*id=[0-9-]+" | grep -E "telecom|$own" | sed 's/0x[0-9a-f]*//' | sort; }
+theirs() { sh dumpsys notification --noredact | tr -d '\r' | grep -oE "NotificationRecord\(0x[0-9a-f]+: pkg=[a-z.A-Z0-9]+ .*id=[0-9-]+" | { grep -E "telecom|$own" || true; } | sed 's/0x[0-9a-f]*//' | sort; }
 sh am start -a android.intent.action.VIEW -t vnd.android.cursor.dir/calls -n $pkg/flow.MainActivity > /dev/null; sleep 4; sh input keyevent HOME; sleep 2
 expect "missed: looking at the calls took the old note away" test -z "$(note)"; before=$(theirs)
 missed $mum; sleep 2; shot 38-missed-top; expect "missed: one caller stands in our note" noticed "אמא"; note
