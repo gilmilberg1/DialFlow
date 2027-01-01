@@ -65,7 +65,8 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
             val view = LocalView.current
             SideEffect { WindowCompat.getInsetsController(window, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
             CompositionLocalProvider(LocalStill provides still) {
-                FlowTheme(dark) { CallScreen(board, Desk.hand, this, covered, options.vibrate) }
+                // A new page when animations were turned on or off since the last caller. What moves and what stands are not the same states.
+                FlowTheme(dark) { key(still) { CallScreen(board, Desk.hand, this, covered, options.vibrate) } }
             }
         }
     }

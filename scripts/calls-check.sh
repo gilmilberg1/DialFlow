@@ -144,7 +144,7 @@ shot 05-switch-on
 
 # The bubble has a walk of its own (float). Without the leave it stays away, as it must.
 echo "over other apps, as the phone app: $(sh appops get $pkg SYSTEM_ALERT_WINDOW)"; sh appops set $pkg SYSTEM_ALERT_WINDOW deny
-still; sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 5; tap "לא עכשיו" || true; sh input keyevent HOME; sleep 1
+still; sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 3; tap "מועדפים" || true; sleep 4; tap "לא עכשיו" || true; sh input keyevent HOME; sleep 1
 step "Incoming on a phone in use"
 # This renderer draws a few pictures a second. The states are checked standing still, the movement on its own below.
 still
@@ -259,7 +259,7 @@ sh input keyevent SLEEP; sleep 4; n=$(frames 10); costs "screen off" "$n" 10; ex
 sh input keyevent WAKEUP; until_front CallActivity || true; sleep 2; sh input keyevent HOME; sleep 4; n=$(frames 10); costs "another app in front" "$n" 10
 expect "liquid: nothing is drawn behind another app" test "$n" -le 3
 finish $mum; until_phone "" || true; sleep 6
-still; sh logcat -c; ring; sh input tap $answer; until_phone ACTIVE || true; sleep 3; sh input tap $mute; until_scene "muted=true" || true; sleep 3; shot 37-liquid-still-1; sleep 1.5; shot 37-liquid-still-2
+still; sh logcat -c; ring; sh input tap $answer; expect "animations turned off since the last caller: answered" until_phone ACTIVE; sleep 3; sh input tap $mute; until_scene "muted=true" || true; sleep 3; shot 37-liquid-still-1; sleep 1.5; shot 37-liquid-still-2
 q=$(differs 37-liquid-still-1 37-liquid-still-2 "$mute"); w=$(differs 37-liquid-still-1 37-liquid-still-2 "$speaker"); n=$(frames 10); costs "animations off, muted" "$n" 10
 echo "changed inside with animations off: mute $q, speaker $w percent" | tee -a "$out/liquid.txt"; expect "liquid: still when Android's animations are off" test "$q $w" == "0.00 0.00"
 finish $mum; until_phone "" || true; sleep 5
