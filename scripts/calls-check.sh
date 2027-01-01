@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Drives the full dialer on an EMULATOR with simulated calls and records what it shows. Refuses physical devices.
 # The calls come from the emulator's own modem. Nobody is ever called.
-# Usage: scripts/calls-check.sh <directory with the built APKs> <output directory> [calls|locked]
+# Usage: scripts/calls-check.sh <directory with the built APKs> <output directory> [calls|float|locked]
 set -euo pipefail
 apks=$1; out=$2; part=${3:-calls}
 pkg=app.dialflow.android
@@ -75,6 +75,10 @@ pick() { sh input tap 767 422; }; body() { sh input tap 620 230; }
 still() { sh settings put global animator_duration_scale 0; }; moving() { sh settings put global animator_duration_scale 1; }
 swipe() { sh input swipe "$1" "$2" "$3" "$4" "${5:-350}"; }
 finish() { gsm cancel "$1" || true; }
+ring() { sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; drawn Incoming || true; sleep 2; }
+# Frames the app draws in so many seconds, by itself.
+frames() { sh dumpsys gfxinfo $pkg reset > /dev/null; sleep "$1"; sh dumpsys gfxinfo $pkg | tr -d '\r' > /tmp/gfx.txt; grep -m1 "Total frames rendered" /tmp/gfx.txt | grep -oE '[0-9]+'; }
+costs() { echo "$1: $2 frames in $3 s, $(grep -m3 -E '^(50|90)th percentile' /tmp/gfx.txt | tr '\n' ' ') memory $(sh dumpsys meminfo $pkg | grep -m1 -oE 'TOTAL PSS: +[0-9]+' | grep -oE '[0-9]+') KB" | tee -a "$out/liquid.txt"; }
 
 for try in 1 2 3 4 5; do timeout 20 adb root > /dev/null && break; sleep 4; done; timeout 60 adb wait-for-device
 sh wm size 1080x2340; sh wm density 450
@@ -138,11 +142,9 @@ if [[ "$(holder)" == "$pkg" ]]; then ok "on: Android made DialFlow the phone app
 else fail "on: role through the question"; sh pm enable $pkg/flow.PhoneDoor; sh cmd role add-role-holder android.app.role.DIALER $pkg; sh pm grant $pkg android.permission.POST_NOTIFICATIONS; fi
 shot 05-switch-on
 
-step "The bubble is explained once"
-still; sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 2; tap "מועדפים" || true; sleep 4; shot 06-bubble-explained
-expect "bubble: the app explains it by itself" find "לאישור"; tap "לא עכשיו" || true; sleep 2; sh input keyevent HOME; sleep 1
-sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 5; if find "לאישור" > /dev/null 2>&1; then fail "bubble: asked only once"; else ok "bubble: asked only once"; fi; sh input keyevent HOME
-
+# The bubble has a walk of its own (float). Without the leave it stays away, as it must.
+echo "over other apps, as the phone app: $(sh appops get $pkg SYSTEM_ALERT_WINDOW)"; sh appops set $pkg SYSTEM_ALERT_WINDOW deny
+still; sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 5; tap "לא עכשיו" || true; sh input keyevent HOME; sleep 1
 step "Incoming on a phone in use"
 # This renderer draws a few pictures a second. The states are checked standing still, the movement on its own below.
 still
@@ -218,7 +220,6 @@ wait $rec || true; adb pull /sdcard/call.mp4 "$out/call.mp4" > /dev/null || true
 step "Pulling the round buttons"
 # Green goes right or up, red goes left or up, whatever the language. The other ways and short pulls do nothing.
 gx=$(px 563); rx=$(px 193); cx=$(px 378); by=$(px 1474)
-ring() { sh input keyevent HOME; sleep 1; gsm call $mum; until_phone RINGING || true; until_front CallActivity || true; drawn Incoming || true; sleep 2; }
 sh logcat -c; ring
 swipe $gx $by $((gx - 250)) $by; sleep 1; expect "green pulled inward does nothing" until_phone RINGING
 swipe $gx $by $((gx + 60)) $by; sleep 1; expect "a short pull of green does nothing" until_phone RINGING
@@ -236,8 +237,6 @@ expect "left for a while: nobody is pulled back" not_in_front CallActivity; fini
 
 step "Liquid in the buttons that are on"
 # Frames drawn in some seconds, read from Android itself. This renderer is slow, so only the comparison means something.
-frames() { sh dumpsys gfxinfo $pkg reset > /dev/null; sleep "$1"; sh dumpsys gfxinfo $pkg | tr -d '\r' > /tmp/gfx.txt; grep -m1 "Total frames rendered" /tmp/gfx.txt | grep -oE '[0-9]+'; }
-costs() { echo "$1: $2 frames in $3 s, $(grep -m3 -E '^(50|90)th percentile' /tmp/gfx.txt | tr '\n' ' ') memory $(sh dumpsys meminfo $pkg | grep -m1 -oE 'TOTAL PSS: +[0-9]+' | grep -oE '[0-9]+') KB" | tee -a "$out/liquid.txt"; }
 differs() { python3 "$(dirname "$0")/check-liquid.py" "$out/$1.png" "$out/$2.png" $3; }
 more() { python3 -c "import sys; sys.exit(not float(sys.argv[1]) > float(sys.argv[2]))" "$1" "$2"; }
 moving; sh logcat -c; ring
@@ -265,15 +264,36 @@ q=$(differs 37-liquid-still-1 37-liquid-still-2 "$mute"); w=$(differs 37-liquid-
 echo "changed inside with animations off: mute $q, speaker $w percent" | tee -a "$out/liquid.txt"; expect "liquid: still when Android's animations are off" test "$q $w" == "0.00 0.00"
 finish $mum; until_phone "" || true; sleep 5
 
+step "Turning it off"
+to_switch; tap "חייגן מלא"; sleep 5; shot 40-off-again
+echo "phone app after: $(holder)"
+if [[ "$(holder)" == "$own" ]]; then ok "off: the phone's own dialer is back with one tap"; else fail "off: the own dialer is back"; fi
+gsm call $mum; until_phone RINGING || true; sleep 2; expect "off again: our service stays out" not_bound; finish $mum
+fi
+
+if [[ $part == float ]]; then
+sh pm enable $pkg/flow.PhoneDoor > /dev/null
+echo "over other apps before: $(sh appops get $pkg SYSTEM_ALERT_WINDOW)"
+sh cmd role add-role-holder android.app.role.DIALER $pkg; sh pm grant $pkg android.permission.POST_NOTIFICATIONS
+[[ "$(holder)" == "$pkg" ]] || { echo "no role" >&2; exit 1; }
+echo "over other apps as the phone app: $(sh appops get $pkg SYSTEM_ALERT_WINDOW)"
+# Android may give the leave with the role. The walk takes it away, to see how the app asks for it.
+sh appops set $pkg SYSTEM_ALERT_WINDOW deny
+
+step "The bubble is explained once"
+still; sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 2; tap "מועדפים" || true; sleep 4; shot 06-bubble-explained
+expect "bubble: the app explains it by itself" find "לאישור"; tap "לא עכשיו" || true; sleep 2; sh input keyevent HOME; sleep 1
+sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 5; if find "לאישור" > /dev/null 2>&1; then fail "bubble: asked only once"; else ok "bubble: asked only once"; fi; sh input keyevent HOME
+
 step "The bubble over other apps"
 still; to_switch; tap "בועה בזמן שיחה" || true; sleep 2; shot 41-bubble-ask; tap "לאישור" || true; sleep 4; shot 41-bubble-android
-floats() { sh appops get $pkg SYSTEM_ALERT_WINDOW | grep -q "allow"; }
-window() { sh dumpsys window windows | tr -d '\r' | grep -q "Window{.*DialFlow bubble"; }
+floats() { sh appops get $pkg SYSTEM_ALERT_WINDOW | grep "SYSTEM_ALERT_WINDOW: allow" > /dev/null; }
+window() { sh dumpsys window windows | tr -d '\r' | grep "Window{.*DialFlow bubble" > /dev/null; }
 no_window() { local n; for n in $(seq 10); do window || return 0; sleep .5; done; return 1; }
 find "Allow display over other apps" "DialFlow" > /dev/null 2>&1 || true; tap "Allow display over other apps" "Allow permission" || true; sleep 1.5; shot 41-bubble-allowed
 if floats; then ok "bubble: allowed on Android's own page"; else fail "bubble: allowed on Android's own page"; sh appops set $pkg SYSTEM_ALERT_WINDOW allow; fi
 sh input keyevent BACK; sleep 3; shot 41-bubble-on; sh input keyevent HOME; sleep 1
-said() { sh logcat -d -s DialFlowCall:D | grep -o "float=$1 at .*" | tail -1 | tr -d '\r' | cut -d' ' -f3-4; }
+said() { sh logcat -d -s DialFlowCall:D | tr -d '\r' | { grep -o "float=$1 at .*" || true; } | tail -1 | cut -d' ' -f3-4; }
 until_said() { local n; for n in $(seq 20); do [[ -n "$(said "$1")" ]] && return 0; sleep .5; done; return 1; }
 orb() { local at; at=$(said open); sh input tap $((${at% *} + $1)) $((${at#* } + $2)); }
 open_it() { sh logcat -c; sh input tap $1; until_said open; sleep .7; }
@@ -313,14 +333,6 @@ if tap "חזרה"; then expect "missed: calling back from the note" until_phone 
 sh cmd statusbar collapse; sleep 2; shot 38-missed-back; expect "missed: calling back takes the note away" test -z "$(note)"
 all_gone; sleep 4
 
-step "Turning it off"
-to_switch; tap "חייגן מלא"; sleep 5; shot 40-off-again
-echo "phone app after: $(holder)"
-if [[ "$(holder)" == "$own" ]]; then ok "off: the phone's own dialer is back with one tap"; else fail "off: the own dialer is back"; fi
-gsm call $mum; until_phone RINGING || true; sleep 2; expect "off again: our service stays out" not_bound; finish $mum
-fi
-
-if [[ $part == calls ]]; then
 step "Another icon"
 doors() { sh cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r ' | grep "^$pkg/" | sort -u; }
 echo "doors: $(doors)"; expect "icon: one door" test "$(doors)" == "$pkg/flow.MainActivity"
@@ -394,7 +406,7 @@ tap "נתק" "Hang up" || true; expect "plain screen: hung up" until_phone ""; f
 fi
 
 sh logcat -d -s AndroidRuntime:E > "$out/crashes.txt"
-if [[ $part == calls ]] && grep -q "$pkg" "$out/crashes.txt"; then cat "$out/crashes.txt"; bad=1; fi
+if [[ $part != locked ]] && grep -q "$pkg" "$out/crashes.txt"; then cat "$out/crashes.txt"; bad=1; fi
 sh logcat -d -s DialFlowCall:D | grep -o "screen after.*" | tee "$out/waits.txt" || true
 echo; cat "$out/results.txt"
 exit $bad

@@ -108,6 +108,7 @@ jobs:
           - { part: concept, gpu: lavapipe, folder: concept }
           # The full dialer with simulated calls: on a phone in use, and on a locked one with crashes and a restart.
           - { part: calls, gpu: lavapipe, folder: calls, script: calls-check.sh }
+          - { part: float, gpu: lavapipe, folder: calls-float, script: calls-check.sh }
           - { part: locked, gpu: lavapipe, folder: calls-locked, script: calls-check.sh }
     name: device ${{ matrix.folder }}
     runs-on: ubuntu-latest

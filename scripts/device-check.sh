@@ -204,7 +204,7 @@ tap "שיחות" 3; shot 30-bar-calls
 tap "חייגן" 3; shot 30-bar-keypad
 tap "הגדרות" 3; shot 30-bar-settings
 sh input swipe 540 1700 540 210 1500; sleep 2; shot 31-settings-gestures
-for i in 1 2 3; do sh input swipe 540 1700 540 300 300; sleep 1; done; sleep 1; shot 32-settings-end
+for i in 1 2 3 4 5 6; do sh input swipe 540 1700 540 300 300; sleep 1; done; sleep 1; shot 32-settings-end
 # The page keeps growing, so a row is looked for on the way up from the end instead of counting swipes.
 # It has to stand clear of the title, where it has almost dissolved and takes no touch.
 seek() { local n p; for n in $(seq 12); do p=$(look "$1" 2> /dev/null) && [[ ${p#* } -gt 420 ]] && return 0; sh input swipe 540 900 540 1400 700; sleep 1.5; done; }
