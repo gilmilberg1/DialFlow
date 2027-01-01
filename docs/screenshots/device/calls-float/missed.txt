@@ -1,0 +1,5 @@
+            number=3
+                android.title=String (דניאל ואמא)
+                android.text=String (3 שיחות שלא נענו)
+            number=3
+                android.title=String (3 שיחות שלא נענו)

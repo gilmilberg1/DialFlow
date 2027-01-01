@@ -10,7 +10,7 @@ PASS bubble: hold
 PASS bubble: and back
 PASS bubble: a touch beside it closes it
 PASS bubble: carried to the other side
-PASS bubble: it stays there
+FAIL bubble: it stays there
 PASS bubble: full screen opens the call
 PASS bubble: then it leaves
 PASS bubble: hang up
@@ -18,3 +18,12 @@ PASS bubble: gone with the call
 PASS bubble: not allowed, the call goes on without it
 PASS bubble: not allowed, no window
 PASS missed: looking at the calls took the old note away
+PASS missed: one caller stands in our note
+PASS missed: the phone leaves it to us
+PASS missed: seen means gone
+FAIL missed: calling back takes the note away
+PASS icon: one door
+PASS icon: nothing closes under the finger
+PASS icon: not before the app is left
+PASS icon: changed once the app was left
+PASS icon: the new one opens the app
