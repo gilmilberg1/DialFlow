@@ -1,3 +1,4 @@
-screen after 1148 ms
-screen after 1091 ms
-screen after 397 ms
+screen after 157 ms
+screen after 676 ms
+screen after 645 ms
+screen after 1369 ms
