@@ -1,2 +1,2 @@
-screen after 1213 ms
-screen after 915 ms
+screen after 947 ms
+screen after 633 ms
