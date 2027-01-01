@@ -1,59 +1,59 @@
 --------- beginning of main
-01-01 15:18:25.018 D/DialFlowCall( 1611): scene=Incoming legs=Ringing route=null muted=false bubble=true
-01-01 15:18:25.072 D/DialFlowCall( 1611): open=true bubble=false
-01-01 15:18:25.856 D/DialFlowCall( 1611): screen after 842 ms
-01-01 15:18:25.867 D/DialFlowCall( 1611): drawn=Incoming after 853 ms
-01-01 15:18:32.041 D/DialFlowCall( 1611): scene=Incoming legs=Ringing route=null muted=false bubble=false
-01-01 15:18:32.118 D/DialFlowCall( 1611): scene=Talking legs=Active route=null muted=false bubble=false
-01-01 15:18:32.183 D/DialFlowCall( 1611): scene=Talking legs=Active route=null muted=false bubble=false
-01-01 15:18:33.547 D/DialFlowCall( 1611): scene=Talking legs=Active route=null muted=false bubble=false
-01-01 15:18:33.548 D/DialFlowCall( 1611): drawn=Talking after 8535 ms
-01-01 15:18:34.301 D/DialFlowCall( 1611): scene=Ended legs=Ending route=null muted=false bubble=false
-01-01 15:18:34.308 D/DialFlowCall( 1611): scene=Ended legs=Ending route=null muted=false bubble=false
-01-01 15:18:34.309 D/DialFlowCall( 1611): scene=Ended legs=Ended route=null muted=false bubble=false
-01-01 15:18:34.334 D/DialFlowCall( 1611): scene=Ended legs=Ended route=null muted=false bubble=false
-01-01 15:18:34.334 D/DialFlowCall( 1611): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-01 15:18:34.334 D/DialFlowCall( 1611): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-01 15:18:34.477 D/DialFlowCall( 1611): drawn=Ended after 9463 ms
-01-01 15:18:42.387 D/DialFlowCall( 1611): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
-01-01 15:18:42.401 D/DialFlowCall( 1611): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
-01-01 15:18:42.401 D/DialFlowCall( 1611): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
-01-01 15:18:42.401 D/DialFlowCall( 1611): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
-01-01 15:18:42.401 D/DialFlowCall( 1611): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
-01-01 15:18:42.401 D/DialFlowCall( 1611): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
-01-01 15:18:42.414 D/DialFlowCall( 1611): open=true bubble=false
-01-01 15:18:42.919 D/DialFlowCall( 1611): screen after 538 ms
-01-01 15:18:42.937 D/DialFlowCall( 1611): drawn=Incoming after 556 ms
-01-01 15:18:49.143 D/DialFlowCall( 1611): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-01 15:18:49.230 D/DialFlowCall( 1611): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-01 15:18:49.247 D/DialFlowCall( 1611): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-01 15:18:49.438 D/DialFlowCall( 1611): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-01 15:18:49.438 D/DialFlowCall( 1611): drawn=Talking after 7057 ms
+01-01 15:22:20.075 D/DialFlowCall( 1571): scene=Incoming legs=Ringing route=null muted=false bubble=true
+01-01 15:22:20.303 D/DialFlowCall( 1571): open=true bubble=false
+01-01 15:22:21.191 D/DialFlowCall( 1571): screen after 1124 ms
+01-01 15:22:21.208 D/DialFlowCall( 1571): drawn=Incoming after 1142 ms
+01-01 15:22:27.112 D/DialFlowCall( 1571): scene=Incoming legs=Ringing route=null muted=false bubble=false
+01-01 15:22:27.215 D/DialFlowCall( 1571): scene=Talking legs=Active route=null muted=false bubble=false
+01-01 15:22:27.230 D/DialFlowCall( 1571): scene=Talking legs=Active route=null muted=false bubble=false
+01-01 15:22:28.803 D/DialFlowCall( 1571): scene=Talking legs=Active route=null muted=false bubble=false
+01-01 15:22:28.803 D/DialFlowCall( 1571): drawn=Talking after 8737 ms
+01-01 15:22:29.892 D/DialFlowCall( 1571): scene=Ended legs=Ending route=null muted=false bubble=false
+01-01 15:22:29.898 D/DialFlowCall( 1571): scene=Ended legs=Ending route=null muted=false bubble=false
+01-01 15:22:29.899 D/DialFlowCall( 1571): scene=Ended legs=Ended route=null muted=false bubble=false
+01-01 15:22:29.918 D/DialFlowCall( 1571): scene=Ended legs=Ended route=null muted=false bubble=false
+01-01 15:22:29.918 D/DialFlowCall( 1571): scene=Ended legs=Ended route=Speaker muted=false bubble=false
+01-01 15:22:29.918 D/DialFlowCall( 1571): scene=Ended legs=Ended route=Speaker muted=false bubble=false
+01-01 15:22:30.085 D/DialFlowCall( 1571): drawn=Ended after 10018 ms
+01-01 15:22:37.991 D/DialFlowCall( 1571): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
+01-01 15:22:38.010 D/DialFlowCall( 1571): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
+01-01 15:22:38.010 D/DialFlowCall( 1571): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
+01-01 15:22:38.010 D/DialFlowCall( 1571): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
+01-01 15:22:38.010 D/DialFlowCall( 1571): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
+01-01 15:22:38.011 D/DialFlowCall( 1571): scene=Incoming legs=Ringing route=Speaker muted=false bubble=true
+01-01 15:22:38.026 D/DialFlowCall( 1571): open=true bubble=false
+01-01 15:22:38.787 D/DialFlowCall( 1571): screen after 811 ms
+01-01 15:22:38.808 D/DialFlowCall( 1571): drawn=Incoming after 833 ms
+01-01 15:22:44.684 D/DialFlowCall( 1571): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-01 15:22:44.770 D/DialFlowCall( 1571): scene=Talking legs=Active route=Speaker muted=false bubble=false
+01-01 15:22:44.778 D/DialFlowCall( 1571): scene=Talking legs=Active route=Speaker muted=false bubble=false
+01-01 15:22:45.123 D/DialFlowCall( 1571): scene=Talking legs=Active route=Speaker muted=false bubble=false
+01-01 15:22:45.131 D/DialFlowCall( 1571): drawn=Talking after 7156 ms
 --------- beginning of crash
-01-01 15:18:49.612 E/AndroidRuntime( 1611): FATAL EXCEPTION: main
-01-01 15:18:49.612 E/AndroidRuntime( 1611): Process: app.dialflow.android, PID: 1611
-01-01 15:18:49.612 E/AndroidRuntime( 1611): android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2257)
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at android.app.ActivityThread.-$$Nest$mthrowRemoteServiceException(Unknown Source:0)
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2557)
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at android.os.Handler.dispatchMessage(Handler.java:107)
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at android.os.Looper.loopOnce(Looper.java:232)
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at android.os.Looper.loop(Looper.java:317)
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at android.app.ActivityThread.main(ActivityThread.java:8705)
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at java.lang.reflect.Method.invoke(Native Method)
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
-01-01 15:18:49.612 E/AndroidRuntime( 1611): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
-01-01 15:19:02.592 D/DialFlowCall( 1936): scene=Incoming legs=Ringing route=null muted=false bubble=true
-01-01 15:19:02.654 D/DialFlowCall( 1936): open=true bubble=false
-01-01 15:19:11.604 D/DialFlowCall( 1936): scene=Incoming legs=Ringing route=null muted=false bubble=false
-01-01 15:19:11.632 D/DialFlowCall( 1936): scene=Talking legs=Active route=null muted=false bubble=false
-01-01 15:19:11.636 D/DialFlowCall( 1936): scene=Talking legs=Active route=null muted=false bubble=false
-01-01 15:19:11.636 D/DialFlowCall( 1936): scene=Talking legs=Active route=null muted=false bubble=false
-01-01 15:19:16.422 D/DialFlowCall( 1936): scene=Ended legs=Ending route=null muted=false bubble=false
-01-01 15:19:16.426 D/DialFlowCall( 1936): scene=Ended legs=Ending route=null muted=false bubble=false
-01-01 15:19:16.427 D/DialFlowCall( 1936): scene=Ended legs=Ending route=null muted=false bubble=false
-01-01 15:19:16.437 D/DialFlowCall( 1936): scene=Ended legs=Ending route=null muted=false bubble=false
-01-01 15:19:16.444 D/DialFlowCall( 1936): scene=Ended legs=Ended route=null muted=false bubble=false
-01-01 15:19:16.453 D/DialFlowCall( 1936): scene=Ended legs=Ended route=null muted=false bubble=false
-01-01 15:19:16.453 D/DialFlowCall( 1936): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-01 15:19:16.453 D/DialFlowCall( 1936): scene=Ended legs=Ended route=Speaker muted=false bubble=false
+01-01 15:22:45.378 E/AndroidRuntime( 1571): FATAL EXCEPTION: main
+01-01 15:22:45.378 E/AndroidRuntime( 1571): Process: app.dialflow.android, PID: 1571
+01-01 15:22:45.378 E/AndroidRuntime( 1571): android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2257)
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at android.app.ActivityThread.-$$Nest$mthrowRemoteServiceException(Unknown Source:0)
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2557)
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at android.os.Handler.dispatchMessage(Handler.java:107)
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at android.os.Looper.loopOnce(Looper.java:232)
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at android.os.Looper.loop(Looper.java:317)
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at java.lang.reflect.Method.invoke(Native Method)
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+01-01 15:22:45.378 E/AndroidRuntime( 1571): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+01-01 15:22:58.508 D/DialFlowCall( 1893): scene=Incoming legs=Ringing route=null muted=false bubble=true
+01-01 15:22:58.566 D/DialFlowCall( 1893): open=true bubble=false
+01-01 15:23:07.468 D/DialFlowCall( 1893): scene=Incoming legs=Ringing route=null muted=false bubble=false
+01-01 15:23:07.514 D/DialFlowCall( 1893): scene=Talking legs=Active route=null muted=false bubble=false
+01-01 15:23:07.519 D/DialFlowCall( 1893): scene=Talking legs=Active route=null muted=false bubble=false
+01-01 15:23:07.520 D/DialFlowCall( 1893): scene=Talking legs=Active route=null muted=false bubble=false
+01-01 15:23:12.340 D/DialFlowCall( 1893): scene=Ended legs=Ending route=null muted=false bubble=false
+01-01 15:23:12.349 D/DialFlowCall( 1893): scene=Ended legs=Ending route=null muted=false bubble=false
+01-01 15:23:12.350 D/DialFlowCall( 1893): scene=Ended legs=Ending route=null muted=false bubble=false
+01-01 15:23:12.350 D/DialFlowCall( 1893): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-01 15:23:12.350 D/DialFlowCall( 1893): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-01 15:23:12.421 D/DialFlowCall( 1893): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-01 15:23:12.422 D/DialFlowCall( 1893): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-01 15:23:12.428 D/DialFlowCall( 1893): scene=Ended legs=Ended route=Speaker muted=false bubble=false
