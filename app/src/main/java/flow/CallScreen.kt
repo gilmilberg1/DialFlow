@@ -320,7 +320,7 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
     val names = if (plan.ring) plan.title + 11f else plan.face + when { keys -> 105f; scene == Scene.Incoming -> 355f; tight -> 163f; else -> 171f }
     val size = if (keys) 38f * when { name.length > 22 -> .62f; name.length > 13 -> .78f; else -> 1f } else fitted(name, if (scene == Scene.Incoming) 92f else 84f)
     /** How far the lines under the name give way to its size. */
-    val give = if (tight) 18f else 26f
+    val give = if (tight) 22f else 26f
     val fresh = rememberFresh(leg.id)
     val line = remember(leg.id) { Animatable(names) }
     val grow = remember(leg.id) { Animatable(size) }
