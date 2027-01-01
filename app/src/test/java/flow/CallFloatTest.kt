@@ -46,6 +46,8 @@ class CallFloatTest {
         d.waits = false; d.step(.016f); assertTrue("no jump: ${d.x}", d.x in Drift.EDGE + 1f..140f)
         d.run(.6f); assertEquals(200f, d.x, .5f); assertEquals(400f, d.y, .5f)
         d.drag(Offset(210f, 410f), Offset.Zero); assertEquals(210f, d.x, .1f)
+        d.drop(); d.run(2f); d.waits = true; d.drag(Offset(330f, 600f), Offset.Zero); d.drop(); d.waits = false; d.run(2f)
+        assertTrue("a flick while it waits goes where the finger went", d.right); assertEquals(600f, d.y, 1f)
     }
     @Test fun opensInTheMiddleAndFits() {
         for ((w, h) in listOf(384f to 832f, 320f to 560f, 832f to 384f, 360f to 640f)) for (down in listOf(0f, .5f, 1f)) {

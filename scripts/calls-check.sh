@@ -290,9 +290,9 @@ still; to_switch; for n in 1 2 3; do find "בועה בזמן שיחה" > /dev/nu
 floats() { sh appops get $pkg SYSTEM_ALERT_WINDOW | grep "SYSTEM_ALERT_WINDOW: allow" > /dev/null; }
 window() { sh dumpsys window windows | tr -d '\r' | grep "Window{.*DialFlow bubble" > /dev/null; }
 no_window() { local n; for n in $(seq 10); do window || return 0; sleep .5; done; return 1; }
-find "Allow display over other apps" "DialFlow" > /dev/null 2>&1 || true; tap "Allow display over other apps" "Allow permission" || true; sleep 1.5; shot 41-bubble-allowed
+tap "DialFlow" || true; sleep 2; tap "Allow display over other apps" "Allow permission" || true; sleep 1.5; shot 41-bubble-allowed
 if floats; then ok "bubble: allowed on Android's own page"; else fail "bubble: allowed on Android's own page"; sh appops set $pkg SYSTEM_ALERT_WINDOW allow; fi
-sh input keyevent BACK; sleep 3; shot 41-bubble-on; sh input keyevent HOME; sleep 1
+for _ in 1 2; do in_front "$pkg" && break; sh input keyevent BACK; sleep 2; done; sleep 2; shot 41-bubble-on; sh input keyevent HOME; sleep 1
 said() { sh logcat -d -s DialFlowCall:D | tr -d '\r' | { grep -o "float=$1 at .*" || true; } | tail -1 | cut -d' ' -f3-4; }
 until_said() { local n; for n in $(seq 20); do [[ -n "$(said "$1")" ]] && return 0; sleep .5; done; return 1; }
 orb() { local at; at=$(said open); sh input tap $((${at% *} + $1)) $((${at#* } + $2)); }

@@ -37,7 +37,7 @@
   <string name="float_ask_title">Your call, in other apps too</string>
   <string name="float_ask_1">When you leave the call screen, the call stays in a small bubble you can drag.</string>
   <string name="float_ask_2">A touch on the bubble opens mute, speaker, hold and hang up.</string>
-  <string name="float_ask_3">On the page that opens, turn on the switch next to DialFlow and come back here. You do this once.</string>
+  <string name="float_ask_3">In the list that opens, find DialFlow, turn its switch on and come back here. You do this once.</string>
   <string name="float_sample">Mom</string>
   <string name="float_go">Allow it</string>
   <string name="float_later">Not now</string>

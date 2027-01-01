@@ -44,7 +44,7 @@ internal class FloatWindow(private val service: Context) {
     private var big: Page? = null
     /** The small window of the last place, until the one at the new place is there. */
     private var old: Page? = null
-    private var waited = 0
+    private var since = 0L
     private var clock = 0L
     private var skipped = false
     private var measured = 0L
@@ -103,13 +103,12 @@ internal class FloatWindow(private val service: Context) {
     private fun hand(own: Page) {
         val wide = big
         if (!drift.rests) {
-            waited++
-            if (wide == null) { waited = 0; big = Page(true).also { windows.addView(it.view, it.params()) } }
+            if (wide == null) { since = SystemClock.uptimeMillis(); big = Page(true).also { windows.addView(it.view, it.params()) } }
             else { wide.ending = 0; if (wide.drawn > 1) own.show(false) }
-            drift.waits = waited < 24 && (wide == null || own.shown || own.blank < 2)
+            drift.waits = SystemClock.uptimeMillis() - since < 250 && (wide == null || own.shown || own.blank < 2)
             if (own.blank in 0..1) own.blanks()
         } else if (wide != null) {
-            drift.waits = false; waited = 0; drift.again()
+            drift.waits = false; since = SystemClock.uptimeMillis(); drift.again()
             // First a small one stands in its place and has drawn, then the large one goes. A new window instead of a moved
             // one, because Android lets a window that is moved glide there.
             if (wide.ending++ == 0) {

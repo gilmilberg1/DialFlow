@@ -83,9 +83,11 @@ internal class Drift {
     fun again() { frame++ }
     /** Let go: it flies on for a moment and rests at the nearer side. */
     fun drop() {
+        // Where the finger was counts, also when the bubble had not caught up with it yet.
+        val at = Offset(x, y) + lag
         held = false; lag = Offset.Zero
-        right = x + vx * .12f >= wide / 2
-        down = if (last > first) ((y + vy * .12f - first) / (last - first)).coerceIn(0f, 1f) else 0f
+        right = at.x + vx * .12f >= wide / 2
+        down = if (last > first) ((at.y + vy * .12f - first) / (last - first)).coerceIn(0f, 1f) else 0f
     }
 
     fun step(seconds: Float) {

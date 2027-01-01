@@ -37,7 +37,7 @@
   <string name="float_ask_title">השיחה איתך, גם באפליקציות אחרות</string>
   <string name="float_ask_1">כשיוצאים ממסך השיחה, היא נשארת בבועה קטנה שאפשר לגרור.</string>
   <string name="float_ask_2">נגיעה בבועה פותחת השתקה, רמקול, המתנה וניתוק.</string>
-  <string name="float_ask_3">בדף שייפתח מדליקים את המתג ליד DialFlow וחוזרים לכאן. זה אישור חד פעמי.</string>
+  <string name="float_ask_3">ברשימה שתיפתח מוצאים את DialFlow, מדליקים לו את המתג וחוזרים לכאן. זה אישור חד פעמי.</string>
   <string name="float_sample">אמא</string>
   <string name="float_go">לאישור</string>
   <string name="float_later">לא עכשיו</string>
