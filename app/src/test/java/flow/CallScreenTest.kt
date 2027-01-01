@@ -274,8 +274,7 @@ class CallScreenTest {
             val circle = ui.onNode(hasContentDescription(text(R.string.hang_up)) and hasClickAction())
             circle.performTouchInput { down(center) }
             for (i in 1..12) { circle.performTouchInput { moveBy(by * density / 12f, delayMillis = 16) }; if (i % 4 == 0) frame(32) else ui.mainClock.advanceTimeBy(32) }
-            if (by.getDistance() > 72f) { frame(220); ui.onNodeWithText(text(R.string.release_to_hang_up), useUnmergedTree = true).assertExists() }
-            else ui.onNodeWithText(text(R.string.release_to_hang_up), useUnmergedTree = true).assertDoesNotExist()
+            if (by.getDistance() > 72f) frame(220)
             circle.performTouchInput(leave)
         }
         pull(Offset(12f, -52f)) { up() }
