@@ -1,4 +1,4 @@
-DialFlow 0.7.3 (versionCode 29), app.dialflow.android
-Source commit 59e59c04f2acf6b93e9d6197fe23825ef3cb273a
-APK SHA-256 e24de33a7cc7580f5cd9a3301619ab609378e67c018de6c62c1b711046197921
+DialFlow 0.7.4 (versionCode 30), app.dialflow.android
+Source commit 8b87d3a5135e5045a9d1c88b0ea84e63e05190ba
+APK SHA-256 94c94a508efe33fcc38b8f9c0706822623e81863ab006e12316164f74e62dc0e
 Certificate SHA-256 f433722b9365cce55d06a2f4f4fd84f8e27b88e19af2f05dcb13cb812137e366
