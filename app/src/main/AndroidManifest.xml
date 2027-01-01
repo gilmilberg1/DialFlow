@@ -51,6 +51,11 @@
             <intent-filter><action android:name="android.telecom.InCallService"/></intent-filter>
         </service>
         <receiver android:name="flow.CallReceiver" android:exported="false" android:directBootAware="true"/>
+        <!-- Android hands the note about missed calls to the phone app, and to nobody else. Only the system may send it. -->
+        <receiver android:name="flow.MissedReceiver" android:exported="true" android:directBootAware="true" android:permission="android.permission.MODIFY_PHONE_STATE">
+            <intent-filter><action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION"/></intent-filter>
+        </receiver>
+        <activity android:name="flow.BackActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:excludeFromRecents="true"/>
         <activity android:name="flow.CallActivity" android:exported="false" android:directBootAware="true" android:launchMode="singleTask" android:taskAffinity="${applicationId}.call"
             android:excludeFromRecents="true" android:screenOrientation="portrait" android:showWhenLocked="true" android:turnScreenOn="true" android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"/>
         <activity android:name="flow.PlainCallActivity" android:exported="false" android:directBootAware="true" android:launchMode="singleTask" android:taskAffinity="${applicationId}.call"

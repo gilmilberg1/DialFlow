@@ -118,6 +118,7 @@ class CallService : InCallService(), Hand {
         // Before the screen, so that name and picture are there when it draws itself for the first time. Nothing waits for it.
         look(id, call)
         step("screen") { bring() }
+        step("missed") { Missed.door(this) }
     }
 
     override fun onCallRemoved(call: Call) {
@@ -133,6 +134,7 @@ class CallService : InCallService(), Hand {
         calls -= id
         rung -= id
         lookups.remove(id)?.cancel()
+        step("missed") { Missed.renew(this) }
         show(board.drop(id, System.currentTimeMillis()))
         if (next == id) next = null
     }

@@ -35,14 +35,13 @@ object Handed {
     fun digitsOf(raw: String) = raw.filter { it.isDigit() || it in "+*#" }.take(64)
 
     /** Moves to the page that was asked for. */
-    @android.annotation.SuppressLint("MissingPermission") // Android allows the call to the phone app, and only the phone app gets here.
     @Composable
     fun Lead(shown: Page, go: (Page) -> Unit) {
         val wish by page.collectAsStateWithLifecycle()
         LaunchedEffect(wish) { wish?.let { if (it != shown) go(it); page.value = null } }
         // Looking at the calls takes the phone's note about missed ones away. Only the phone app may do that.
         val context = LocalContext.current
-        if (shown == Page.Calls) LaunchedEffect(Unit) { try { if (PhoneRole(context).ours()) context.getSystemService(android.telecom.TelecomManager::class.java)?.cancelMissedCallsNotification() } catch (_: RuntimeException) {} }
+        if (shown == Page.Calls) LaunchedEffect(Unit) { Missed.clear(context) }
     }
     @Composable
     fun Number(fill: (String) -> Unit) {

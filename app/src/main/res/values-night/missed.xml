@@ -1,0 +1,10 @@
+<resources>
+  <color name="missed_name">#FFF2F5F3</color>
+  <color name="missed_line">#FFFF8D84</color>
+  <color name="missed_call_pale">#FF1E3148</color>
+  <color name="missed_call_ink">#FFB5D5F8</color>
+  <color name="missed_chat_pale">#FF1F3A2A</color>
+  <color name="missed_chat_ink">#FF9FEBBB</color>
+  <color name="missed_text_pale">#FF35243F</color>
+  <color name="missed_text_ink">#FFDFC2F2</color>
+</resources>

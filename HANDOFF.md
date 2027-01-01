@@ -1,4 +1,7 @@
 # DialFlow handoff
+## 0.7.6: our own note about missed calls
+Drawing approved by the owner on 2027-01-01: docs/design/calls/missed.html and missed.png. While DialFlow is the phone app, Android sends `SHOW_MISSED_CALLS_NOTIFICATION` to `MissedReceiver` and posts nothing itself. Missed.kt reads who is still waiting from the call log (`unanswered`), draws the faces and posts one note: face, large name, call back, WhatsApp (only for whoever surely has it) and message; several callers together; the number of calls for the icon, whose look belongs to the launcher. Android puts its own small header above it. It pops up without a sound, and never for an old call. Opening the calls page, a swipe or a button clears it, here and in Telecom. When our notifications are off, `Missed.door` disables the receiver, so that the phone shows its own note again. The buttons go through `BackActivity`, which makes Android ask for the lock first.
+
 ## 0.7.5: the button that hangs up is liquid, and the end leaves sooner
 Drawing approved by the owner on 2027-01-01: docs/design/calls/hang-up.html (open it in a browser). `hangGlass`, `hangHint` and `hangNeck` in CallGlass.kt draw it, `Bottom` in CallScreen.kt moves it. Tap, threshold and guard are as before. The page of an ended call stays 1.5 s (`END_MS`), and 4 s after a touch on it (`END_TOUCHED_MS`), so that "call again" can still be reached.
 

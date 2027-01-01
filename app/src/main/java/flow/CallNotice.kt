@@ -129,12 +129,14 @@ class CallNotice(private val service: Service) {
 /** The two buttons of the notification that need no screen. */
 class CallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == MISSED_SEEN) return Missed.clear(context)
         val id = intent.getStringExtra(CallNotice.ID) ?: return
         when (intent.action) {
             CallNotice.DECLINE -> Desk.hand?.decline(id)
             CallNotice.END -> Desk.hand?.hangUp(id)
         }
     }
+    companion object { /** The note about missed calls was swiped away. */ const val MISSED_SEEN = "app.dialflow.MISSED_SEEN" }
 }
 
 private fun Context.lineOf(board: Board, leg: Leg): String {
