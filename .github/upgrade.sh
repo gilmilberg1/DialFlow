@@ -68,7 +68,13 @@ sh pm enable $pkg/flow.PhoneDoor > /dev/null; sh cmd role add-role-holder androi
 expect "DialFlow is the phone app" test "$(holder)" == "$pkg"
 sh input keyevent HOME; sleep 2; gsm call 0545550102; ringing; sleep 3; shot 4-call-in-use
 expect "in use: our service has the call" bound; expect "in use: the call screen opens by itself" in_front CallActivity; expect "in use: the caller is named" bash -c "adb shell dumpsys notification --noredact < /dev/null | grep -A40 'pkg=$pkg' | grep -q Ben"
-gsm cancel 0545550102; sleep 5
+gsm cancel 0545550102; sleep 2; shot 6-missed-top
+notes() { sh dumpsys notification --noredact | tr -d '\r'; }
+ours() { notes | grep -A45 "pkg=$pkg" | grep -A45 "channel=missed" | grep -q "$1"; }
+for _ in $(seq 10); do ours Ben && break; sleep .5; done
+expect "missed: our note names the caller" ours Ben
+expect "missed: the phone shows no second note" nope bash -c "adb shell dumpsys notification < /dev/null | grep NotificationRecord | grep -v 'pkg=$pkg' | grep -qiE 'telecom|dialer'"
+sleep 6; sh cmd statusbar expand-notifications; sleep 3; shot 7-missed-list; sh cmd statusbar collapse; sleep 2
 sh settings put global stay_on_while_plugged_in 0; sh locksettings set-pin 1234 > /dev/null; sh input keyevent SLEEP; sleep 3
 gsm call 0545550103; ringing; expect "locked: the call screen opens by itself" in_front CallActivity; sleep 6; shot 5-call-locked; gsm cancel 0545550103; sleep 3
 sh logcat -d -s AndroidRuntime:E > shots/crashes.txt; expect "no crash" nope grep -q "$pkg" shots/crashes.txt; tail -5 shots/crashes.txt
