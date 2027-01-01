@@ -3,7 +3,7 @@ flow.DeviceTest:..
 flow.SeedContacts:
 flow.SeedContacts:
 
-Time: 6.754
+Time: 8.819
 
 OK (3 tests)
 

@@ -1,96 +1,96 @@
 --------- beginning of main
-12-31 16:04:41.042 D/DialFlow( 4481): grid scrolls false at 0, 0
-12-31 16:04:50.624 D/DialFlow( 4595): grid scrolls false at 0, 0
-12-31 16:05:03.845 D/DialFlow( 4595): page down, consumed false
-12-31 16:05:12.013 D/DialFlow( 4595): page up, consumed false
-12-31 16:05:13.243 D/DialFlow( 4595): page down, consumed false
-12-31 16:05:21.434 D/DialFlow( 4595): page up, consumed false
-12-31 16:05:24.732 D/DialFlow( 4595): page down, consumed false
-12-31 16:05:24.733 D/DialFlow( 4595): page up, consumed false
-12-31 16:05:47.679 D/DialFlow( 4595): grid scrolls false at 0, 0
-12-31 16:05:50.489 D/DialFlow( 4595): page down, consumed false
-12-31 16:05:54.280 D/DialFlow( 4595): page up, consumed false
-12-31 16:05:57.632 D/DialFlow( 4595): grid scrolls false at 0, 0
-12-31 16:06:06.474 D/DialFlow( 4595): page down, consumed false
-12-31 16:06:06.474 D/DialFlow( 4595): tile down
-12-31 16:06:10.508 D/DialFlow( 4595): page up, consumed false
-12-31 16:06:10.508 D/DialFlow( 4595): tile up, Lifted, null, false
-12-31 16:06:11.751 D/DialFlow( 4595): page down, consumed false
-12-31 16:06:11.751 D/DialFlow( 4595): tile down
-12-31 16:06:29.161 D/DialFlow( 4595): page up, consumed false
-12-31 16:06:29.161 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:06:30.845 D/DialFlow( 4595): page down, consumed false
-12-31 16:06:30.845 D/DialFlow( 4595): tile down
-12-31 16:06:37.066 D/DialFlow( 4595): page up, consumed false
-12-31 16:06:37.067 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:06:38.500 D/DialFlow( 4595): page down, consumed false
-12-31 16:06:38.500 D/DialFlow( 4595): tile down
-12-31 16:06:44.879 D/DialFlow( 4595): page up, consumed false
-12-31 16:06:44.879 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:06:46.173 D/DialFlow( 4595): page down, consumed false
-12-31 16:06:46.173 D/DialFlow( 4595): tile down
-12-31 16:06:52.745 D/DialFlow( 4595): page up, consumed false
-12-31 16:06:52.745 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:06:57.725 D/DialFlow( 4595): page down, consumed false
-12-31 16:06:57.725 D/DialFlow( 4595): tile down
-12-31 16:07:02.390 D/DialFlow( 4595): page up, consumed false
-12-31 16:07:02.390 D/DialFlow( 4595): tile up, Lifted, null, false
-12-31 16:07:03.618 D/DialFlow( 4595): page down, consumed false
-12-31 16:07:03.618 D/DialFlow( 4595): tile down
-12-31 16:07:07.512 D/DialFlow( 4595): page up, consumed false
-12-31 16:07:07.512 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:07:08.873 D/DialFlow( 4595): page down, consumed false
-12-31 16:07:08.873 D/DialFlow( 4595): tile down
-12-31 16:07:15.397 D/DialFlow( 4595): page up, consumed false
-12-31 16:07:15.397 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:07:20.374 D/DialFlow( 4595): page down, consumed false
-12-31 16:07:20.375 D/DialFlow( 4595): tile down
-12-31 16:07:24.570 D/DialFlow( 4595): page up, consumed false
-12-31 16:07:24.570 D/DialFlow( 4595): tile up, Lifted, null, false
-12-31 16:07:25.807 D/DialFlow( 4595): page down, consumed false
-12-31 16:07:25.807 D/DialFlow( 4595): tile down
-12-31 16:07:29.839 D/DialFlow( 4595): page up, consumed false
-12-31 16:07:29.839 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:07:31.076 D/DialFlow( 4595): page down, consumed false
-12-31 16:07:31.076 D/DialFlow( 4595): tile down
-12-31 16:07:37.346 D/DialFlow( 4595): page up, consumed false
-12-31 16:07:37.346 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:07:42.338 D/DialFlow( 4595): page down, consumed false
-12-31 16:07:42.338 D/DialFlow( 4595): tile down
-12-31 16:07:46.464 D/DialFlow( 4595): page up, consumed false
-12-31 16:07:46.464 D/DialFlow( 4595): tile up, Lifted, null, false
-12-31 16:07:47.713 D/DialFlow( 4595): page down, consumed false
-12-31 16:07:47.713 D/DialFlow( 4595): tile down
-12-31 16:07:51.581 D/DialFlow( 4595): page up, consumed false
-12-31 16:07:51.582 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:07:52.910 D/DialFlow( 4595): page down, consumed false
-12-31 16:07:52.910 D/DialFlow( 4595): tile down
-12-31 16:07:59.294 D/DialFlow( 4595): page up, consumed false
-12-31 16:07:59.294 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:08:02.362 D/DialFlow( 4595): grid scrolls false at 0, 0
-12-31 16:08:06.435 D/DialFlow( 4595): page down, consumed false
-12-31 16:08:06.436 D/DialFlow( 4595): tile down
-12-31 16:08:10.846 D/DialFlow( 4595): page up, consumed false
-12-31 16:08:10.846 D/DialFlow( 4595): tile up, Lifted, null, false
-12-31 16:08:12.087 D/DialFlow( 4595): page down, consumed false
-12-31 16:08:12.087 D/DialFlow( 4595): tile down
-12-31 16:08:18.276 D/DialFlow( 4595): page up, consumed false
-12-31 16:08:18.276 D/DialFlow( 4595): tile up, Cancelled, null, false
-12-31 16:08:20.978 D/DialFlow( 4595): grid scrolls false at 0, 0
-12-31 16:08:24.989 D/DialFlow( 4595): page down, consumed false
-12-31 16:08:24.989 D/DialFlow( 4595): tile down
-12-31 16:08:25.635 D/DialFlow( 4595): page up, consumed false
-12-31 16:08:25.635 D/DialFlow( 4595): tile up, Executed, Up, true
-12-31 16:08:32.988 D/DialFlow( 4595): page down, consumed false
-12-31 16:08:32.988 D/DialFlow( 4595): tile down
-12-31 16:08:33.715 D/DialFlow( 4595): page up, consumed false
-12-31 16:08:33.715 D/DialFlow( 4595): tile up, Executed, null, true
-12-31 16:08:46.313 D/DialFlow( 4595): page down, consumed false
-12-31 16:08:46.313 D/DialFlow( 4595): tile down
-12-31 16:09:04.276 D/DialFlow( 4595): page up, consumed false
-12-31 16:09:04.276 D/DialFlow( 4595): tile up, Lifted, null, false
-12-31 16:09:13.734 D/DialFlow( 6106): grid scrolls false at 0, 0
-12-31 16:09:20.010 D/DialFlow( 6106): page down, consumed false
-12-31 16:09:20.010 D/DialFlow( 6106): tile down
-12-31 16:09:28.996 D/DialFlow( 6106): page up, consumed false
-12-31 16:09:28.997 D/DialFlow( 6106): tile up, Cancelled, null, false
+01-01 05:34:34.300 D/DialFlow( 4457): grid scrolls false at 0, 0
+01-01 05:34:44.267 D/DialFlow( 4632): grid scrolls false at 0, 0
+01-01 05:34:58.553 D/DialFlow( 4632): page down, consumed false
+01-01 05:35:07.040 D/DialFlow( 4632): page up, consumed false
+01-01 05:35:08.326 D/DialFlow( 4632): page down, consumed false
+01-01 05:35:17.258 D/DialFlow( 4632): page up, consumed false
+01-01 05:35:21.066 D/DialFlow( 4632): page down, consumed false
+01-01 05:35:21.067 D/DialFlow( 4632): page up, consumed false
+01-01 05:35:44.042 D/DialFlow( 4632): grid scrolls false at 0, 0
+01-01 05:35:47.450 D/DialFlow( 4632): page down, consumed false
+01-01 05:35:51.487 D/DialFlow( 4632): page up, consumed false
+01-01 05:35:55.430 D/DialFlow( 4632): grid scrolls false at 0, 0
+01-01 05:36:04.631 D/DialFlow( 4632): page down, consumed false
+01-01 05:36:04.632 D/DialFlow( 4632): tile down
+01-01 05:36:09.142 D/DialFlow( 4632): page up, consumed false
+01-01 05:36:09.142 D/DialFlow( 4632): tile up, Lifted, null, false
+01-01 05:36:10.382 D/DialFlow( 4632): page down, consumed false
+01-01 05:36:10.382 D/DialFlow( 4632): tile down
+01-01 05:36:28.817 D/DialFlow( 4632): page up, consumed false
+01-01 05:36:28.817 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:36:30.573 D/DialFlow( 4632): page down, consumed false
+01-01 05:36:30.574 D/DialFlow( 4632): tile down
+01-01 05:36:37.234 D/DialFlow( 4632): page up, consumed false
+01-01 05:36:37.234 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:36:38.536 D/DialFlow( 4632): page down, consumed false
+01-01 05:36:38.536 D/DialFlow( 4632): tile down
+01-01 05:36:45.332 D/DialFlow( 4632): page up, consumed false
+01-01 05:36:45.333 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:36:46.664 D/DialFlow( 4632): page down, consumed false
+01-01 05:36:46.664 D/DialFlow( 4632): tile down
+01-01 05:36:53.251 D/DialFlow( 4632): page up, consumed false
+01-01 05:36:53.251 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:36:58.483 D/DialFlow( 4632): page down, consumed false
+01-01 05:36:58.484 D/DialFlow( 4632): tile down
+01-01 05:37:03.326 D/DialFlow( 4632): page up, consumed false
+01-01 05:37:03.326 D/DialFlow( 4632): tile up, Lifted, null, false
+01-01 05:37:04.574 D/DialFlow( 4632): page down, consumed false
+01-01 05:37:04.574 D/DialFlow( 4632): tile down
+01-01 05:37:08.788 D/DialFlow( 4632): page up, consumed false
+01-01 05:37:08.788 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:37:10.141 D/DialFlow( 4632): page down, consumed false
+01-01 05:37:10.141 D/DialFlow( 4632): tile down
+01-01 05:37:16.991 D/DialFlow( 4632): page up, consumed false
+01-01 05:37:16.991 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:37:22.143 D/DialFlow( 4632): page down, consumed false
+01-01 05:37:22.144 D/DialFlow( 4632): tile down
+01-01 05:37:26.812 D/DialFlow( 4632): page up, consumed false
+01-01 05:37:26.812 D/DialFlow( 4632): tile up, Lifted, null, false
+01-01 05:37:28.054 D/DialFlow( 4632): page down, consumed false
+01-01 05:37:28.054 D/DialFlow( 4632): tile down
+01-01 05:37:32.101 D/DialFlow( 4632): page up, consumed false
+01-01 05:37:32.101 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:37:33.344 D/DialFlow( 4632): page down, consumed false
+01-01 05:37:33.344 D/DialFlow( 4632): tile down
+01-01 05:37:39.750 D/DialFlow( 4632): page up, consumed false
+01-01 05:37:39.750 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:37:44.968 D/DialFlow( 4632): page down, consumed false
+01-01 05:37:44.969 D/DialFlow( 4632): tile down
+01-01 05:37:49.593 D/DialFlow( 4632): page up, consumed false
+01-01 05:37:49.593 D/DialFlow( 4632): tile up, Lifted, null, false
+01-01 05:37:50.824 D/DialFlow( 4632): page down, consumed false
+01-01 05:37:50.824 D/DialFlow( 4632): tile down
+01-01 05:37:55.137 D/DialFlow( 4632): page up, consumed false
+01-01 05:37:55.137 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:37:56.503 D/DialFlow( 4632): page down, consumed false
+01-01 05:37:56.503 D/DialFlow( 4632): tile down
+01-01 05:38:03.402 D/DialFlow( 4632): page up, consumed false
+01-01 05:38:03.402 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:38:06.599 D/DialFlow( 4632): grid scrolls false at 0, 0
+01-01 05:38:10.599 D/DialFlow( 4632): page down, consumed false
+01-01 05:38:10.599 D/DialFlow( 4632): tile down
+01-01 05:38:15.327 D/DialFlow( 4632): page up, consumed false
+01-01 05:38:15.327 D/DialFlow( 4632): tile up, Lifted, null, false
+01-01 05:38:16.558 D/DialFlow( 4632): page down, consumed false
+01-01 05:38:16.558 D/DialFlow( 4632): tile down
+01-01 05:38:23.137 D/DialFlow( 4632): page up, consumed false
+01-01 05:38:23.137 D/DialFlow( 4632): tile up, Cancelled, null, false
+01-01 05:38:26.167 D/DialFlow( 4632): grid scrolls false at 0, 0
+01-01 05:38:29.953 D/DialFlow( 4632): page down, consumed false
+01-01 05:38:29.953 D/DialFlow( 4632): tile down
+01-01 05:38:30.686 D/DialFlow( 4632): page up, consumed false
+01-01 05:38:30.686 D/DialFlow( 4632): tile up, Executed, null, true
+01-01 05:38:38.710 D/DialFlow( 4632): page down, consumed false
+01-01 05:38:38.710 D/DialFlow( 4632): tile down
+01-01 05:38:39.479 D/DialFlow( 4632): page up, consumed false
+01-01 05:38:39.479 D/DialFlow( 4632): tile up, Executed, null, true
+01-01 05:38:52.243 D/DialFlow( 4632): page down, consumed false
+01-01 05:38:52.243 D/DialFlow( 4632): tile down
+01-01 05:39:11.403 D/DialFlow( 4632): page up, consumed false
+01-01 05:39:11.403 D/DialFlow( 4632): tile up, Lifted, null, false
+01-01 05:39:21.897 D/DialFlow( 6278): grid scrolls false at 0, 0
+01-01 05:39:27.335 D/DialFlow( 6278): page down, consumed false
+01-01 05:39:27.336 D/DialFlow( 6278): tile down
+01-01 05:39:39.822 D/DialFlow( 6278): page up, consumed false
+01-01 05:39:39.824 D/DialFlow( 6278): tile up, Cancelled, null, false
