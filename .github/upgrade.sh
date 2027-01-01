@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# See workflows/upgrade.yml. Only for the emulator of that job.
+# See workflows/upgrade.yml. A change of this file checks again. Only for the emulator of that job.
 set -uo pipefail
 pkg=app.dialflow.android; db=/data/data/$pkg/databases/book.db; mkdir -p shots; bad=0
 sh() { timeout 60 adb shell "$@" < /dev/null; }

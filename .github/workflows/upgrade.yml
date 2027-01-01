@@ -5,7 +5,7 @@ name: Check a candidate
 on:
   push:
     branches: [downloads]
-    paths: [incoming/candidate.apk]
+    paths: [incoming/candidate.apk, .github/upgrade.sh]
 permissions:
   contents: read
 concurrency:
