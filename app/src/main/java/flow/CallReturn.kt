@@ -41,7 +41,8 @@ object Handed {
         LaunchedEffect(wish) { wish?.let { if (it != shown) go(it); page.value = null } }
         // Looking at the calls takes the phone's note about missed ones away. Only the phone app may do that.
         val context = LocalContext.current
-        if (shown == Page.Calls) LaunchedEffect(Unit) { Missed.clear(context) }
+        // Also when somebody comes back to a page that was left open.
+        if (shown == Page.Calls) androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { Missed.clear(context); onPauseOrDispose {} }
     }
     @Composable
     fun Number(fill: (String) -> Unit) {

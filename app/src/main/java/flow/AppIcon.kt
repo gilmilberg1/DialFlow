@@ -111,7 +111,7 @@ internal fun IconRow(chosen: AppIcon, choose: (AppIcon) -> Unit) {
     val side = 50.dp
     val goal = chosen.ordinal.toFloat()
     // Both ends of the frame go to the same place at a different pace, so it stretches on the way and closes again.
-    val quick by animateFloatAsState(goal, spring(dampingRatio = .74f, stiffness = 300f), label = "quick")
+    val quick by animateFloatAsState(goal, spring(dampingRatio = .88f, stiffness = 300f), label = "quick")
     val slow by animateFloatAsState(goal, spring(dampingRatio = .82f, stiffness = 110f), label = "slow")
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).selectableGroup().drawBehind {
