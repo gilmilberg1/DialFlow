@@ -281,7 +281,7 @@ echo "over other apps as the phone app: $(sh appops get $pkg SYSTEM_ALERT_WINDOW
 sh appops set $pkg SYSTEM_ALERT_WINDOW deny
 
 step "The bubble is explained once"
-still; sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 2; tap "מועדפים" || true; sleep 4; shot 06-bubble-explained
+still; sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 6; shot 06-bubble-explained
 expect "bubble: the app explains it by itself" find "לאישור"; tap "לא עכשיו" || true; sleep 2; sh input keyevent HOME; sleep 1
 sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 5; if find "לאישור" > /dev/null 2>&1; then fail "bubble: asked only once"; else ok "bubble: asked only once"; fi; sh input keyevent HOME
 
