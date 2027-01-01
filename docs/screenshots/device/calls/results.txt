@@ -5,6 +5,8 @@ PASS blocked: DialFlow is not the phone app
 PASS blocked: the steps are shown
 PASS blocked: the steps are still there on the way back
 PASS on: Android made DialFlow the phone app through its own question
+FAIL bubble: the app explains it by itself
+PASS bubble: asked only once
 PASS home: the call screen opens by itself
 PASS home: it is drawn
 PASS home: nothing covers the screen
@@ -68,12 +70,30 @@ PASS liquid: a button that is off is still
 PASS liquid: the long call is still on
 PASS liquid: hold moves
 PASS liquid: nothing is drawn with the screen off
-PASS liquid: nothing is drawn behind another app
+FAIL liquid: nothing is drawn behind another app
 PASS liquid: still when Android's animations are off
+PASS bubble: allowed on Android's own page
+PASS bubble: not over the call screen
+PASS bubble: it comes when the call screen is left
+FAIL bubble: it is a window
+PASS bubble: mute
+PASS bubble: speaker
+PASS bubble: hold
+PASS bubble: and back
+PASS bubble: a touch beside it closes it
+PASS bubble: carried to the other side
+PASS bubble: it stays there
+PASS bubble: full screen opens the call
+PASS bubble: then it leaves
+PASS bubble: hang up
+PASS bubble: gone with the call
+PASS bubble: not allowed, the call goes on without it
+PASS bubble: not allowed, no window
 PASS missed: looking at the calls took the old note away
 PASS missed: one caller stands in our note
-FAIL missed: the phone shows a second note
-FAIL missed: seen means gone
+PASS missed: the phone leaves it to us
+PASS missed: seen means gone
 FAIL missed: calling back takes the note away
 PASS off: the phone's own dialer is back with one tap
 PASS off again: our service stays out
+PASS icon: one door

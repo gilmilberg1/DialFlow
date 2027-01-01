@@ -1,9 +1,10 @@
-nothing muted: 63 frames in 10 s, 50th percentile: 400ms 90th percentile: 550ms  memory 39751 KB
-changed inside: mute 4.88 and 4.32, speaker 4.45, keypad (off) 0.00 percent
-muted: 60 frames in 10 s, 50th percentile: 450ms 90th percentile: 550ms  memory 45901 KB
-muted, two minutes later: 71 frames in 10 s, 50th percentile: 350ms 90th percentile: 450ms  memory 47493 KB
-changed inside: hold 5.54 percent
-screen off: 0 frames in 10 s, 50th percentile: 4950ms 90th percentile: 4950ms  memory 46508 KB
-another app in front: 0 frames in 10 s, 50th percentile: 4950ms 90th percentile: 4950ms  memory 46415 KB
-animations off, muted: 0 frames in 10 s, 50th percentile: 4950ms 90th percentile: 4950ms  memory 45381 KB
+nothing muted: 36 frames in 10 s, 50th percentile: 800ms 90th percentile: 900ms  memory 39244 KB
+changed inside: mute 3.38 and 3.26, speaker 4.33, keypad (off) 0.00 percent
+muted: 40 frames in 10 s, 50th percentile: 700ms 90th percentile: 750ms  memory 40511 KB
+muted, two minutes later: 40 frames in 10 s, 50th percentile: 700ms 90th percentile: 750ms  memory 42683 KB
+changed inside: hold 4.51 percent
+screen off: 3 frames in 10 s, 50th percentile: 1200ms 90th percentile: 1300ms  memory 41315 KB
+another app in front: 49 frames in 10 s, 50th percentile: 300ms 90th percentile: 500ms  memory 38611 KB
+animations off, muted: 0 frames in 10 s, 50th percentile: 4950ms 90th percentile: 4950ms  memory 40952 KB
 changed inside with animations off: mute 0.00, speaker 0.00 percent
+the bubble at rest: 72 frames in 10 s, 50th percentile: 250ms 90th percentile: 300ms  memory 79841 KB
