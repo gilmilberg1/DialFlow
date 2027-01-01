@@ -8,7 +8,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: checks-${{ github.ref }}
+  # Each push has its own run, so that the long walks of one version end while the next one is already being checked.
+  group: checks-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   # Kept apart from the matrix so that the emulator does not wait for tests and lint.
@@ -88,7 +89,7 @@ jobs:
       # The Claude container cannot reach the artifact storage. Put [frames] in a commit message to print the drawn sheets.
       - name: Print the sheets of frames
         if: ${{ !cancelled() && matrix.name == 'tests' && contains(github.event.head_commit.message, '[frames]') }}
-        run: for f in app/build/screens/{bridge,names,hang,missed}/*.webp; do echo "SHEET $(basename "$f")"; base64 -w 4000 "$f" | sed 's/^/B64 /'; done
+        run: for f in app/build/screens/{bridge,names,hang,missed,icons,float}/*.webp; do echo "SHEET $(basename "$f")"; base64 -w 4000 "$f" | sed 's/^/B64 /'; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

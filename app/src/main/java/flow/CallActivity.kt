@@ -136,7 +136,7 @@ class CallActivity : ComponentActivity(), SensorEventListener, Turn {
         leaveFor(smsDraft(leg.number, null))
     }
     override fun favorites() = opened {
-        leaveFor(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        leaveFor(Intent(this, Home::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
         if (!Desk.board.value.live) close()
     }
     override fun redial(leg: Leg) {

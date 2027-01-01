@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.compose.*
 import kotlinx.coroutines.*
 
@@ -233,6 +234,97 @@ internal fun Barred(back: Boolean, page: () -> Unit, again: () -> Unit, leave: (
                 Block(stringResource(R.string.full_refused_open), Modifier.weight(1f), look.leaf, onClick = page)
                 Block(stringResource(R.string.full_leave), Modifier.weight(1f), onClick = leave)
             }
+        }
+    }
+}
+
+private enum class Leave { Ask, Refused }
+
+/**
+ * The way to the bubble over other apps. In the settings ([row]) it is a switch. Elsewhere it is silent, and explains the
+ * bubble once by itself when DialFlow has become the phone app, because nobody would look for it in the phone's settings.
+ */
+@Composable
+fun FloatDoor(row: Boolean) {
+    val look = LocalLook.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val role = remember { PhoneRole(context.applicationContext) }
+    var ours by remember { mutableStateOf(role.ours()) }
+    var allowed by remember { mutableStateOf(FloatWindow.allowed(context)) }
+    var asking by rememberSaveable { mutableStateOf<Leave?>(null) }
+    var away by rememberSaveable { mutableStateOf(false) }
+    /** Came back from the page of the app, where Android hides the leave for a file of its own accord. */
+    var back by rememberSaveable { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf(false) }
+    var next by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val prefs by remember { context.store.data }.collectAsStateWithLifecycle(null)
+    fun save(key: androidx.datastore.preferences.core.Preferences.Key<Boolean>, on: Boolean) { scope.launch { context.store.edit { it[key] = on } } }
+    fun open() { away = true; page = false; save(FLOAT, true); if (!context.launchSafe(FloatWindow.page(context))) { away = false; asking = Leave.Refused } }
+    fun gone() { asking = null; next?.let { next = null; it() } }
+    LifecycleResumeEffect(role) {
+        ours = role.ours(); allowed = FloatWindow.allowed(context)
+        if (away) { away = false; if (allowed) asking = null else if (page) back = true else { back = false; asking = Leave.Refused } }
+        onPauseOrDispose {}
+    }
+    val board by Desk.board.collectAsStateWithLifecycle()
+    val wanted = prefs?.let { it[FLOAT] ?: true } ?: false
+    if (!row) LaunchedEffect(ours, allowed, prefs == null, board.live) {
+        val known = prefs ?: return@LaunchedEffect
+        if (!ours || allowed || board.live || known[FLOAT_ASKED] == true || known[FLOAT] == false) return@LaunchedEffect
+        delay(900)
+        save(FLOAT_ASKED, true); asking = Leave.Ask
+    }
+    if (row) androidx.compose.animation.AnimatedVisibility(ours) {
+        val source = remember { MutableInteractionSource() }
+        val on = allowed && wanted
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).heightIn(min = 60.dp).toggleable(on, source, null, true, androidx.compose.ui.semantics.Role.Switch) { if (!it) save(FLOAT, false) else if (allowed) save(FLOAT, true) else asking = Leave.Ask },
+            Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 6.dp)) {
+                Text(stringResource(R.string.float_title), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.float_line), color = look.muted, fontSize = 12.5.sp, lineHeight = 17.sp)
+            }
+            Toggle(on)
+        }
+    }
+    when (asking) {
+        null -> Unit
+        Leave.Ask -> Tray(stringResource(R.string.float_ask_title), ::gone) { leave ->
+            FloatSample()
+            listOf(R.string.float_ask_1, R.string.float_ask_2, R.string.float_ask_3).forEach { Step(stringResource(it)) }
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
+                Block(stringResource(R.string.float_go), Modifier.weight(1f), look.leaf) { next = ::open; leave() }
+                Block(stringResource(R.string.float_later), Modifier.weight(1f), onClick = leave)
+            }
+        }
+        Leave.Refused -> Tray(stringResource(R.string.float_refused), ::gone) { leave ->
+            Barred(back, { away = true; page = true; context.launchSafe(role.details) }, { next = ::open; leave() }, leave)
+        }
+    }
+}
+
+/** The real bubble, alive in the sheet that explains it. It opens and closes by itself and answers to nothing. */
+@Composable
+private fun FloatSample() {
+    val drift = remember { Drift().apply { size(300f, 196f, -40f, -40f); down = .5f; arrive() } }
+    val still = LocalStill.current || remember { android.animation.ValueAnimator.areAnimatorsEnabled().not() }
+    val name = stringResource(R.string.float_sample)
+    val leg = remember(name) { Leg("sample", LegState.Active, "", since = System.currentTimeMillis() - 102_000, who = Who(name), can = setOf(Can.Hold)) }
+    LaunchedEffect(Unit) {
+        drift.still = still
+        if (still) { drift.step(0f); return@LaunchedEffect }
+        var last = 0L; var t = 0f
+        while (true) withFrameNanos { now ->
+            val e = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.034f); last = now
+            val before = t; t = (t + e) % 7f
+            if (before < 1.6f && t >= 1.6f) { drift.right = true }
+            if (t < before) { drift.right = false }
+            drift.step(e)
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics {}, Alignment.Center) {
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            CallFloat(drift, Board(listOf(leg)), { Offset(0f, drift.homeY - 75f) }, System::currentTimeMillis, {}, Modifier.size(300.dp, 150.dp))
         }
     }
 }

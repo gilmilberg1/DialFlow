@@ -146,4 +146,11 @@
   <string name="navigation_style">סגנון הסרגל התחתון</string>
   <string name="liquid_glass">זכוכית נוזלית</string>
   <string name="living_wave">גל זורם</string>
+  <string name="icon_title">אייקון האפליקציה</string>
+  <string name="icon_ball">כדור זכוכית</string>
+  <string name="icon_handset">שפופרת עם נוזל</string>
+  <string name="icon_bridge">הגשר</string>
+  <string name="icon_ring">טבעת צבעים</string>
+  <string name="icon_line">הקו הדק</string>
+  <string name="icon_info">האייקון מתחלף כשיוצאים מהאפליקציה. אם הוא נעלם ממסך הבית, גוררים אותו לשם שוב מרשימת האפליקציות.</string>
 </resources>

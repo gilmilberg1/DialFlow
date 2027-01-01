@@ -32,7 +32,13 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.sign
 
-class MainActivity : ComponentActivity() {
+/**
+ * What is really started. The name MainActivity belongs to a door in the manifest, see [AppIcon], which is shut when another
+ * icon was chosen. So everything inside the app goes to Home.
+ */
+class Home : MainActivity()
+
+open class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -56,6 +62,7 @@ class MainActivity : ComponentActivity() {
                 val go = LocalGo.current
                 val here = LocalHere.current
                 if (here) Handed.Lead(page, go)
+                if (here && page != Page.Settings) FloatDoor(false)
                 if (page == Page.Settings) PreferencesPanel(prefs, model) { model.arranging.value = true; go(Page.Favorites) }
                 else CompositionLocalProvider(LocalLog provides log) {
                     if (here && page == Page.Calls && missed > 0) LaunchedEffect(log.each) { look() }
@@ -66,6 +73,10 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); Handed.take(intent) }
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) AppIcon.settle(applicationContext)
+    }
 }
 
 /** In the order of the bottom bar, from the start of the reading direction. Favorites is the raised middle and the first page. */

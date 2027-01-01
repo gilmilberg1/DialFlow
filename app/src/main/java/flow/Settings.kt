@@ -92,6 +92,7 @@ fun PreferencesPanel(options: Options, model: Model, arrange: () -> Unit = {}) {
                 Rule()
                 Opens(stringResource(R.string.arrange), onClick = arrange)
             }
+            Panel(R.string.icon_title) { IconPicker() }
             Panel(R.string.gestures) {
                 Dial(options, favorites.firstOrNull()) { over = Over.Act(it) }
                 Opens(stringResource(R.string.tap), stringResource(options.mapping.getValue(Motion.Tap).label)) { over = Over.Act(Motion.Tap) }
@@ -121,6 +122,7 @@ fun PreferencesPanel(options: Options, model: Model, arrange: () -> Unit = {}) {
                 }
                 Rule()
                 FullDialer()
+                FloatDoor(true)
                 Rule()
                 Opens(stringResource(R.string.screen_replies), icon = CallGlyphs.message) { over = Over.Replies }
             }
@@ -150,7 +152,13 @@ fun PreferencesPanel(options: Options, model: Model, arrange: () -> Unit = {}) {
         is Over.Drop -> Sure(R.string.delete, stringResource(R.string.delete_question, now.group.titleText()), R.string.people_stay, R.string.erase, done) {
             scope.launch { db.drop(now.group.id) }
         }
-        Over.Reset -> Sure(R.string.reset_title, stringResource(R.string.reset_question), R.string.favorites_stay, R.string.reset_short, done) { save { it.clear() } }
+        Over.Reset -> Sure(R.string.reset_title, stringResource(R.string.reset_question), R.string.favorites_stay, R.string.reset_short, done) { save { data ->
+            // The icon is a place on the home screen, and a question that was asked stays asked.
+            val icon = data[ICON]; val asked = data[FLOAT_ASKED]
+            data.clear()
+            if (icon != null) data[ICON] = icon
+            if (asked != null) data[FLOAT_ASKED] = asked
+        } }
         Over.Help -> HelpTray(done)
         Over.Replies -> ReplySettings(address.people, done)
     }

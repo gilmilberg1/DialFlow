@@ -125,7 +125,7 @@ object Missed {
         }
         val line = if (count == 1) context.getString(R.string.missed_one) else context.resources.getQuantityString(R.plurals.missed_calls, count, count)
         // Opening the calls is what a touch on the note means. The phone's book is then marked as read there.
-        val open = PendingIntent.getActivity(context, 30, Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
+        val open = PendingIntent.getActivity(context, 30, Intent(context, Home::class.java).setAction(Intent.ACTION_VIEW)
             .setType(android.provider.CallLog.Calls.CONTENT_TYPE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), FLAGS)
         val gone = PendingIntent.getBroadcast(context, 31, Intent(context, CallReceiver::class.java).setAction(CallReceiver.MISSED_SEEN), FLAGS)
         val out = Notification.Builder(context, CHANNEL).setSmallIcon(Icon.createWithResource(context, R.drawable.missed_mark)).setContentTitle(title).setContentText(line)
@@ -256,7 +256,7 @@ class BackActivity : Activity() {
         if (savedInstanceState == null && data != null) {
             Missed.clear(this)
             when (intent.action) {
-                CALL -> if (!launchSafe(Intent(Intent.ACTION_CALL, data))) launchSafe(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_DIAL).setData(data))
+                CALL -> if (!launchSafe(Intent(Intent.ACTION_CALL, data))) launchSafe(Intent(this, Home::class.java).setAction(Intent.ACTION_DIAL).setData(data))
                 CHAT -> listOf("com.whatsapp", "com.whatsapp.w4b").any { launchSafe(Intent(Intent.ACTION_VIEW, data).setPackage(it)) } || launchSafe(Intent(Intent.ACTION_VIEW, data))
                 TEXT -> launchSafe(Intent(Intent.ACTION_SENDTO, data))
             }

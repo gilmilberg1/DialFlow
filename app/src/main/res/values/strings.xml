@@ -145,4 +145,11 @@
   <string name="navigation_style">Bottom navigation</string>
   <string name="liquid_glass">Liquid Glass</string>
   <string name="living_wave">Living Wave</string>
+  <string name="icon_title">App icon</string>
+  <string name="icon_ball">Glass ball</string>
+  <string name="icon_handset">Liquid handset</string>
+  <string name="icon_bridge">The bridge</string>
+  <string name="icon_ring">Color ring</string>
+  <string name="icon_line">Fine line</string>
+  <string name="icon_info">The icon changes when you leave the app. If it is gone from the home screen, drag it there again from the list of apps.</string>
 </resources>

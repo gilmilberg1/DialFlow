@@ -9,6 +9,9 @@ val WAVE = booleanPreferencesKey("wave_navigation")
 val Context.store by preferencesDataStore("options")
 /** When the calls page was last looked at. */
 val SEEN = longPreferencesKey("seen")
+/** The bubble of a running call, wanted unless it was turned off. [FLOAT_ASKED] once the app has explained it. */
+val FLOAT = booleanPreferencesKey("float_call")
+val FLOAT_ASKED = booleanPreferencesKey("float_asked")
 val Context.options get() = store.data.map { data ->
     Options(
         Motion.entries.associateWith { m ->

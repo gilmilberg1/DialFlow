@@ -18,7 +18,9 @@ A switch in the settings, off by default. With it on, DialFlow is Android's phon
 | CallActivity.kt | The screen's window, `PlainCallActivity` for after a crash |
 | CallScreen.kt, CallArt.kt | Layout and drawing. All numbers are units of the pictures, 756 wide (`Paper`) |
 | CallReturn.kt | The capsule that leads back to a running call, and numbers handed over by other apps |
-| FullDialer.kt | The switch and the role |
+| FullDialer.kt | The switch and the role, and `FloatDoor`, the way to the bubble |
+| CallFloat.kt, FloatWindow.kt | The bubble over other apps: motion, drawing and finger, then its two windows |
+| Missed.kt | The note about missed calls, its receiver and its buttons |
 
 Touched outside: the manifest, one row in Settings.kt, three lines in MainActivity.kt, one in Keypad.kt, one in Actions.kt.
 

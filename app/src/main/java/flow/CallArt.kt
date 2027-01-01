@@ -305,6 +305,8 @@ object CallGlyphs {
     val hide by lazy { icon("hide", 1.1f, *(listOf(2.6f, 8f, 13.4f).flatMap { y -> listOf(6.6f, 12f, 17.4f).map { x -> ring(x, y, 1.4f) } }.toTypedArray()), "M8.700 19l3.300 3.200 3.300-3.200") }
     val sim by lazy { icon("sim", 2f, "M7 2.500h7.500L20 8v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4.500a2 2 0 0 1 2-2z") }
     val info by lazy { icon("info", 1.6f, ring(12f, 12f, 10f), "M12 16.500v-5M12 8h.01") }
+    /** Two arrows that pull a corner each: to the whole screen. */
+    val widen by lazy { icon("widen", 1.7f, "M14 4h6v6M20 4l-7 7", "M10 20H4v-6M4 20l7-7") }
     /** Full handset. Turned by 135 degrees it is the one that hangs up. */
     val handset by lazy { icon("handset", .8f, fill = CALL) }
     /** The handset of a red button: wide and flat, as drawn. */

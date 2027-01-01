@@ -138,6 +138,11 @@ if [[ "$(holder)" == "$pkg" ]]; then ok "on: Android made DialFlow the phone app
 else fail "on: role through the question"; sh pm enable $pkg/flow.PhoneDoor; sh cmd role add-role-holder android.app.role.DIALER $pkg; sh pm grant $pkg android.permission.POST_NOTIFICATIONS; fi
 shot 05-switch-on
 
+step "The bubble is explained once"
+still; sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 2; tap "מועדפים" || true; sleep 4; shot 06-bubble-explained
+expect "bubble: the app explains it by itself" find "לאישור"; tap "לא עכשיו" || true; sleep 2; sh input keyevent HOME; sleep 1
+sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 5; if find "לאישור" > /dev/null 2>&1; then fail "bubble: asked only once"; else ok "bubble: asked only once"; fi; sh input keyevent HOME
+
 step "Incoming on a phone in use"
 # This renderer draws a few pictures a second. The states are checked standing still, the movement on its own below.
 still
@@ -260,6 +265,33 @@ q=$(differs 37-liquid-still-1 37-liquid-still-2 "$mute"); w=$(differs 37-liquid-
 echo "changed inside with animations off: mute $q, speaker $w percent" | tee -a "$out/liquid.txt"; expect "liquid: still when Android's animations are off" test "$q $w" == "0.00 0.00"
 finish $mum; until_phone "" || true; sleep 5
 
+step "The bubble over other apps"
+still; to_switch; tap "בועה בזמן שיחה" || true; sleep 2; shot 41-bubble-ask; tap "לאישור" || true; sleep 4; shot 41-bubble-android
+floats() { sh appops get $pkg SYSTEM_ALERT_WINDOW | grep -q "allow"; }
+window() { sh dumpsys window windows | tr -d '\r' | grep -q "Window{.*DialFlow bubble"; }
+no_window() { local n; for n in $(seq 10); do window || return 0; sleep .5; done; return 1; }
+find "Allow display over other apps" "DialFlow" > /dev/null 2>&1 || true; tap "Allow display over other apps" "Allow permission" || true; sleep 1.5; shot 41-bubble-allowed
+if floats; then ok "bubble: allowed on Android's own page"; else fail "bubble: allowed on Android's own page"; sh appops set $pkg SYSTEM_ALERT_WINDOW allow; fi
+sh input keyevent BACK; sleep 3; shot 41-bubble-on; sh input keyevent HOME; sleep 1
+said() { sh logcat -d -s DialFlowCall:D | grep -o "float=$1 at .*" | tail -1 | tr -d '\r' | cut -d' ' -f3-4; }
+until_said() { local n; for n in $(seq 20); do [[ -n "$(said "$1")" ]] && return 0; sleep .5; done; return 1; }
+orb() { local at; at=$(said open); sh input tap $((${at% *} + $1)) $((${at#* } + $2)); }
+open_it() { sh logcat -c; sh input tap $1; until_said open; sleep .7; }
+sh logcat -c; ring; sh input tap $answer; until_phone ACTIVE || true; drawn Talking || true; expect "bubble: not over the call screen" no_window
+sh input keyevent HOME; expect "bubble: it comes when the call screen is left" until_said rest; expect "bubble: it is a window" window; rest=$(said rest); sleep 1; shot 42-bubble-rest
+open_it "$rest"; shot 42-bubble-open
+orb 226 203; expect "bubble: mute" until_scene "muted=true"; sleep 1; shot 42-bubble-muted
+orb 226 203; until_scene "muted=false" || true; orb -226 203; expect "bubble: speaker" until_scene "route=Speaker"; sleep 1; shot 42-bubble-speaker; orb -226 203; sleep 1
+orb 299 -53; expect "bubble: hold" until_phone ON_HOLD; sleep 1; shot 42-bubble-hold; orb 299 -53; expect "bubble: and back" until_phone ACTIVE
+orb 0 620; sleep 1; expect "bubble: a touch beside it closes it" test -n "$(said rest)"; shot 42-bubble-closed
+sh logcat -c; sh input swipe $rest 800 1300 500; expect "bubble: carried to the other side" until_said rest; there=$(said rest); echo "was at $rest, is at $there"; expect "bubble: it stays there" test "${there% *}" -gt 700; shot 42-bubble-carried
+open_it "$there"; orb -299 -53; expect "bubble: full screen opens the call" until_front CallActivity; expect "bubble: then it leaves" no_window; sleep 2; shot 42-bubble-full
+moving; sh logcat -c; sh input keyevent HOME; until_said rest || true; sleep 2; n=$(frames 10); costs "the bubble at rest" "$n" 10; shot 42-bubble-moving; still; sh input keyevent HOME; sleep 1
+sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 4; shot 42-bubble-inside; sh input keyevent HOME; sleep 2
+sh logcat -c; sh input tap $there; until_said open || true; sleep 1; orb 0 304; expect "bubble: hang up" until_phone ""; expect "bubble: gone with the call" no_window; finish $mum; sleep 4
+sh appops set $pkg SYSTEM_ALERT_WINDOW deny; sleep 1; ring; sh input tap $answer; until_phone ACTIVE || true; sh input keyevent HOME; sleep 5
+expect "bubble: not allowed, the call goes on without it" until_phone ACTIVE; expect "bubble: not allowed, no window" no_window; finish $mum; until_phone "" || true; sleep 5
+
 step "Missed calls"
 # Our own note instead of the phone's, with a number for the icon. See Missed.kt.
 note() { sh dumpsys notification --noredact | tr -d '\r' | grep -F "Notification(channel=missed " | head -1; }
@@ -285,6 +317,21 @@ to_switch; tap "חייגן מלא"; sleep 5; shot 40-off-again
 echo "phone app after: $(holder)"
 if [[ "$(holder)" == "$own" ]]; then ok "off: the phone's own dialer is back with one tap"; else fail "off: the own dialer is back"; fi
 gsm call $mum; until_phone RINGING || true; sleep 2; expect "off again: our service stays out" not_bound; finish $mum
+fi
+
+if [[ $part == calls ]]; then
+step "Another icon"
+doors() { sh cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r ' | grep "^$pkg/" | sort -u; }
+echo "doors: $(doors)"; expect "icon: one door" test "$(doors)" == "$pkg/flow.MainActivity"
+sh input keyevent HOME; sleep 1; sh input swipe 540 2000 540 600 300; sleep 3; shot 45-icon-list
+# Onto the home screen, as an owner does it.
+at=$(find "DialFlow" 2> /dev/null || true); if [[ -n "$at" ]]; then sh input draganddrop $at 540 1100 2500 || true; sleep 2; fi; sh input keyevent HOME; sleep 2; shot 45-icon-home
+sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 4; tap "הגדרות" || true; for n in 1 2 3 4 5 6; do find "טבעת צבעים" > /dev/null 2>&1 && break; sh input swipe 540 1700 540 1200 500; sleep 1.5; done
+sh input swipe 540 1500 540 1250 500; sleep 1.5; shot 45-icon-row; tap "טבעת צבעים"; sleep 1; shot 45-icon-chosen
+expect "icon: nothing closes under the finger" until_front "flow\.\(Home\|MainActivity\)"; expect "icon: not before the app is left" test "$(doors)" == "$pkg/flow.MainActivity"
+sh input keyevent HOME; sleep 5; echo "doors: $(doors)"; expect "icon: changed once the app was left" test "$(doors)" == "$pkg/flow.IconRing"; shot 45-icon-home-after
+sh monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 5; shot 45-icon-opens; expect "icon: the new one opens the app" until_front "$pkg"
+sh input keyevent HOME; sleep 1; sh input swipe 540 2000 540 600 300; sleep 3; shot 45-icon-list-after; sh input keyevent HOME
 fi
 
 if [[ $part == locked ]]; then

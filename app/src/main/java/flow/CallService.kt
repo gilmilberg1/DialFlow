@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlin.math.max
 
 /** The one place where the calls of this moment are kept. The service writes, screens and notifications read. */
 object Desk {
@@ -47,6 +48,8 @@ class CallService : InCallService(), Hand {
     private var next: String? = null
     private lateinit var notice: CallNotice
     private val bubble = Bubble()
+    private var float: FloatWindow? = null
+    private var floating: Job? = null
     /** Callers who have begun to ring. Android may announce a call before it does. */
     private val rung = mutableSetOf<String>()
     private var dark: PowerManager.WakeLock? = null
@@ -68,6 +71,7 @@ class CallService : InCallService(), Hand {
         scope.launch { Desk.open.drop(1).collect { open -> step("bubble") {
             if (open) bubble.opened() else if (board.rings) bubble.left(getSystemService(PowerManager::class.java).isInteractive)
             if (board.live) { Log.d(TAG, "open=$open bubble=${bubble.up}"); notice.show(board, bubble) }
+            float()
         } } }
         scope.launch { quietly { if (unlocked) options.first().let { region = it.region; Desk.options = it } } }
     }
@@ -87,6 +91,7 @@ class CallService : InCallService(), Hand {
     private fun close() {
         if (Desk.hand === this) Desk.hand = null
         step("release") { dim(false) }
+        step("float") { floating?.cancel(); float?.close() }
         calls.clear()
         // Calls that are gone without a word leave no screen behind. One that has just ended may still show its end.
         Desk.board.update { b -> b.copy(legs = b.legs.filter { !it.state.live }) }
@@ -248,6 +253,18 @@ class CallService : InCallService(), Hand {
         }
         step("notice") { notice.show(now, bubble) }
         step("sensor") { dim(now.dark) }
+        step("float") { float() }
+    }
+
+    /** The bubble over other apps, see [FloatWindow]. It comes a moment late, so that it never flashes before a call screen that is just opening. */
+    private fun float() {
+        if (!FloatWindow.wanted(board, Desk.open.value)) { floating?.cancel(); floating = null; float?.show(false); return }
+        if (floating?.isActive == true || FloatWindow.up.value) return
+        floating = scope.launch {
+            delay(max(350L, Desk.added + 2000 - SystemClock.uptimeMillis()))
+            if (!unlocked || !FloatWindow.allowed(this@CallService) || Crash.recent(this@CallService) || quietly { store.data.first()[FLOAT] } == false) return@launch
+            if (FloatWindow.wanted(board, Desk.open.value)) step("float") { (float ?: FloatWindow(this@CallService).also { float = it }).show(true); Log.d(TAG, "float=up") }
+        }
     }
 
     @SuppressLint("WakelockTimeout") // Held exactly as long as a call is at the ear.

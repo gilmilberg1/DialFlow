@@ -1,8 +1,7 @@
 <resources>
-  <!-- The system's own splash screen shows the same mark on the app's canvas. -->
+  <!-- The system's own splash screen shows the chosen icon on the app's canvas. -->
   <style name="Launch" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/canvas</item>
     <item name="android:windowSplashScreenBackground">@color/canvas</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/mark</item>
   </style>
 </resources>

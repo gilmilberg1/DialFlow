@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- The bubble of a running call over other apps. Only after the owner has allowed it on Android's own page. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <queries>
         <package android:name="com.whatsapp"/>
@@ -18,14 +20,41 @@
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent>
     </queries>
     <application android:icon="@mipmap/launcher" android:theme="@style/Launch" android:label="${launcherLabel}" android:supportsRtl="true" android:fullBackupContent="false" android:dataExtractionRules="@xml/privacy" android:allowBackup="false">
-        <activity android:name="flow.MainActivity" android:exported="true">
+        <activity android:name="flow.Home" android:exported="false"/>
+        <!-- One door for each icon, and exactly one is open, see AppIcon.kt. The first has the name of the app's old activity,
+             so that icons on home screens stay in their place over an update. Never rename it. -->
+        <activity-alias android:name="flow.MainActivity" android:targetActivity="flow.Home" android:exported="true" android:enabled="true" android:icon="@mipmap/launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name="flow.IconHandset" android:targetActivity="flow.Home" android:exported="true" android:enabled="false" android:icon="@mipmap/launcher_handset">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="flow.IconBridge" android:targetActivity="flow.Home" android:exported="true" android:enabled="false" android:icon="@mipmap/launcher_bridge">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="flow.IconRing" android:targetActivity="flow.Home" android:exported="true" android:enabled="false" android:icon="@mipmap/launcher_ring">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="flow.IconLine" android:targetActivity="flow.Home" android:exported="true" android:enabled="false" android:icon="@mipmap/launcher_line">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
         <!-- What makes an app a phone app in Android's eyes. Disabled until the switch is turned on, see FullDialer.kt. -->
-        <activity-alias android:name="flow.PhoneDoor" android:targetActivity="flow.MainActivity" android:exported="true" android:enabled="false">
+        <activity-alias android:name="flow.PhoneDoor" android:targetActivity="flow.Home" android:exported="true" android:enabled="false">
             <intent-filter>
                 <action android:name="android.intent.action.DIAL"/>
                 <category android:name="android.intent.category.DEFAULT"/>

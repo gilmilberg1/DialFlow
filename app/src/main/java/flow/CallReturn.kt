@@ -59,7 +59,8 @@ fun CallReturn(dark: Boolean) {
     board.front?.takeIf { it.state.live }?.let { kept = it }
     FlowTheme(dark) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentAlignment = Alignment.TopCenter) {
-            AnimatedVisibility(board.live, enter = slideInVertically(spring(.8f, 380f)) { -it * 2 } + fadeIn(), exit = slideOutVertically(tween(220)) { -it * 2 } + fadeOut(tween(200))) {
+            val floats by FloatWindow.up.collectAsStateWithLifecycle()
+            AnimatedVisibility(board.live && !floats, enter = slideInVertically(spring(.8f, 380f)) { -it * 2 } + fadeIn(), exit = slideOutVertically(tween(220)) { -it * 2 } + fadeOut(tween(200))) {
                 val leg = kept ?: return@AnimatedVisibility
                 val look = LocalLook.current
                 val held = leg.state == LegState.Held
