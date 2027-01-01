@@ -21,6 +21,7 @@ PASS missed: looking at the calls took the old note away
 PASS missed: one caller stands in our note
 PASS missed: the phone leaves it to us
 PASS missed: seen means gone
+PASS missed: what was seen does not come back
 FAIL missed: calling back takes the note away
 PASS icon: one door
 PASS icon: nothing closes under the finger
