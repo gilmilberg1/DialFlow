@@ -8,17 +8,17 @@
     </LinearLayout>
   </LinearLayout>
   <LinearLayout android:id="@+id/missed_acts" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:layout_marginBottom="6dp" android:orientation="horizontal" android:baselineAligned="false">
-    <LinearLayout android:id="@+id/missed_call" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:background="@drawable/missed_call_pill" android:gravity="center" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
-      <ImageView android:layout_width="19dp" android:layout_height="19dp" android:src="@drawable/missed_back" android:importantForAccessibility="no"/>
-      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="@string/missed_back" android:textColor="@color/missed_call_ink" android:textSize="14.500dp"/>
+    <LinearLayout android:id="@+id/missed_call" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:background="@drawable/missed_call_pill" android:gravity="center" android:orientation="horizontal" android:paddingStart="3dp" android:paddingEnd="3dp">
+      <ImageView android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/missed_back" android:importantForAccessibility="no"/>
+      <TextView android:id="@+id/missed_call_word" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="@string/missed_back" android:textColor="@color/missed_call_ink" android:textSize="13dp"/>
     </LinearLayout>
-    <LinearLayout android:id="@+id/missed_chat" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginStart="8dp" android:background="@drawable/missed_chat_pill" android:gravity="center" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
-      <ImageView android:layout_width="19dp" android:layout_height="19dp" android:src="@drawable/missed_chat" android:importantForAccessibility="no"/>
-      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="@string/missed_chat" android:textColor="@color/missed_chat_ink" android:textSize="14.500dp"/>
+    <LinearLayout android:id="@+id/missed_chat" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginStart="6dp" android:background="@drawable/missed_chat_pill" android:gravity="center" android:orientation="horizontal" android:paddingStart="3dp" android:paddingEnd="3dp">
+      <ImageView android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/missed_chat" android:importantForAccessibility="no"/>
+      <TextView android:id="@+id/missed_chat_word" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="@string/missed_chat" android:textColor="@color/missed_chat_ink" android:textSize="13dp"/>
     </LinearLayout>
-    <LinearLayout android:id="@+id/missed_text" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginStart="8dp" android:background="@drawable/missed_text_pill" android:gravity="center" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
-      <ImageView android:layout_width="19dp" android:layout_height="19dp" android:src="@drawable/missed_text" android:importantForAccessibility="no"/>
-      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="@string/missed_text" android:textColor="@color/missed_text_ink" android:textSize="14.500dp"/>
+    <LinearLayout android:id="@+id/missed_text" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginStart="6dp" android:background="@drawable/missed_text_pill" android:gravity="center" android:orientation="horizontal" android:paddingStart="3dp" android:paddingEnd="3dp">
+      <ImageView android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/missed_text" android:importantForAccessibility="no"/>
+      <TextView android:id="@+id/missed_text_word" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="@string/missed_text" android:textColor="@color/missed_text_ink" android:textSize="13dp"/>
     </LinearLayout>
   </LinearLayout>
 </LinearLayout>

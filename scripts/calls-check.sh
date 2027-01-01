@@ -329,7 +329,7 @@ sh cmd statusbar collapse; sh input keyevent HOME; sleep 1
 sh am start -a android.intent.action.VIEW -t vnd.android.cursor.dir/calls -n $pkg/flow.MainActivity > /dev/null; sleep 4; shot 38-missed-page; sh input keyevent HOME; sleep 2
 expect "missed: seen means gone" test -z "$(note)"
 missed $dan; sleep 7; expect "missed: what was seen does not come back" test -z "$(note_says "אמא")"; sh cmd statusbar expand-notifications; sleep 3; shot 38-missed-one
-tap "Expand" "הרחבה" || true; sleep 1.5; shot 38-missed-open
+if ! find "חזרה" > /dev/null 2>&1; then tap "Expand" "הרחבה" || true; sleep 1.5; fi; shot 38-missed-open
 if tap "חזרה"; then expect "missed: calling back from the note" until_phone ACTIVE; else echo "the note is folded"; fi
 sh cmd statusbar collapse; sleep 2; shot 38-missed-back; expect "missed: calling back takes the note away" test -z "$(note)"
 all_gone; sleep 4

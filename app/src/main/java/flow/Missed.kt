@@ -166,14 +166,16 @@ object Missed {
             if (acts.isEmpty()) setViewVisibility(R.id.missed_acts, View.GONE)
             for (slot in Slot.entries) {
                 val act = acts.find { it.slot == slot }
-                if (act == null) setViewVisibility(slot.view, View.GONE) else setOnClickPendingIntent(slot.view, act.go)
+                if (act == null) setViewVisibility(slot.view, View.GONE)
+                // The words come from here, because the phone would read them in its own language and not in that of the app.
+                else { setOnClickPendingIntent(slot.view, act.go); setTextViewText(slot.word, context.getString(act.label)) }
             }
         }
         return out.setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(page(R.layout.missed_small, false))
             .setCustomHeadsUpContentView(page(R.layout.missed_small, false)).setCustomBigContentView(large).build()
     }
 
-    internal enum class Slot(val view: Int) { Call(R.id.missed_call), Chat(R.id.missed_chat), Text(R.id.missed_text) }
+    internal enum class Slot(val view: Int, val word: Int) { Call(R.id.missed_call, R.id.missed_call_word), Chat(R.id.missed_chat, R.id.missed_chat_word), Text(R.id.missed_text, R.id.missed_text_word) }
     private class Act(val slot: Slot, val icon: Int, val label: Int, val go: PendingIntent)
 
     private fun acts(context: Context, caller: Caller, who: Who?, region: String): List<Act> {
