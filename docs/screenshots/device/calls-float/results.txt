@@ -1,6 +1,6 @@
-PASS bubble: the app explains it by itself
+FAIL bubble: the app explains it by itself
 PASS bubble: asked only once
-FAIL bubble: allowed on Android's own page
+PASS bubble: allowed on Android's own page
 PASS bubble: not over the call screen
 PASS bubble: it comes when the call screen is left
 PASS bubble: it is a window
@@ -10,7 +10,7 @@ PASS bubble: hold
 PASS bubble: and back
 PASS bubble: a touch beside it closes it
 PASS bubble: carried to the other side
-FAIL bubble: it stays there
+PASS bubble: it stays there
 PASS bubble: full screen opens the call
 PASS bubble: then it leaves
 PASS bubble: hang up
