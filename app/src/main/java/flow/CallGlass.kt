@@ -5,8 +5,12 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import kotlin.math.*
 
-/** Local coordinates use a 96-unit diameter. The neck starts underneath the portrait rim. */
-internal fun DrawScope.glass(drop: Drop, tint: CallTint, level: Float, press: Float, enabled: Boolean, orbit: Boolean, time: Float? = null) {
+/**
+ * Local coordinates use a 96-unit diameter. The neck starts underneath the portrait rim, [reach] units away at [angle],
+ * and is as thick and as visible as [neck] says. On the call screen it goes with the liquid.
+ */
+internal fun DrawScope.glass(drop: Drop, tint: CallTint, level: Float, press: Float, enabled: Boolean, orbit: Boolean, time: Float? = null,
+                             angle: Float = atan2(drop.dy, drop.dx), neck: Float = level, reach: Float = 178f) {
     val dye = drop.dye
     val k = size.width / 160f
     translate(center.x, center.y) {
@@ -17,18 +21,18 @@ internal fun DrawScope.glass(drop: Drop, tint: CallTint, level: Float, press: Fl
                 drawCircle(tint.mute.copy(.45f), 48f, origin, style = Stroke(1.8f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f))))
                 return@scale
             }
-            if (level > 0f && orbit) {
-                rotate(atan2(drop.dy, drop.dx) * 180f / PI.toFloat(), origin) {
-                    val end = -172f + 149f * level
-                    val neck = Path().apply {
-                        moveTo(-178f, -40f)
-                        cubicTo(-137f, -7f, end - 38f, -8f, end, -34f)
+            if (neck > 0f && orbit) {
+                rotate(angle * 180f / PI.toFloat(), origin) {
+                    val end = -reach + 6f + (reach - 29f) * neck
+                    val tube = Path().apply {
+                        moveTo(-reach, -40f)
+                        cubicTo(-reach + 41f, -7f, end - 38f, -8f, end, -34f)
                         lineTo(end, 34f)
-                        cubicTo(end - 38f, 8f, -137f, 7f, -178f, 40f)
+                        cubicTo(end - 38f, 8f, -reach + 41f, 7f, -reach, 40f)
                         close()
                     }
-                    drawPath(neck, Brush.horizontalGradient(listOf(dye.copy(.32f), dye), -178f, -23f), level)
-                    drawLine(Color.White, Offset(-163f, -6f), Offset(end, -6f), 2f, alpha = .7f * level)
+                    drawPath(tube, Brush.horizontalGradient(listOf(dye.copy(.32f), dye), -reach, -23f), neck)
+                    drawLine(Color.White, Offset(-reach + 15f, -6f), Offset(end, -6f), 2f, alpha = .7f * level)
                 }
             }
             val glow = max(level, press)

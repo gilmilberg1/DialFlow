@@ -144,7 +144,7 @@ object Missed {
             setImageViewBitmap(R.id.missed_faces, faces)
             setTextViewText(R.id.missed_name, title); setTextViewText(R.id.missed_line, line)
             // The closed note has one fixed height in Android, so very large letters may only grow there as far as they fit.
-            val scale = if (tall) min(context.resources.configuration.fontScale, 1.4f) else min(context.resources.configuration.fontScale, 1.12f)
+            val scale = if (tall) min(context.resources.configuration.fontScale, 1.4f) else min(context.resources.configuration.fontScale, 1.06f)
             val name = if (people.size > 1) 17f else if (tall) 23f else 19f
             setTextViewTextSize(R.id.missed_name, TypedValue.COMPLEX_UNIT_DIP, name * scale)
             setTextViewTextSize(R.id.missed_line, TypedValue.COMPLEX_UNIT_DIP, (if (tall) 14.5f else 13f) * scale)
