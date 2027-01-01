@@ -100,6 +100,21 @@ private fun Word(text: String, size: Float, color: Color, modifier: Modifier = M
     }
 }
 
+/** The owner wants the name of the caller as large as it gets, see docs/CALLS.md. */
+private const val NAME_WIDE = 690f
+/** [size], or as much of it as lets [name] stand on one line. What is longer still ends in dots. */
+@Composable
+private fun fitted(name: String, size: Float): Float {
+    val k = LocalPaper.current.k
+    val density = LocalDensity.current
+    val style = LocalTextStyle.current
+    val measurer = rememberTextMeasurer()
+    return remember(name, size, k, density, style) {
+        val width = measurer.measure(name, style.copy(fontSize = with(density) { (size * k).toSp() }, fontWeight = FontWeight.Bold), softWrap = false, maxLines = 1).size.width
+        (size * min(1f, NAME_WIDE * k / max(1, width))).coerceAtLeast(36f)
+    }
+}
+
 /** Where a picture stands: its middle and its radius in units of the drawing. */
 private data class Spot(val x: Float, val y: Float, val r: Float)
 private val spots = TwoWayConverter<Spot, AnimationVector3D>({ AnimationVector3D(it.x, it.y, it.r) }, { Spot(it.v1, it.v2, it.v3) })
@@ -300,32 +315,36 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
     // Name, number and time.
     val named = LocalContext.current
     val name = named.nameOf(leg)
-    val names = if (plan.ring) plan.title else plan.face + when { keys -> 105f; scene == Scene.Incoming -> 344f; else -> 160f }
-    val size = when { keys -> 38f; scene == Scene.Incoming -> 56f; else -> 52f } * when { name.length > 22 -> .62f; name.length > 13 -> .78f; else -> 1f }
+    // Two calls leave less height between the picture and the buttons.
+    val tight = other != null && scene != Scene.Incoming
+    val names = if (plan.ring) plan.title + 11f else plan.face + when { keys -> 105f; scene == Scene.Incoming -> 355f; tight -> 163f; else -> 171f }
+    val size = if (keys) 38f * when { name.length > 22 -> .62f; name.length > 13 -> .78f; else -> 1f } else fitted(name, if (scene == Scene.Incoming) 92f else 84f)
+    /** How far the lines under the name give way to its size. */
+    val give = if (tight) 18f else 26f
     val fresh = rememberFresh(leg.id)
     val line = remember(leg.id) { Animatable(names) }
     val grow = remember(leg.id) { Animatable(size) }
     LaunchedEffect(leg.id, names, size) { if (still) { line.snapTo(names); grow.snapTo(size) } else { launch { grow.animateTo(size, soft()) }; line.animateTo(names, soft()) } }
-    Word(name, size, tint.ink, Modifier.at(paper.k) { Offset(paper.cx, if (still) names else line.value) }.graphicsLayer { alpha = fresh.value; val g = if (still) 1f else grow.value / size; scaleX = g; scaleY = g }.semantics { heading() }, FontWeight.Bold)
+    Word(name, size, tint.ink, Modifier.at(paper.k) { Offset(paper.cx, if (still) names else line.value) }.graphicsLayer { alpha = fresh.value; val g = if (still) 1f else grow.value / size; scaleX = g; scaleY = g }.semantics { heading() }, FontWeight.Bold, wide = NAME_WIDE + 8f)
     val below = rememberFresh(leg.id to (scene to keys))
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = below.value }) {
     if (scene == Scene.Incoming) {
         val label = leg.who?.label
         val plain = "\u2066${leg.number}\u2069"
         val line = if (name == plain || leg.number.isEmpty()) label.orEmpty() else listOfNotNull(label, plain).joinToString(" \u2022 ")
-        if (line.isNotEmpty()) Word(line, 28f, if (tint.dark) tint.soft else Color(0xff5b6478), Modifier.at(378f, names + 59f))
+        if (line.isNotEmpty()) Word(line, 28f, if (tint.dark) tint.soft else Color(0xff5b6478), Modifier.at(378f, names + 59f + give))
         val hint = when {
             covered -> stringResource(R.string.covered)
             other != null && Can.Drop in leg.can -> stringResource(R.string.answer_drops, named.nameOf(other))
             other?.state == LegState.Active -> stringResource(R.string.answer_holds, named.nameOf(other))
             else -> null
         }
-        if (hint != null) CompositionLocalProvider(LocalLayoutDirection provides LocalPageSide.current) { Row(Modifier.at(378f, names + 104f), Arrangement.spacedBy(u(9f)), Alignment.CenterVertically) {
+        if (hint != null) CompositionLocalProvider(LocalLayoutDirection provides LocalPageSide.current) { Row(Modifier.at(378f, names + 104f + give), Arrangement.spacedBy(u(9f)), Alignment.CenterVertically) {
             if (!covered) Icon(CallGlyphs.pause, null, Modifier.size(u(21f)), tint = tint.amber)
             Word(hint, 23f, if (covered) tint.soft else tint.amber)
         } }
     } else if (!keys) {
-        val y = names + 54f
+        val y = names + 54f + give
         when (scene) {
             Scene.Holding -> Word(stringResource(R.string.held_line), 25f, tint.amber, Modifier.at(378f, y))
             Scene.Ended -> {
@@ -343,7 +362,7 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
             }
         }
     }
-    if (scene == Scene.Talking || scene == Scene.Holding) Box(Modifier.at(378f, if (keys) plan.face + 150f else names + 110f)) {
+    if (scene == Scene.Talking || scene == Scene.Holding) Box(Modifier.at(378f, if (keys) plan.face + 150f else names + 110f + give)) {
         Timer(leg.since, if (keys) 28f else 34f, scene == Scene.Holding, clock, now)
     }
     }

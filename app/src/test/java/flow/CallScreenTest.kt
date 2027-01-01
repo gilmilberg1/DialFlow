@@ -252,6 +252,62 @@ class CallScreenTest {
         assertTrue(before.sameAs(look()))
     }
 
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "iw-rIL-w384dp-h832dp-xhdpi")
+    fun largeNames() = renderNames(false, "tall")
+
+    /** The lowest screen that the drawing knows, where the blocks stand closest. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "iw-rIL-w360dp-h640dp-xhdpi")
+    fun largeNamesOnALowScreen() = renderNames(true, "low")
+
+    /** Names of every length in every state: on one line, inside the screen and clear of what stands around them. */
+    private fun renderNames(dark: Boolean, file: String) {
+        val names = listOf("אמא", "יעל מהעבודה החדשה", "אלכסנדרה בן-ישראל קופמן מהמשרד בתל אביב")
+        fun one(state: LegState, name: String, id: String = "1") = leg(id, state, name).copy(since = if (state == LegState.Ringing || state == LegState.Dialing) 0 else 1000)
+        val states = listOf<Pair<String, (String) -> Board>>(
+            "ringing" to { Board(listOf(one(LegState.Ringing, it)), sound) },
+            "ringing in a call" to { Board(listOf(one(LegState.Active, "דניאל", "2"), one(LegState.Ringing, it)), sound) },
+            "talking" to { Board(listOf(one(LegState.Active, it)), sound) },
+            "muted" to { Board(listOf(one(LegState.Active, it)), sound.copy(muted = true)) },
+            "held" to { Board(listOf(one(LegState.Held, it)), sound) },
+            "two" to { Board(listOf(one(LegState.Held, "דניאל", "2"), one(LegState.Active, it)), sound) },
+            "dialing" to { Board(listOf(one(LegState.Dialing, it)), sound) },
+            "ended" to { Board(listOf(one(LegState.Active, it)), sound).drop("1", 103_000) })
+        lateinit var view: android.view.View
+        board = states[0].second(names[0])
+        ui.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            CompositionLocalProvider(LocalStill provides true) { FlowTheme(dark) { CallScreen(board, hand, beside, now = { 103_000 }) } }
+        }
+        val frames = mutableListOf<android.graphics.Bitmap>()
+        fun frame() { frames += ui.runOnIdle { android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888).also { view.draw(android.graphics.Canvas(it)) } } }
+        fun box(words: String) = ui.onAllNodesWithText(words, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        for ((state, of) in states) for (name in names) {
+            board = of(name); ui.waitForIdle(); frame()
+            val it = box(name)!!
+            assertTrue("$state: $name leaves the screen", it.left >= 0f && it.right <= view.width)
+            val lines = listOf("\u206601:42\u2069", "01:42", "נייד", "נייד \u2022 \u2066054-555-0101\u2069", text(R.string.cannot_hear), text(R.string.held_line), text(R.string.lasted, "\u206601:42\u2069"),
+                text(R.string.call_incoming), text(R.string.call_active), text(R.string.call_dialing), text(R.string.call_held), text(R.string.call_ended), text(R.string.hold), text(R.string.speaker),
+                text(R.string.answer_holds, "דניאל"), text(R.string.end_and_answer, "דניאל"), text(R.string.call_keys))
+            val around = lines.mapNotNull { words -> box(words)?.let { words to it } }
+            assertTrue("$state: nothing to compare with", around.size > 1)
+            for ((words, other) in around) assertFalse("$state: $name $it touches $words $other", it.overlaps(other))
+            for (i in around.indices) for (j in 0 until i) assertFalse("$state, $name: ${around[i]} touches ${around[j]}", around[i].second.overlaps(around[j].second))
+        }
+        // Up to the keypad and back.
+        for (name in names) {
+            board = states[2].second(name); ui.waitForIdle()
+            ui.onNodeWithText(text(R.string.call_keys)).performClick(); ui.waitForIdle(); frame()
+            ui.onNodeWithText(text(R.string.hide_keys)).performClick(); ui.waitForIdle()
+        }
+        val w = 270; val h = frames[0].height * w / frames[0].width
+        val sheet = android.graphics.Bitmap.createBitmap(9 * w, 3 * h, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(sheet); val soft = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        frames.forEachIndexed { i, b -> val x = i / 3 * w; val y = i % 3 * h; canvas.drawBitmap(b, null, android.graphics.Rect(x, y, x + w, y + h), soft) }
+        val folder = java.io.File("build/screens/names").apply { mkdirs() }
+        folder.resolve("$file.webp").outputStream().use { check(sheet.compress(android.graphics.Bitmap.CompressFormat.WEBP_LOSSY, 82, it)) }
+    }
+
     @get:Rule val ui = createComposeRule()
     private val app get() = RuntimeEnvironment.getApplication()
     private val log = mutableListOf<String>()

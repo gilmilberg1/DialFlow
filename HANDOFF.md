@@ -1,8 +1,11 @@
 # DialFlow handoff
+## 0.7.4: the name of the caller is large
+92 units while it rings and 84 during a call, up to 690 wide, see docs/CALLS.md. Pictures and buttons stay where they were.
+
 ## 0.7.3: the bridge between decline and answer is liquid
 The owner found it too static on 2026-12-31, saw an animation of three strengths and chose the gentle one (`FLOW` .55 in CallRibbon.kt). At rest it flows towards the answer, in a pull it thins, swells and trails, after the release it settles softly. `Ribbon` holds the springs and the outline, `flowing` draws it in the colors of `band`, and `band` itself stays as the still picture for LocalStill. The ends lie under both circles in every frame, also on the way back and while the call is being answered: see RibbonTest. Frames of rest, pull and return come from CallScreenTest (`bridgeFlows`, `darkBridgeFlows`) as sheets in build/screens/bridge, and `[frames]` in a commit message prints them to the log of the tests. Version code 28 and the name 0.7.2 belong to a stronger motion of the round buttons that was called off and never left the machine.
 
-After 0.7.3, on this branch and not delivered: the call screen asks whether animations are off each time it comes up. A screen whose call ended behind another app is used again for the next caller and kept the answer from before, so the liquid went on moving after they had been turned off.
+0.7.4 also takes along: the call screen asks whether animations are off each time it comes up. A screen whose call ended behind another app is used again for the next caller and kept the answer from before, so the liquid went on moving after they had been turned off.
 
 ## Selected call controls
 Shared-clock liquid motion only. See docs/CODEX_LIQUID_MOTION_HANDOFF.md and CallScreenTest frames 200–205.
