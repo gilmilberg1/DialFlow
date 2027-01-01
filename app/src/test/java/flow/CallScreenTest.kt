@@ -241,6 +241,76 @@ class CallScreenTest {
         folder.resolve(if (dark) "dark.webp" else "light.webp").outputStream().use { check(sheet.compress(android.graphics.Bitmap.CompressFormat.WEBP_LOSSY, 80, it)) }
     }
 
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "iw-rIL-w384dp-h832dp-xhdpi")
+    fun hangUpIsLiquid() = renderHang(false)
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "iw-rIL-w384dp-h832dp-xhdpi")
+    fun darkHangUpIsLiquid() = renderHang(true)
+
+    /** The button that ends a call: at rest, pulled and let go, pulled all the way, and the end of the call. */
+    private fun renderHang(dark: Boolean) {
+        board = Board(listOf(leg("1", LegState.Active)), sound)
+        lateinit var view: android.view.View
+        ui.mainClock.autoAdvance = false
+        ui.setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            CompositionLocalProvider(LocalStill provides false) { FlowTheme(dark) { CallScreen(board, hand, beside, now = { 103_000 }) } }
+        }
+        ui.mainClock.advanceTimeBy(1400)
+        android.os.SystemClock.sleep(1000)
+        val frames = mutableListOf<android.graphics.Bitmap>()
+        fun frame(after: Long): android.graphics.Bitmap {
+            ui.mainClock.advanceTimeBy(after); ui.waitForIdle()
+            return ui.runOnIdle {
+                val side = view.width * 56 / 100
+                android.graphics.Bitmap.createBitmap(side, view.height * 30 / 100, android.graphics.Bitmap.Config.ARGB_8888).also {
+                    view.draw(android.graphics.Canvas(it).apply { translate(-(view.width - side) / 2f, -view.height * .7f) })
+                }
+            }.also { frames += it }
+        }
+        val rest = List(4) { frame(420) }
+        for ((a, b) in rest.zipWithNext()) assertFalse("the liquid stands still", a.sameAs(b))
+        fun pull(by: Offset, leave: androidx.compose.ui.test.TouchInjectionScope.() -> Unit) {
+            val circle = ui.onNode(hasContentDescription(text(R.string.hang_up)) and hasClickAction())
+            circle.performTouchInput { down(center) }
+            for (i in 1..12) { circle.performTouchInput { moveBy(by * density / 12f, delayMillis = 16) }; if (i % 4 == 0) frame(32) else ui.mainClock.advanceTimeBy(32) }
+            if (by.getDistance() > 72f) { frame(220); ui.onNodeWithText(text(R.string.release_to_hang_up), useUnmergedTree = true).assertExists() }
+            else ui.onNodeWithText(text(R.string.release_to_hang_up), useUnmergedTree = true).assertDoesNotExist()
+            circle.performTouchInput(leave)
+        }
+        pull(Offset(12f, -52f)) { up() }
+        repeat(5) { frame(64) }
+        assertTrue("half a pull ends nothing", log.isEmpty())
+        frame(600)
+        pull(Offset(-16f, -86f)) { up() }
+        assertEquals(listOf("hangUp 1"), log)
+        board = board.drop("1", 207_000)
+        repeat(9) { frame(if (it < 6) 112 else 160) }
+        ui.mainClock.advanceTimeBy(900)
+        assertEquals("the page of an ended call leaves by itself", 1, closed)
+        val w = 320; val h = frames[0].height * w / frames[0].width
+        val sheet = android.graphics.Bitmap.createBitmap(6 * w, (frames.size + 5) / 6 * h, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(sheet); val soft = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        frames.forEachIndexed { i, b -> canvas.drawBitmap(b, null, android.graphics.Rect(i % 6 * w, i / 6 * h, i % 6 * w + w, i / 6 * h + h), soft) }
+        val folder = java.io.File("build/screens/hang").apply { mkdirs() }
+        folder.resolve(if (dark) "hang-dark.webp" else "hang.webp").outputStream().use { check(sheet.compress(android.graphics.Bitmap.CompressFormat.WEBP_LOSSY, 82, it)) }
+    }
+
+    /** A touch on the page of an ended call keeps it open for what somebody is about to do there. */
+    @Test fun touchKeepsAnEndedCall() {
+        ui.mainClock.autoAdvance = false
+        board = Board(listOf(leg("1", LegState.Active)), sound)
+        ui.setContent { CompositionLocalProvider(LocalStill provides true) { FlowTheme(false) { CallScreen(board, hand, beside, now = { 103_000 }) } } }
+        ui.mainClock.advanceTimeBy(500)
+        board = board.drop("1", 207_000)
+        ui.mainClock.advanceTimeBy(700); android.os.SystemClock.sleep(700)
+        ui.onRoot().performTouchInput { click(Offset(width / 2f, height * .3f)) }
+        ui.mainClock.advanceTimeBy(2500)
+        assertEquals("it left under the finger", 0, closed)
+        ui.mainClock.advanceTimeBy(2500)
+        assertEquals("it stays for good", 1, closed)
+    }
+
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun bridgeRestsWithoutAnimations() {
         show(Board(listOf(leg("1", LegState.Ringing)), sound))
@@ -329,12 +399,14 @@ class CallScreenTest {
         override fun sims(id: String) = listOf(Sim("a", "Partner"), Sim("b", "Cellcom"))
     }
     private var locked = false
+    private var closed = 0
     private val beside = object : Turn {
         override fun canPreviewSms() = !locked
         override fun showReplies(show: () -> Unit) { if (!locked) show() }
         override fun chat(leg: Leg) { log += "chat ${leg.id}" }
         override fun message(leg: Leg) { log += "message ${leg.id}" }
         override fun favorites() { log += "favorites" }
+        override fun close() { closed++ }
         override fun redial(leg: Leg) { log += "redial ${leg.id}" }
     }
     private val everything = setOf(Can.Hold, Can.Mute, Can.Message, Can.Merge)

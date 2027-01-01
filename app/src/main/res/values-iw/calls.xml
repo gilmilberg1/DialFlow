@@ -37,6 +37,7 @@
   <string name="answer">מענה</string>
   <string name="decline">דחייה</string>
   <string name="hang_up">נתק</string>
+  <string name="release_to_hang_up">שחרר לניתוק</string>
   <string name="redial">חיוג חוזר</string>
   <string name="quick_chat">וואטסאפ מהיר</string>
   <string name="reply">השב בהודעה</string>

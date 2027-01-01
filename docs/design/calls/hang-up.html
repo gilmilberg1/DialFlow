@@ -1,0 +1,69 @@
+<style>
+.hg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hg p{margin:0 0 6px;font-size:14px;font-weight:500;color:var(--text-primary);text-align:center}
+.hg canvas{display:block;width:100%;border-radius:12px;border:.5px solid var(--border);touch-action:none;cursor:grab}
+</style>
+<div dir="rtl">
+<h2 class="sr-only">השוואה מונפשת של כפתור הניתוק ומסך סיום השיחה: היום מול ההצעה</h2>
+<div class="hg"><div><p>היום</p><canvas id="ha" role="img" aria-label="היום: כפתור אדום שטוח, ומסך הסיום נשאר ארבע שניות"></canvas></div>
+<div><p>ההצעה</p><canvas id="hb" role="img" aria-label="ההצעה: כפתור זכוכית עם נוזל אדום שנושם ונמתח כלפי מעלה, ומסך הסיום נעלם אחרי שנייה וחצי"></canvas></div></div>
+<button id="hp" style="width:100%;min-height:44px;margin-top:10px">עצור</button>
+</div>
+<script>
+(function(){
+const END="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z",
+CALL="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z";
+const W=380,H=470,X=190,Y=362,R=58.5,NEED=132,PI=Math.PI,cl=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=z=>{z=cl(z,0,1);return z*z*(3-2*z)},css=(c,a)=>`rgba(${c},${a})`;
+const RED='226,38,42',SOFT='240,92,90',GO='33,159,80',INK='15,18,20',MUTE='106,105,100';
+const root=document.documentElement,still=root.hasAttribute('data-reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+let t=0,run=!still,last=0;
+const P=[['ha',false,4],['hb',true,1.5]].map(([id,neu,stay])=>({el:document.getElementById(id),neu,stay,y:0,v:0,l:0,held:false,ended:-1,c0:0,man:false,from:0,free:0}));
+function fit(){const d=devicePixelRatio||1;P.forEach(p=>{const w=p.el.clientWidth||170;p.el.style.height=w*H/W+'px';p.el.width=w*d;p.el.height=w*H/W*d})}
+function word(c,s,x,y,z,col,a,b){c.globalAlpha=a==null?1:a;c.fillStyle=col;c.font=(b||400)+' '+z+'px sans-serif';c.textAlign='center';c.direction='rtl';c.fillText(s,x,y);c.globalAlpha=1}
+function disc(c,x,y,r,q){c.fillStyle=q;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function halo(c,x,y,a,b,col,al){const g=c.createRadialGradient(x,y,a,x,y,b);g.addColorStop(0,css(col,al));g.addColorStop(1,css(col,0));disc(c,x,y,b,g)}
+function sign(c,d,x,y,z,rot){c.save();c.translate(x,y);c.rotate(rot||0);c.scale(z/24,z/24);c.translate(-12,-12);c.fillStyle='#fff';c.fill(new Path2D(d));c.restore()}
+function ring(c,x,y,r,z,col){if(z>0){c.strokeStyle=css(col,1);c.lineWidth=5;c.lineCap='round';c.beginPath();c.arc(x,y,r,-PI/2,-PI/2+2*PI*z);c.stroke()}}
+function glass(c,x,y,r,col,lvl,f){
+ disc(c,x,y,r+6,'rgba(255,255,255,.95)');const g=c.createLinearGradient(x,y-r,x,y+r);g.addColorStop(0,css(col===GO?'120,205,150':SOFT,.72));g.addColorStop(1,css(col,.9));disc(c,x,y,r,g);
+ c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();
+ for(const [o,al,sp] of [[0,.45,1.9],[7,.85,2.6]]){c.beginPath();c.moveTo(x-r,y+r);for(let i=0;i<=24;i++){const q=i/24,px=x-r+2*r*q;c.lineTo(px,y+r-2*r*lvl+o+4.5*Math.sin(q*6.5+t*sp+o)+f*6*Math.sin(q*11-t*9))}c.lineTo(x+r,y+r);c.closePath();c.fillStyle=css(col,al);c.fill()}
+ for(let i=0;i<4;i++){const a=(t/3.2+i*.27)%1;disc(c,x-30+i*20+4*Math.sin(t*2+i),y+r-a*2*r*lvl,2.4,css('255,255,255',.5*Math.sin(PI*a)))}
+ c.restore();c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=3.5;c.lineCap='round';c.beginPath();c.arc(x,y,r-9,PI*1.13,PI*1.42);c.stroke()}
+function draw(p){const c=p.el.getContext('2d'),k=p.el.width/W;c.setTransform(k,0,0,k,0,0);c.fillStyle='#f5f4ef';c.fillRect(0,0,W,H);
+ const e=p.ended<0?-1:t-p.ended,off=e<0?0:ease((e-p.stay)/.35);c.globalAlpha=1;
+ c.fillStyle='#fcfcfa';c.beginPath();c.moveTo(0,Y+28);c.quadraticCurveTo(X,Y-24,W,Y+28);c.lineTo(W,H);c.lineTo(0,H);c.fill();
+ word(c,'אמא',X,62,44,css(INK,1),1,700);
+ if(e<0)word(c,'02:14',X,100,25,css('25,133,65',1),1,500);else{word(c,'השיחה הסתיימה',X,100,25,css(MUTE,1),1);word(c,'נסגר בעוד '+Math.max(0,p.stay-e).toFixed(1),X,132,20,css(MUTE,1),off?0:.85)}
+ const x=X,y=Y+p.y,l=p.l,done=e<0?0:ease(e/.45);
+ if(!p.neu){
+  if(l>0){disc(c,X,Y,R,css(RED,.15));c.strokeStyle=css(RED,.24);c.lineWidth=R*.68;c.lineCap='round';c.beginPath();c.moveTo(X,Y);c.lineTo(x,y);c.stroke()}
+  halo(c,x,y+5,42,70,'31,41,55',.2);disc(c,x,y,R,css(done>.5?GO:RED,1));ring(c,x,y,R+8,l,RED);sign(c,done>.5?CALL:END,x,y,62);
+  word(c,done>.5?'חיוג חוזר':'נתק',X,Y+88,24,css('70,77,76',1));
+ }else{
+  const b=.5+.5*Math.sin(t*2.2),col=done>.5?GO:RED;
+  if(e<0&&!p.held&&l<.02)for(let i=0;i<3;i++){const a=(t/1.9+i/3)%1,yy=Y-R-22-a*58;c.strokeStyle=css(RED,.6*Math.sin(PI*a));c.lineWidth=4.5;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(X-11,yy+7);c.lineTo(X,yy-3);c.lineTo(X+11,yy+7);c.stroke()}
+  if(p.y<-4){const d=-p.y,w0=R*(1-.25*l),n=Math.max(7,R*.62*(1-d/210)),g=c.createLinearGradient(0,Y+R,0,y);g.addColorStop(0,css(SOFT,.25));g.addColorStop(1,css(RED,.75));
+   const wob=5*Math.sin(t*6);c.fillStyle=g;c.beginPath();c.moveTo(X-w0,Y+22);c.bezierCurveTo(X-w0*.5,Y-6,X-n+wob,Y-d*.3,X-n+wob,Y-d*.5);c.bezierCurveTo(X-n+wob,Y-d*.75,x-R*.75,y+R*.9,x-R*.9,y+10);c.lineTo(x+R*.9,y+10);c.bezierCurveTo(x+R*.75,y+R*.9,X+n+wob,Y-d*.75,X+n+wob,Y-d*.5);c.bezierCurveTo(X+n+wob,Y-d*.3,X+w0*.5,Y-6,X+w0,Y+22);c.quadraticCurveTo(X,Y+50,X-w0,Y+22);c.fill()}
+  halo(c,x,y,40,88+6*b+16*l,col,.3+.12*b+.22*l);
+  if(e>=0&&e<.9){const q=e/.9;c.strokeStyle=css(RED,.55*(1-q));c.lineWidth=4*(1-q)+1;c.beginPath();c.arc(x,y,R+6+70*ease(q),0,7);c.stroke()}
+  glass(c,x,y,R*(1+.07*l+(e<0?.012*b:0)),col,e<0?.74+.26*l:.12+.62*ease((e-.3)/.5),l);
+  ring(c,x,y,R*(1+.07*l)+13,l,RED);sign(c,done>.5?CALL:END,x,y,62,e<0?0:(done>.5?0:-.5*done));
+  word(c,done>.5?'חיוג חוזר':l>=1?'שחרר לניתוק':'נתק',X,Y+88,24,css(l>=1&&e<0?RED:'70,77,76',1),1,l>=1&&e<0?700:400);
+ }
+ if(off){c.globalAlpha=off;c.fillStyle='#e9ece8';c.fillRect(0,0,W,H);c.globalAlpha=1;word(c,'המסך נסגר',X,H/2,26,css(MUTE,1),off)}
+}
+function hang(p){p.ended=t;p.held=false}
+function step(p,d){if(!p.man){const q=(t-p.c0)%11;if(p.ended>=0&&(q<.1||t-p.ended>7)){p.ended=-1;p.y=p.l=p.v=0}
+  if(p.ended<0){if(q>3&&q<4.9){p.held=true;const z=ease((q-3)/1.3);p.y=-148*z;p.l=cl(148*z/NEED,0,1)}else if(p.held&&q>=4.9)hang(p)}}
+ if(!p.held){p.v+=(-300*p.y-(p.neu?17:34)*p.v)*d;p.y+=p.v*d;p.l+=(0-p.l)*Math.min(1,d*13)}
+ if(p.man&&!p.held&&t>p.free){p.man=false;p.c0=t-.2;p.ended=-1}}
+function adv(d){t+=d;const n=Math.ceil(d/.005);P.forEach(p=>{for(let i=0;i<n;i++)step(p,d/n)})}
+function loop(now){const d=Math.min(.05,(now-last)/1000||0);last=now;if((run||P.some(p=>p.man))&&d){adv(d);P.forEach(draw)}requestAnimationFrame(loop)}
+P.forEach(p=>{p.el.addEventListener('pointerdown',e=>{const r=p.el.getBoundingClientRect(),k=W/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;if(Math.hypot(x-X,y-Y)>85||p.ended>=0)return;p.el.setPointerCapture(e.pointerId);p.man=p.held=true;p.from=y;p.k=k;p.r=r;p.y=0;p.l=0;p.mv=0});
+ p.el.addEventListener('pointermove',e=>{if(!p.man||!p.held)return;const y=(e.clientY-p.r.top)*p.k-p.from;p.mv=Math.max(p.mv,Math.abs(y));p.y=y<0?Math.max(y,-162):y*.12;p.l=cl(-y/NEED,0,1)});
+ p.el.addEventListener('pointerup',()=>{if(!p.man||!p.held)return;if(p.l>=1||p.mv<14)hang(p);p.held=false;p.free=t+(p.ended>=0?p.stay+1.4:2)});
+ p.el.addEventListener('pointercancel',()=>{p.held=false;p.free=t+1})});
+const hp=document.getElementById('hp'),nm=()=>hp.textContent=run?'עצור':'הפעל';hp.onclick=()=>{run=!run;nm()};nm();
+addEventListener('resize',()=>{fit();P.forEach(draw)});fit();P.forEach(draw);requestAnimationFrame(loop);window.__h={adv,draw:()=>P.forEach(draw),off(){run=false}};
+})();
+</script>

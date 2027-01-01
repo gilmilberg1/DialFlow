@@ -162,7 +162,7 @@ sh input tap $hide; sleep 1.5
 sh input tap $hold; expect "hold" until_phone ON_HOLD; sleep 2.5; shot 14-hold
 sh input tap $hold; expect "resume" until_phone ACTIVE
 
-sh "input tap $red; input tap $red"; expect "hung up" until_phone ""; sleep 1; shot 24-ended
+sh "input tap $red; input tap $red"; expect "hung up" until_phone ""; shot 24-ended
 sleep 1.5; expect "a second tap on hang up calls nobody" until_phone ""
 sleep 4; expect "the end leaves by itself" not_in_front CallActivity
 

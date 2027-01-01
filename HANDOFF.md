@@ -1,4 +1,7 @@
 # DialFlow handoff
+## 0.7.5: the button that hangs up is liquid, and the end leaves sooner
+Drawing approved by the owner on 2027-01-01: docs/design/calls/hang-up.html (open it in a browser). `hangGlass`, `hangHint` and `hangNeck` in CallGlass.kt draw it, `Bottom` in CallScreen.kt moves it. Tap, threshold and guard are as before. The page of an ended call stays 1.5 s (`END_MS`), and 4 s after a touch on it (`END_TOUCHED_MS`), so that "call again" can still be reached.
+
 ## 0.7.4: the name of the caller is large
 92 units while it rings and 84 during a call, up to 690 wide, see docs/CALLS.md. Pictures and buttons stay where they were.
 

@@ -37,6 +37,7 @@
   <string name="answer">Answer</string>
   <string name="decline">Decline</string>
   <string name="hang_up">Hang up</string>
+  <string name="release_to_hang_up">Release to hang up</string>
   <string name="redial">Call again</string>
   <string name="quick_chat">Quick WhatsApp</string>
   <string name="reply">Reply by message</string>

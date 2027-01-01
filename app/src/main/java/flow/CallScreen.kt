@@ -69,7 +69,11 @@ private object Nobody : Hand {
 }
 
 /** How long the end of a call stays before the screen leaves by itself. */
-const val END_MS = 4000
+const val END_MS = 1500
+/** Somebody who touches the page of an ended call wants something of it, so it stays this long after each touch. */
+const val END_TOUCHED_MS = 4000
+/** A touch this soon after the end was still meant for the call. */
+private const val END_DEAF_MS = 500L
 
 /** Nothing moves by itself. For tests, for pictures, and for a phone whose owner has switched animations off. */
 val LocalStill = staticCompositionLocalOf { false }
@@ -157,13 +161,19 @@ fun CallScreen(board: Board, hand: Hand? = null, beside: Turn = object : Turn {}
         CompositionLocalProvider(LocalPaper provides paper, LocalTint provides tint, LocalPageSide provides side, LocalLayoutDirection provides LayoutDirection.Ltr,
             LocalDensity provides Density(density.density, letters)) {
             // Physical left and right are the same in every language, so everything inside is placed from the left.
-            Box(Modifier.fillMaxSize()) { Scenery(board, desk, beside, clock, covered, vibrate, keysOpen, (foot / paper.k - 66f).coerceIn(0f, 70f), now) }
+            val touch = remember { Touch() }
+            Box(Modifier.fillMaxSize().pointerInput(touch) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); touch.came() } }) {
+                Scenery(board, desk, beside, clock, covered, vibrate, keysOpen, (foot / paper.k - 66f).coerceIn(0f, 70f), touch, now)
+            }
         }
     }
 }
 
+/** Tells the page that a finger came down anywhere on it. */
+private class Touch { var came: () -> Unit = {} }
+
 @Composable
-private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: State<Float>, covered: Boolean, vibrate: Boolean, keysOpen: Boolean, foot: Float, now: () -> Long) {
+private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: State<Float>, covered: Boolean, vibrate: Boolean, keysOpen: Boolean, foot: Float, touch: Touch, now: () -> Long) {
     val paper = LocalPaper.current
     val tint = LocalTint.current
     val still = LocalStill.current
@@ -217,8 +227,15 @@ private fun BoxScope.Scenery(board: Board, hand: Hand, beside: Turn, clock: Stat
     LaunchedEffect(leg.id, other?.id) { places.keys.retainAll(setOfNotNull(leg.id, other?.id)) }
 
     val closing = remember(leg.id) { Animatable(0f) }
-    if (scene == Scene.Ended) LaunchedEffect(leg.id) {
-        if (still) { closing.snapTo(.65f); delay(END_MS.toLong()) } else closing.animateTo(1f, tween(END_MS, easing = LinearEasing))
+    var touched by remember(leg.id) { mutableIntStateOf(0) }
+    val ended = remember(leg.id, scene == Scene.Ended) { android.os.SystemClock.uptimeMillis() }
+    SideEffect { touch.came = { if (scene == Scene.Ended && android.os.SystemClock.uptimeMillis() - ended > END_DEAF_MS) touched++ } }
+    if (scene == Scene.Ended) LaunchedEffect(leg.id, touched) {
+        val time = if (touched == 0) END_MS else END_TOUCHED_MS
+        if (still) { closing.snapTo(.65f); delay(time.toLong()) } else {
+            if (touched > 0) closing.animateTo(0f, tween(180))
+            closing.animateTo(1f, tween(time, easing = LinearEasing))
+        }
         beside.close()
     }
 
@@ -809,8 +826,8 @@ private class HandleMotion {
 }
 
 @Composable
-private fun HandleMotion.position(): State<Offset> =
-    animateOffsetAsState(drag, if (held || LocalStill.current) snap() else spring(.83f, 430f), label = "handle")
+private fun HandleMotion.position(loose: Boolean = false): State<Offset> =
+    animateOffsetAsState(drag, if (held || LocalStill.current) snap() else if (loose) spring(.49f, 300f) else spring(.83f, 430f), label = "handle")
 
 @Composable
 private fun HandleMotion.light(): State<Float> =
@@ -827,10 +844,13 @@ private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, ov
     val green = remember(leg.id, incoming) { HandleMotion() }
     val red = remember(leg.id, incoming, closed, board.ends?.id) { HandleMotion() }
     val greenPos by green.position()
-    val redPos by red.position()
+    val redPos by red.position(!incoming)
     val greenLight by green.light()
     val redLight by red.light()
     val still = LocalStill.current
+    val after = remember(leg.id) { Animatable(0f) }
+    LaunchedEffect(leg.id, closed) { if (!closed) after.snapTo(0f) else if (still) after.snapTo(1f) else after.animateTo(1f, tween(900, easing = LinearEasing)) }
+    val glassy = remember { derivedStateOf { 1f - rings.value } }
     val bridge = remember(leg.id) { Ribbon() }
     Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val open = rings.value
@@ -866,11 +886,19 @@ private fun Bottom(board: Board, leg: Leg, shift: Float, rings: State<Float>, ov
     val redials = !closed || (leg.number.isNotEmpty() && leg.shown == Shown.Number)
     if (redials) {
         val fill = androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.lerp(tint.red, tint.redSoft, rings.value), tint.go, over.value * (1f - rings.value))
-        BigCircle({ Offset(paper.cx - 185.5f * rings.value, shift + 1179f + 1.5f * rings.value) }, { 1f }, 58.5f - 10.5f * rings.value, fill, if (closed) CallGlyphs.handset else CallGlyphs.down, 62f - 6f * rings.value, text, true, clock, if (incoming) guard else turned, incoming,
-            when { incoming -> CallHandle.Decline; closed -> CallHandle.Redial; else -> CallHandle.HangUp }, vibrate, onPull, red, redPos, redLight) {
+        // The sign of the end falls over before the one for calling again takes its place.
+        val fallen = closed && after.value > .25f
+        // Nobody is asked to pull while the finger is on it, over the keys, or while digits wait for a yes in the same place.
+        if (!incoming && !closed && !keys && leg.digits == null) {
+            val hint by animateFloatAsState(if (red.held || redPos.y < -1f) 0f else 1f, if (still) snap() else tween(200), label = "hint")
+            Canvas(Modifier.at(paper.cx, shift + 1179f).size(u(150f)).clearAndSetSemantics {}) { hangHint(tint, clock.value, hint * glassy.value) }
+        }
+        BigCircle({ Offset(paper.cx - 185.5f * rings.value, shift + 1179f + 1.5f * rings.value) }, { 1f }, 58.5f - 10.5f * rings.value, fill, if (fallen) CallGlyphs.handset else CallGlyphs.down, 62f - 6f * rings.value, text, true, clock, if (incoming) guard else turned, incoming,
+            when { incoming -> CallHandle.Decline; closed -> CallHandle.Redial; else -> CallHandle.HangUp }, vibrate, onPull, red, redPos, redLight, glassy, if (closed) after.asState() else null) {
             when { incoming -> hand.decline(leg.id); closed -> beside.redial(leg); else -> (live.ends ?: leg).let { hand.hangUp(it.id) } }
         }
-        Word(text, 23.5f, tint.soft, Modifier.at(paper.k) { Offset(paper.cx - 185.5f * rings.value, shift + 1265f) }.clearAndSetSemantics {})
+        val armed = !incoming && !closed && red.amount >= 1f
+        Word(if (armed) stringResource(R.string.release_to_hang_up) else text, 23.5f, if (armed) tint.red else tint.soft, Modifier.at(paper.k) { Offset(paper.cx - 185.5f * rings.value, shift + 1265f) }.clearAndSetSemantics {}, if (armed) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
@@ -885,7 +913,9 @@ private fun SideAction(x: Float, shift: Float, icon: ImageVector, label: String,
 
 /** A large round button. While someone calls it breathes in its own light and takes no touch from a pocket. */
 @Composable
-private fun BigCircle(spot: () -> Offset, size: () -> Float, radius: Float, fill: Color, icon: ImageVector, sign: Float, label: String, enabled: Boolean, clock: State<Float>, guard: PocketGuard, glows: Boolean, handle: CallHandle, vibrate: Boolean, onPull: (Float) -> Unit, motion: HandleMotion, offset: Offset, light: Float, act: () -> Unit) {
+private fun BigCircle(spot: () -> Offset, size: () -> Float, radius: Float, fill: Color, icon: ImageVector, sign: Float, label: String, enabled: Boolean, clock: State<Float>, guard: PocketGuard, glows: Boolean, handle: CallHandle, vibrate: Boolean, onPull: (Float) -> Unit, motion: HandleMotion, offset: Offset, light: Float,
+                      /** How much of it is the liquid glass of the running call, and how long ago that call ended, see [hangGlass]. */
+                      glassy: State<Float>? = null, after: State<Float>? = null, act: () -> Unit) {
     val paper = LocalPaper.current
     val tint = LocalTint.current
     val source = remember { MutableInteractionSource() }
@@ -940,14 +970,10 @@ private fun BigCircle(spot: () -> Offset, size: () -> Float, radius: Float, fill
         }
         .clickable(source, null, enabled, role = androidx.compose.ui.semantics.Role.Button) { latest() }
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        if (!glows && progress > 0f) Canvas(Modifier.matchParentSize()) {
-            val r = radius * this.size.width / 150f
-            drawCircle(fill.copy(alpha = .15f), r)
-            drawLine(fill.copy(alpha = .24f), center, center + motion.drag, r * .68f, StrokeCap.Round)
-        }
+        if (glassy != null && offset.y < 0f) Canvas(Modifier.matchParentSize()) { hangNeck(tint, clock.value, offset, light, glassy.value) }
         Box(Modifier.matchParentSize().graphicsLayer {
             translationX = offset.x; translationY = offset.y
-            val s = size() * (press + light * if (handle == CallHandle.Decline) .38f else .17f)
+            val s = size() * (press + light * when { handle == CallHandle.Decline -> .38f; glassy != null -> .07f + 1f - press; else -> .17f })
             scaleX = s; scaleY = s; alpha = (s * 1.4f).coerceIn(0f, 1f)
         }, contentAlignment = Alignment.Center) {
             Canvas(Modifier.matchParentSize()) {
@@ -957,15 +983,17 @@ private fun BigCircle(spot: () -> Offset, size: () -> Float, radius: Float, fill
                     drawCircle(Brush.radialGradient(.5f to fill.copy(alpha = .34f + .12f * beat), 1f to fill.copy(alpha = 0f), center = center + Offset(0f, 3f * k), radius = 75f * k), 75f * k, center + Offset(0f, 3f * k))
                     drawCircle(if (tint.dark) tint.sheet else Color.White, 57f * k)
                     drawCircle(fill, (54f + 2f * beat) * k, alpha = .28f)
-                } else drawCircle(Brush.radialGradient(.72f to Color(0xff1f2937).copy(alpha = .2f), 1f to Color(0x001f2937), center = center + Offset(0f, 5f * k), radius = 70f * k), 70f * k, center + Offset(0f, 5f * k))
-                drawCircle(fill, radius * k)
+                } else if (glassy == null) drawCircle(Brush.radialGradient(.72f to Color(0xff1f2937).copy(alpha = .2f), 1f to Color(0x001f2937), center = center + Offset(0f, 5f * k), radius = 70f * k), 70f * k, center + Offset(0f, 5f * k))
+                val glass = glassy?.value ?: 0f
+                if (glass < 1f) drawCircle(fill, radius * k)
+                if (glass > 0f) hangGlass(tint, clock.value, light, after != null, after?.value ?: 0f, glass)
                 if (progress > 0f) {
-                    val rim = (radius + 8f) * k
+                    val rim = (radius + if (glass > .5f) 13f else 8f) * k
                     drawArc(fill, -90f, 360f * progress, false, center - Offset(rim, rim),
                         Size(2 * rim, 2 * rim), style = Stroke(5f * k, cap = StrokeCap.Round))
                 }
             }
-            Icon(icon, null, Modifier.size(u(sign)), tint = Color.White)
+            Icon(icon, null, Modifier.size(u(sign)).graphicsLayer { val a = after?.value ?: 0f; if (a < .25f) rotationZ = -28.6f * (a * 2f).coerceAtMost(1f) }, tint = Color.White)
         }
     }
 }
