@@ -66,6 +66,9 @@ start 5; gsm call 0545550101; expect "a call rings" ringing; sleep 2; expect "ou
 echo "== with the full dialer on"
 sh pm enable $pkg/flow.PhoneDoor > /dev/null; sh cmd role add-role-holder android.app.role.DIALER $pkg; sh pm grant $pkg android.permission.POST_NOTIFICATIONS
 expect "DialFlow is the phone app" test "$(holder)" == "$pkg"
+# The call before the switch was missed with the phone's own dialer, so its note may still stand.
+theirs() { sh dumpsys notification --noredact | tr -d '\r' | grep -oE "NotificationRecord\(0x[0-9a-f]+: pkg=[a-z.A-Z0-9]+ .*id=[0-9-]+" | grep -v "pkg=$pkg" | grep -iE "telecom|dialer" | sed 's/0x[0-9a-f]*//' | sort; }
+others=$(theirs)
 sh input keyevent HOME; sleep 2; gsm call 0545550102; ringing; sleep 3; shot 4-call-in-use
 expect "in use: our service has the call" bound; expect "in use: the call screen opens by itself" in_front CallActivity; expect "in use: the caller is named" bash -c "adb shell dumpsys notification --noredact < /dev/null | grep -A40 'pkg=$pkg' | grep -q Ben"
 gsm cancel 0545550102; sleep 2; shot 6-missed-top
@@ -73,9 +76,20 @@ notes() { sh dumpsys notification --noredact | tr -d '\r'; }
 ours() { notes | grep -A45 "pkg=$pkg" | grep -A45 "channel=missed" | grep -q "$1"; }
 for _ in $(seq 10); do ours Ben && break; sleep .5; done
 expect "missed: our note names the caller" ours Ben
-expect "missed: the phone shows no second note" nope bash -c "adb shell dumpsys notification < /dev/null | grep NotificationRecord | grep -v 'pkg=$pkg' | grep -qiE 'telecom|dialer'"
+echo "others before: $others"; echo "others after: $(theirs)"
+expect "missed: the phone shows no second note" test "$(theirs)" == "$others"
 sleep 6; sh cmd statusbar expand-notifications; sleep 3; shot 7-missed-list; sh cmd statusbar collapse; sleep 2
 sh settings put global stay_on_while_plugged_in 0; sh locksettings set-pin 1234 > /dev/null; sh input keyevent SLEEP; sleep 3
 gsm call 0545550103; ringing; expect "locked: the call screen opens by itself" in_front CallActivity; sleep 6; shot 5-call-locked; gsm cancel 0545550103; sleep 3
 sh logcat -d -s AndroidRuntime:E > shots/crashes.txt; expect "no crash" nope grep -q "$pkg" shots/crashes.txt; tail -5 shots/crashes.txt
+# The pictures of the note go into the log as well, small.
+python3 -c "import PIL" 2>/dev/null || python3 -m pip install -q --break-system-packages pillow
+for n in 6-missed-top 7-missed-list; do python3 - "shots/$n.png" <<'P' || true
+import sys,io,base64
+from PIL import Image
+i=Image.open(sys.argv[1]).convert("RGB"); i=i.crop((0,0,i.width,i.height*6//10)); i.thumbnail((620,900)); o=io.BytesIO(); i.save(o,"webp",quality=80)
+print("SHEET "+sys.argv[1].split("/")[-1][:-4]+".webp"); b=base64.b64encode(o.getvalue()).decode()
+for k in range(0,len(b),4000): print("B64 "+b[k:k+4000])
+P
+done
 exit $bad
