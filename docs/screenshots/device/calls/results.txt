@@ -70,5 +70,10 @@ PASS liquid: hold moves
 PASS liquid: nothing is drawn with the screen off
 PASS liquid: nothing is drawn behind another app
 PASS liquid: still when Android's animations are off
+PASS missed: looking at the calls took the old note away
+PASS missed: one caller stands in our note
+FAIL missed: the phone shows a second note
+FAIL missed: seen means gone
+FAIL missed: calling back takes the note away
 PASS off: the phone's own dialer is back with one tap
 PASS off again: our service stays out
