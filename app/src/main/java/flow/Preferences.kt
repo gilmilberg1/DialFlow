@@ -9,6 +9,8 @@ val WAVE = booleanPreferencesKey("wave_navigation")
 val Context.store by preferencesDataStore("options")
 /** When the calls page was last looked at. */
 val SEEN = longPreferencesKey("seen")
+/** The newest call the note about missed calls no longer speaks of, see [Missed]. */
+val NOTE_SEEN = longPreferencesKey("note_seen")
 /** The bubble of a running call, wanted unless it was turned off. [FLOAT_ASKED] once the app has explained it. */
 val FLOAT = booleanPreferencesKey("float_call")
 val FLOAT_ASKED = booleanPreferencesKey("float_asked")

@@ -28,6 +28,7 @@ class MissedTest {
         assertEquals("called back since", listOf("0545550101"), unanswered(calls + Recent("0545550102", null, Kind.Out, 95)).map { it.number })
         assertEquals("only what came after the last talk counts", 1, unanswered(listOf(missed("0545550101", 90), Recent("0545550101", null, Kind.In, 85), missed("0545550101", 80))).single().count)
         assertEquals("hidden callers stand together", 2, unanswered(listOf(missed("", 90), missed("", 80))).single().count)
+        assertEquals("what was seen does not come back with the next call", listOf(Caller("0545550102", null, 95, 1)), unanswered(calls + missed("0545550102", 95), 90))
         assertTrue(unanswered(emptyList()).isEmpty())
     }
 

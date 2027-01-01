@@ -17,6 +17,7 @@ import android.widget.RemoteViews
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.PathParser
+import androidx.datastore.preferences.core.edit
 import kotlin.math.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -25,11 +26,11 @@ import kotlinx.coroutines.sync.*
 /** Somebody who could not reach the owner: the newest call and how many there were. */
 data class Caller(val number: String, val name: String?, val time: Long, val count: Int)
 
-/** Who is still waiting for an answer, the newest first. Whoever was called back or has got through since is not. */
-fun unanswered(calls: List<Recent>): List<Caller> = calls.sortedByDescending { it.time }
+/** Who is still waiting for an answer, the newest first. Whoever was called back or has got through since is not, and nobody up to [since]. */
+fun unanswered(calls: List<Recent>, since: Long = 0L): List<Caller> = calls.sortedByDescending { it.time }
     .groupBy { if (it.number.isEmpty()) "" else tail(it.number).ifEmpty { it.number } }.values
     .mapNotNull { all ->
-        val fresh = all.takeWhile { it.fresh }
+        val fresh = all.takeWhile { it.fresh && it.time > since }
         fresh.firstOrNull()?.let { Caller(it.number, fresh.firstNotNullOfOrNull { c -> c.name }, it.time, fresh.size) }
     }
 
@@ -51,8 +52,9 @@ object Missed {
     /** Shows what Android counted. [number] is the caller when there is only one. */
     suspend fun tell(context: Context, count: Int, number: String?) = turn.withLock {
         if (count == 0) return@withLock cancel(context)
-        val people = people(context).ifEmpty { listOf(Caller(number.orEmpty(), null, System.currentTimeMillis(), max(1, count))) }
-        post(context, people)
+        val people = people(context) ?: listOf(Caller(number.orEmpty(), null, System.currentTimeMillis(), max(1, count)))
+        // Android goes on counting calls that were seen here long ago, see [clear].
+        if (people.isEmpty()) cancel(context) else post(context, people)
     }
 
     /** After a call: whoever was on the line is no longer waiting. Only when the note stands. */
@@ -62,15 +64,25 @@ object Missed {
         scope.launch {
             // Android writes the call down a moment after it has ended.
             delay(1500)
-            turn.withLock { if (stands(app)) { val left = people(app); if (left.isEmpty()) clear(app) else post(app, left) } }
+            turn.withLock { if (stands(app)) { val left = people(app) ?: return@withLock; if (left.isEmpty()) clear(app) else post(app, left) } }
         }
     }
 
-    /** Takes the note away, here and in the phone's own book. */
+    /**
+     * Takes the note away. Android leaves it to the phone app to mark the calls as seen in its book. This app only reads
+     * that book, so it remembers by itself up to which call everything was seen.
+     */
     @SuppressLint("MissingPermission") // Android allows it to the phone app. For everybody else it is refused, which is caught.
     fun clear(context: Context) {
         cancel(context)
         try { if (PhoneRole(context).ours()) context.getSystemService(TelecomManager::class.java)?.cancelMissedCallsNotification() } catch (_: RuntimeException) {}
+        val app = context.applicationContext
+        if (app.unlocked) scope.launch {
+            // The time of the newest call in the book and not of now: one that is ringing at this moment has not been seen.
+            val history = DeviceHistory(app)
+            val last = quietly { if (history.allowed()) history.load().maxOfOrNull { it.time } else null } ?: return@launch
+            quietly { app.store.edit { if (last > (it[NOTE_SEEN] ?: 0L)) it[NOTE_SEEN] = last } }
+        }
     }
 
     /** Without the right to show notifications the phone has to do it, or nobody would. */
@@ -86,10 +98,11 @@ object Missed {
 
     private fun stands(context: Context) = try { context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == ID } } catch (_: RuntimeException) { false }
     private fun cancel(context: Context) { try { context.getSystemService(NotificationManager::class.java).cancel(ID) } catch (_: RuntimeException) {} }
-    private suspend fun people(context: Context): List<Caller> {
-        if (!context.unlocked) return emptyList()
+    /** Nobody is an empty list, and null when the book can't be read. */
+    private suspend fun people(context: Context): List<Caller>? {
+        if (!context.unlocked) return null
         val history = DeviceHistory(context)
-        return withTimeoutOrNull(3000) { quietly { if (history.allowed()) unanswered(history.load()) else null } }.orEmpty()
+        return withTimeoutOrNull(3000) { quietly { if (history.allowed()) context.store.data.first().let { unanswered(history.load(), it[NOTE_SEEN] ?: it[SEEN] ?: 0L) } else null } }
     }
 
     private suspend fun post(context: Context, people: List<Caller>) {

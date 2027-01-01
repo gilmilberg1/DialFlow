@@ -315,6 +315,7 @@ expect "bubble: not allowed, the call goes on without it" until_phone ACTIVE; ex
 step "Missed calls"
 # Our own note instead of the phone's, with a number for the icon. See Missed.kt.
 note() { sh dumpsys notification --noredact | tr -d '\r' | grep -F "Notification(channel=missed " | head -1; }
+note_says() { sh dumpsys notification --noredact | tr -d '\r' | awk '/NotificationRecord\(/{on=/channel=missed /} on' | { grep "android.title=.*$1" || true; }; }
 missed() { gsm call "$1"; until_phone RINGING || true; sleep 2; finish "$1"; until_phone "" || true; }
 theirs() { sh dumpsys notification --noredact | tr -d '\r' | grep -oE "NotificationRecord\(0x[0-9a-f]+: pkg=[a-z.A-Z0-9]+ .*id=[0-9-]+" | { grep -E "telecom|$own" || true; } | sed 's/0x[0-9a-f]*//' | sort; }
 sh am start -a android.intent.action.VIEW -t vnd.android.cursor.dir/calls -n $pkg/flow.MainActivity > /dev/null; sleep 4; sh input keyevent HOME; sleep 2
@@ -327,7 +328,7 @@ sh dumpsys notification --noredact | tr -d '\r' | grep -A45 "pkg=$pkg" | grep -E
 sh cmd statusbar collapse; sh input keyevent HOME; sleep 1
 sh am start -a android.intent.action.VIEW -t vnd.android.cursor.dir/calls -n $pkg/flow.MainActivity > /dev/null; sleep 4; shot 38-missed-page; sh input keyevent HOME; sleep 2
 expect "missed: seen means gone" test -z "$(note)"
-missed $dan; sleep 7; sh cmd statusbar expand-notifications; sleep 3; shot 38-missed-one
+missed $dan; sleep 7; expect "missed: what was seen does not come back" test -z "$(note_says "אמא")"; sh cmd statusbar expand-notifications; sleep 3; shot 38-missed-one
 tap "Expand" "הרחבה" || true; sleep 1.5; shot 38-missed-open
 if tap "חזרה"; then expect "missed: calling back from the note" until_phone ACTIVE; else echo "the note is folded"; fi
 sh cmd statusbar collapse; sleep 2; shot 38-missed-back; expect "missed: calling back takes the note away" test -z "$(note)"

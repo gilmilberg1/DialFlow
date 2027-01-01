@@ -154,10 +154,11 @@ fun PreferencesPanel(options: Options, model: Model, arrange: () -> Unit = {}) {
         }
         Over.Reset -> Sure(R.string.reset_title, stringResource(R.string.reset_question), R.string.favorites_stay, R.string.reset_short, done) { save { data ->
             // The icon is a place on the home screen, and a question that was asked stays asked.
-            val icon = data[ICON]; val asked = data[FLOAT_ASKED]
+            val icon = data[ICON]; val asked = data[FLOAT_ASKED]; val told = data[NOTE_SEEN]
             data.clear()
             if (icon != null) data[ICON] = icon
             if (asked != null) data[FLOAT_ASKED] = asked
+            if (told != null) data[NOTE_SEEN] = told
         } }
         Over.Help -> HelpTray(done)
         Over.Replies -> ReplySettings(address.people, done)

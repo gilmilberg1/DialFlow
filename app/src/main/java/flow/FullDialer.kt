@@ -264,6 +264,7 @@ fun FloatDoor(row: Boolean) {
     fun gone() { asking = null; next?.let { next = null; it() } }
     LifecycleResumeEffect(role) {
         ours = role.ours(); allowed = FloatWindow.allowed(context)
+        if (!ours && asking == Leave.Ask) asking = null
         if (away) { away = false; if (allowed) asking = null else if (page) back = true else { back = false; asking = Leave.Refused } }
         onPauseOrDispose {}
     }
