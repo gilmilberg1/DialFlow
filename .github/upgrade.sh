@@ -45,7 +45,8 @@ start 10; tap Settings; tap 4; tap Favorites; sh am force-stop $pkg
 # The way a user leaves it: turned around, one of them in a group, one with a chosen number.
 sh "su \$(stat -c %u $db) sqlite3 $db 'UPDATE Star SET position = 100 - position; INSERT OR IGNORE INTO Circle(id, title) VALUES(77, \"Choir\"); INSERT OR IGNORE INTO Member SELECT key, 77 FROM Star LIMIT 2; UPDATE Star SET preferred = \"0545550199\" WHERE position = (SELECT min(position) FROM Star);'"
 sh restorecon -R /data/data/$pkg/databases; start 6; shot 1-before; sh am force-stop $pkg; sleep 1
-before=$(dump); kept=$(saved); rights=$(granted); echo "$before"; echo "$kept"
+doors() { sh cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d "\r " | grep "^$pkg/" | sort -u; }
+before=$(dump); kept=$(saved); door=$(doors); echo "$door"; rights=$(granted); echo "$before"; echo "$kept"
 expect "there is something to keep" test "$(echo "$before" | wc -l)" -ge 4
 
 echo "== the candidate over it"
@@ -58,6 +59,7 @@ sh logcat -c; start 8; shot 2-after; expect "no question on the first start" in_
 sh am force-stop $pkg; sleep 1
 expect "favorites, order, groups and answers stay" test "$(dump)" == "$before"
 expect "settings stay" test "$(saved)" == "$kept"
+expect "the icon on the home screen keeps its place: same component" test "$(doors)" == "$door"
 expect "no new permission" test "$(granted)" == "$rights"
 expect "the phone app stays the phone's own" test "$(holder)" == "$own"
 expect "DialFlow offers no phone app" nope offers
