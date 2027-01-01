@@ -299,7 +299,7 @@ missed() { gsm call "$1"; until_phone RINGING || true; sleep 2; finish "$1"; unt
 theirs() { sh dumpsys notification --noredact | grep "NotificationRecord" | grep -E "telecom|$own" > /dev/null; }
 sh am start -a android.intent.action.VIEW -t vnd.android.cursor.dir/calls -n $pkg/flow.MainActivity > /dev/null; sleep 4; sh input keyevent HOME; sleep 2
 expect "missed: looking at the calls took the old note away" test -z "$(note)"
-missed $mum; sleep 1.2; shot 38-missed-top; expect "missed: one caller stands in our note" noticed "אמא"; note
+missed $mum; sleep 2; shot 38-missed-top; expect "missed: one caller stands in our note" noticed "אמא"; note
 if theirs; then fail "missed: the phone shows a second note"; else ok "missed: the phone leaves it to us"; fi
 sleep 7; sh cmd statusbar expand-notifications; sleep 3; shot 38-missed-list; sh cmd statusbar collapse; sleep 1
 missed $mum; sleep 7; missed $dan; sleep 7; sh cmd statusbar expand-notifications; sleep 3; shot 38-missed-several

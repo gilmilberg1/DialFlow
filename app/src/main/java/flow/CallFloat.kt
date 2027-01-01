@@ -234,9 +234,9 @@ private fun DrawScope.orb(d: Drift, orb: Orb, tint: CallTint, fade: Float, able:
         val room = 190f
         if (a < .99f) canvas.saveLayer(Rect(at, room), Paint().apply { alpha = a })
         if (orb == Orb.End) {
-            if (thread > .02f) box(at, 28f / 48f * 160f * grow) { glass(orb.drop, tint, 0f, 0f, true, true, null, orb.angle, thread, reach(q, grow)) }
+            if (thread > .02f) box(at, 28f / 48f * 160f * grow) { glass(orb.drop, tint, 0f, 0f, true, true, null, orb.angle, thread, hold(q, grow)) }
             box(at, 28f / 58.5f * 150f * grow) { hangGlass(tint, t, .3f * bead.press, false, 0f, 1f) }
-        } else box(at, 28f / 48f * 160f * grow) { glass(orb.drop, tint, bead.lit, bead.press, able, true, t, orb.angle, max(bead.lit, thread), reach(q, grow)) }
+        } else box(at, 28f / 48f * 160f * grow) { glass(orb.drop, tint, bead.lit, bead.press, able, true, t, orb.angle, max(bead.lit, thread), hold(q, grow)) }
         val size = (if (orb == Orb.End) 30f else 24f) * grow
         val ink = if (orb == Orb.End) Color.White else lerp(tint.soft, Color.White, ((bead.lit - .42f) * 4f).coerceIn(0f, 1f))
         translate(at.x - size / 2, at.y - size / 2) { with(icon) { draw(Size(size, size), colorFilter = ColorFilter.tint(ink)) } }
@@ -245,7 +245,7 @@ private fun DrawScope.orb(d: Drift, orb: Orb, tint: CallTint, fade: Float, able:
     word(label, at.x, at.y + 39.5f, if (bead.on) lerp(orb.drop.dye, if (tint.dark) Color.White else Color.Black, .3f) else tint.soft, fade * (q * 3f - 2f).coerceIn(0f, 1f) * if (able) 1f else .5f)
 }
 /** From the button to a little under the rim of the picture, in the units of [glass]. */
-private fun reach(out: Float, grow: Float) = max(36f, (Drift.D * out - Drift.R * .8f) / (28f / 48f * max(.05f, grow)))
+private fun hold(out: Float, grow: Float) = max(36f, (Drift.D * out - Drift.R * .8f) / (28f / 48f * max(.05f, grow)))
 /** A square of its own with its middle at [at], for drawings that fill what they are given. */
 private inline fun DrawScope.box(at: Offset, side: Float, draw: DrawScope.() -> Unit) {
     if (side < 1f) return

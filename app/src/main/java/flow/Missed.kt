@@ -133,7 +133,7 @@ object Missed {
             .setWhen(first.time).setShowWhen(true).setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(Notification.Builder(context, CHANNEL).setSmallIcon(Icon.createWithResource(context, R.drawable.missed_mark)).setContentTitle(line)
                 .setContentIntent(open).setColor(RED).setNumber(count).setWhen(first.time).setShowWhen(true).build())
-        if (Desk.open.value || first.time <= told || System.currentTimeMillis() - first.time > NEW_MS) out.setGroup("quiet").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+        if (Desk.board.value.live || first.time <= told || System.currentTimeMillis() - first.time > NEW_MS) out.setGroup("quiet").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
         val acts = if (people.size == 1) acts(context, first, who.firstOrNull(), region) else emptyList()
         val faces = if (rich) picture(context, names.take(3), who.take(3).map { it?.face?.asAndroidBitmap() }) else null
         if (faces == null) {

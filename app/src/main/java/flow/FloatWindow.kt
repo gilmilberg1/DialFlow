@@ -104,7 +104,7 @@ internal class FloatWindow(private val service: Context) {
         val s = density
         if (Build.VERSION.SDK_INT >= 30) {
             val now = windows.currentWindowMetrics
-            val edge = now.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            val edge = now.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
             drift.size(now.bounds.width() / s, now.bounds.height() / s, edge.top / s, edge.bottom / s)
         } else {
             val size = android.graphics.Point()
@@ -141,8 +141,8 @@ internal class FloatWindow(private val service: Context) {
         private val at = IntArray(2)
         private val owner = Owner()
         /** Where this window really is, in dp. A phone may put it somewhere else than it was told. */
-        private val origin = { view.getLocationOnScreen(at); Offset(at[0] / density, at[1] / density) }
-        val view = ComposeView(context).apply {
+        private val origin: () -> Offset = { view.getLocationOnScreen(at); Offset(at[0] / density, at[1] / density) }
+        val view: ComposeView = ComposeView(context).apply {
             setViewTreeLifecycleOwner(owner); setViewTreeSavedStateRegistryOwner(owner)
             owner.begin()
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
