@@ -1,9 +1,9 @@
 --------- beginning of main
-01-02 18:08:56.405 D/DialFlow( 4221): grid scrolls false at 0, 0
-01-02 18:09:06.171 D/DialFlow( 4444): grid scrolls false at 0, 0
-01-02 18:09:20.184 D/DialFlow( 4444): page down, consumed false
-01-02 18:09:28.724 D/DialFlow( 4444): page up, consumed false
-01-02 18:09:29.969 D/DialFlow( 4444): page down, consumed false
-01-02 18:09:38.402 D/DialFlow( 4444): page up, consumed false
-01-02 18:09:41.724 D/DialFlow( 4444): page down, consumed false
-01-02 18:09:41.725 D/DialFlow( 4444): page up, consumed false
+01-02 18:18:09.248 D/DialFlow( 4363): grid scrolls false at 0, 0
+01-02 18:18:19.555 D/DialFlow( 4462): grid scrolls false at 0, 0
+01-02 18:18:33.526 D/DialFlow( 4462): page down, consumed false
+01-02 18:18:42.891 D/DialFlow( 4462): page up, consumed false
+01-02 18:18:44.473 D/DialFlow( 4462): page down, consumed false
+01-02 18:18:53.048 D/DialFlow( 4462): page up, consumed false
+01-02 18:18:56.621 D/DialFlow( 4462): page down, consumed false
+01-02 18:18:56.623 D/DialFlow( 4462): page up, consumed false
