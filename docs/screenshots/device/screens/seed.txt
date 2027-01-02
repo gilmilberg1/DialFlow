@@ -1,7 +1,7 @@
 
 flow.SeedContacts:.
 
-Time: 2.978
+Time: 4.724
 
 OK (1 test)
 
