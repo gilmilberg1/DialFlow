@@ -82,13 +82,13 @@ internal class FloatWindow(private val service: Context) {
 
     private fun step(time: Long): Boolean {
         val own = small ?: return false
-        val calm = drift.rests && big == null && drift.here > .99f && !drift.leaving
+        val calm = drift.idle && big == null
         // At rest the liquid moves at half the rate of the screen. Nobody sees the difference, the battery does.
         skipped = calm && !skipped
         if (skipped) return true
         if (time - measured > 1_000_000_000L) { measured = time; measure(); if (calm) own.place() }
         hand(own)
-        if (drift.waits) drift.again() else drift.step(if (clock == 0L) 0f else (time - clock) / 1e9f)
+        drift.step(if (clock == 0L) 0f else (time - clock) / 1e9f)
         clock = time
         if (drift.gone) return false
         // For the emulator walk: where a finger would find it. Nothing about the call.
@@ -99,24 +99,36 @@ internal class FloatWindow(private val service: Context) {
         return true
     }
 
-    /** Passes the picture from one window to the other. Nothing moves until that is done, a few frames, or both would be seen. */
+    /**
+     * Passes the picture from one window to the other. Nothing moves until that is done, a few frames, or both would be seen.
+     * It happens only while the bubble is filled: two that are see-through, one over the other, would flash.
+     */
     private fun hand(own: Page) {
         val wide = big
-        if (!drift.rests) {
-            if (wide == null) { since = SystemClock.uptimeMillis(); big = Page(true).also { windows.addView(it.view, it.params()) } }
-            else { wide.ending = 0; if (wide.drawn > 1) own.show(false) }
-            drift.waits = SystemClock.uptimeMillis() - since < 250 && (wide == null || own.shown || own.blank < 2)
+        val now = SystemClock.uptimeMillis()
+        val moves = !drift.rests
+        if (moves || drift.touched) {
+            if (!moves || wide == null) since = now
+            // It is made ready as soon as a finger comes down, and shows nothing yet.
+            if (wide == null) { big = Page(true).also { it.show(false); windows.addView(it.view, it.params()) }; drift.lent = true }
+            else {
+                wide.ending = 0
+                if (moves && !wide.shown && (wide.drawn > 0 && drift.solid >= 1f || now - since > 250)) wide.show(true)
+                if (wide.shown && wide.drawn > 1) own.show(false)
+            }
+            drift.waits = moves && now - since < 400 && (wide == null || !wide.shown || own.shown || own.blank < 2)
             if (own.blank in 0..1) own.blanks()
         } else if (wide != null) {
-            drift.waits = false; since = SystemClock.uptimeMillis(); drift.again()
+            drift.waits = false; drift.again()
             // First a small one stands in its place and has drawn, then the large one goes. A new window instead of a moved
             // one, because Android lets a window that is moved glide there.
             if (wide.ending++ == 0) {
                 if (own.stands()) own.show(true)
                 else { old?.end(); old = own; small = Page(false).also { windows.addView(it.view, it.params()) } }
             }
-            if (wide.ending > 1 && small.let { it != null && it.shown && it.drawn > 1 } || wide.ending > 24) { wide.end(); big = null; old?.end(); old = null }
+            if (wide.ending > 1 && small.let { it != null && it.shown && it.drawn > 1 } || wide.ending > 24) { wide.end(); big = null; drift.lent = false; old?.end(); old = null }
         }
+        drift.docked = !moves || drift.waits
     }
 
     private fun measure() {
@@ -168,6 +180,9 @@ internal class FloatWindow(private val service: Context) {
         val view: ComposeView = ComposeView(words).apply {
             setViewTreeLifecycleOwner(owner); setViewTreeSavedStateRegistryOwner(owner)
             owner.begin()
+            // The bubble has its own dark colors, and behind it there is only the app below.
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            if (Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
                 val board by Desk.board.collectAsStateWithLifecycle()
@@ -192,7 +207,7 @@ internal class FloatWindow(private val service: Context) {
             if (Build.VERSION.SDK_INT >= 30) { fitInsetsTypes = 0; layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
             else if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             if (whole) { width = WindowManager.LayoutParams.MATCH_PARENT; height = WindowManager.LayoutParams.MATCH_PARENT }
-            else { width = (SIDE * density).toInt(); height = width; x = ((drift.homeX - SIDE / 2) * density).toInt(); y = ((drift.homeY - SIDE / 2) * density).toInt() }
+            else { width = (WIDE * density).toInt(); height = (TALL * density).toInt(); x = ((drift.homeX - WIDE / 2) * density).toInt(); y = ((drift.homeY - ABOVE) * density).toInt() }
         }
         fun stands(): Boolean { val now = view.layoutParams as? WindowManager.LayoutParams ?: return false; val goal = params(); return now.x == goal.x && now.y == goal.y && now.width == goal.width }
         fun place() { if (!stands()) windows.updateViewLayout(view, params()) }
@@ -212,8 +227,10 @@ internal class FloatWindow(private val service: Context) {
     companion object {
         private const val TAG = "DialFlowFloat"
         private const val TYPE = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        /** The small window: the glass, its first light and the time below. */
-        private const val SIDE = 128f
+        /** The small window: the glass and its light under a finger, and the time below. No larger, because the app below gets no touch there. */
+        private const val WIDE = 88f
+        private const val TALL = 94f
+        private const val ABOVE = 45f
         /** The bubble is on the screen. The green capsule inside DialFlow is not needed then. */
         val up = MutableStateFlow(false)
         fun allowed(context: Context) = try { Settings.canDrawOverlays(context) } catch (_: RuntimeException) { false }

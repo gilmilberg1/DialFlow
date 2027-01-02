@@ -28,7 +28,8 @@ internal enum class Orb(val drop: Drop, degrees: Float) {
 
 /**
  * Where the floating bubble is and how it moves, in dp on the whole screen. No Android and no drawing in here. The
- * springs are those of the drawing docs/design/calls/floating.html, approved by the owner on 2027-01-01.
+ * springs are those of the drawing docs/design/calls/floating.html, approved by the owner on 2027-01-01. The small, see-
+ * through bubble at rest is docs/design/calls/floating-closed.png, approved on 2027-01-02.
  */
 internal class Drift {
     class Bead { var out = 0f; var speed = 0f; var lit = 0f; var press = 0f; var on = false }
@@ -39,8 +40,24 @@ internal class Drift {
     var right = false; var down = .14f
     var open by mutableStateOf(false)
     var held = false
+    /** A finger is on the closed bubble. It fills up and grows a little, before it is carried or opens. */
+    var touched = false
+    /** The large window is up. The bubble stays filled until the small one has it back, or both would shine through each other. */
+    var lent = false
+    /** 0 see-through at rest, 1 filled. */
+    var solid = 0f; private set
+    private var grown = 0f
+    private val wakes get() = touched || lent || !rests
+    private val little get() = REST + (TOUCH - REST) * grown
+    /** The size of the ball against that in the open disc. */
+    val scale get() = little + (1f - little) * disc.coerceIn(0f, 1f)
+    /** The ground of the disc opens from under the ball. */
+    val seat get() = (R + 8f) * little
+    val veil get() = VEIL + (1f - VEIL) * solid * solid * (3f - 2f * solid)
     /** The window for movements is not up yet. The bubble waits for it and then catches up with the finger. */
     var waits = false
+    /** The small window shows it. Then a drag only gathers, because that window has no room to move in. */
+    var docked = false
     private var hand = Offset.Zero; private var lag = Offset.Zero
     /** 0 closed, 1 opened into the disc. */
     var disc = 0f; private var discSpeed = 0f
@@ -53,8 +70,8 @@ internal class Drift {
     /** Read while drawing, so that each step is a new picture and nothing else is made anew. */
     var frame by mutableIntStateOf(0)
 
-    private val first get() = top + 66f
-    private val last get() = max(first, high - foot - 84f)
+    private val first get() = top + 46f
+    private val last get() = max(first, high - foot - 60f)
     val homeX get() = if (right) wide - EDGE else EDGE
     val homeY get() = first + (last - first) * down.coerceIn(0f, 1f)
     val middleY get() = homeY.coerceIn(min(top + 168f, high / 2), max(high - foot - 178f, high / 2))
@@ -65,6 +82,8 @@ internal class Drift {
 
     /** At its place, closed and calm: then a small window is enough for it. */
     val rests get() = !open && !held && disc < .004f && spread < .01f && abs(x - homeX) < .3f && abs(y - homeY) < .3f && hypot(vx, vy) < 3f
+    /** Nothing but the calm liquid moves. */
+    val idle get() = rests && !touched && !lent && !leaving && solid == 0f && grown == 0f && here > .99f
     val gone get() = leaving && here < .01f
 
     fun size(wide: Float, high: Float, top: Float, foot: Float) {
@@ -72,11 +91,11 @@ internal class Drift {
         this.wide = wide; this.high = high; this.top = top; this.foot = foot
         if (!held && !open) { x = homeX; y = homeY; vx = 0f; vy = 0f }
     }
-    fun arrive() { leaving = false; open = false; held = false; waits = false; lag = Offset.Zero; x = homeX; y = homeY; vx = 0f; vy = 0f; disc = 0f; discSpeed = 0f; spread = 0f; here = 0f; hereSpeed = 0f; beads.forEach { it.out = 0f; it.speed = 0f } }
+    fun arrive() { leaving = false; open = false; held = false; waits = false; docked = false; touched = false; lent = false; solid = 0f; grown = 0f; lag = Offset.Zero; x = homeX; y = homeY; vx = 0f; vy = 0f; disc = 0f; discSpeed = 0f; spread = 0f; here = 0f; hereSpeed = 0f; beads.forEach { it.out = 0f; it.speed = 0f } }
     fun drag(to: Offset, speed: Offset) {
         held = true; open = false
-        hand = Offset(to.x.coerceIn(40f, max(40f, wide - 40f)), to.y.coerceIn(top + 46f, max(top + 46f, high - foot - 66f))); vx = speed.x; vy = speed.y
-        if (waits) lag = hand - Offset(x, y) else follow()
+        hand = Offset(to.x.coerceIn(34f, max(34f, wide - 34f)), to.y.coerceIn(top + 34f, max(top + 34f, high - foot - 50f))); vx = speed.x; vy = speed.y
+        if (waits || docked) lag = hand - Offset(x, y) else follow()
     }
     private fun follow() { x = hand.x - lag.x; y = hand.y - lag.y }
     /** One more picture of the same. */
@@ -92,11 +111,13 @@ internal class Drift {
 
     fun step(seconds: Float) {
         val e = seconds.coerceIn(0f, .034f)
+        if (waits) { fill(e); if (!still) time += e; frame++; return }
         if (still) {
             val before = look()
             if (!held) { x = goalX; y = goalY } else { lag = Offset.Zero; follow() }
             vx = 0f; vy = 0f; disc = if (open) 1f else 0f; spread = disc; here = if (leaving) 0f else 1f
             beads.forEach { it.out = disc; it.lit = if (it.on) 1f else 0f; it.press = 0f }
+            fill(e)
             red = beads[Orb.Mute.ordinal].lit; amber = beads[Orb.Hold.ordinal].lit
             // Nothing has changed, so there is nothing to draw.
             if (before == look()) return
@@ -120,11 +141,24 @@ internal class Drift {
             red += ((if (beads[Orb.Mute.ordinal].on) 1f else 0f) - red) * min(1f, e * 7f)
             amber += ((if (beads[Orb.Hold.ordinal].on) 1f else 0f) - amber) * min(1f, e * 7f)
             spread += ((if (open || held) 1f else 0f) - spread) * min(1f, e * 9f)
+            fill(e)
         }
         frame++
     }
-    private fun look() = listOf(x, y, disc, here) + beads.map { it.lit }
-    companion object { const val R = 41f; const val D = 108f; const val EDGE = 60f; const val REACH = 33f }
+    /** Quickly under a finger, so that it is not kept waiting, and slowly back. */
+    private fun fill(e: Float) {
+        val on = wakes
+        if (still) { solid = if (on) 1f else 0f; grown = solid; return }
+        solid = (solid + if (on) e / .09f else -e / .5f).coerceIn(0f, 1f)
+        grown += ((if (on) 1f else 0f) - grown) * min(1f, e * if (on) 14f else 7f)
+        if (!on && grown < .004f) grown = 0f
+    }
+    private fun look() = listOf(x, y, disc, here, solid, grown) + beads.map { it.lit }
+    companion object { const val R = 41f; const val D = 108f; const val EDGE = 38f; const val REACH = 33f
+        const val REST = .56f; const val TOUCH = .66f; const val VEIL = .58f
+        /** Where a finger finds the closed bubble, a little more than what it sees. */
+        const val GRIP = 34f
+    }
 }
 
 private class Words(val name: TextLayoutResult, val state: TextLayoutResult, val time: TextLayoutResult, val labels: List<TextLayoutResult>, val letters: TextLayoutResult?)
@@ -159,7 +193,7 @@ internal fun CallFloat(drift: Drift, board: Board, origin: () -> Offset, now: ()
     fun word(text: String, size: Float, weight: FontWeight, wide: Int = 150) = measurer.measure(text, base.copy(fontSize = size.sp, lineHeight = (size * 1.2f).sp, fontWeight = weight), TextOverflow.Ellipsis, false, 1,
         Constraints(maxWidth = wide), LayoutDirection.Rtl, Density(1f))
     val words = remember(name, status, since, labels, initials, base) {
-        Words(word(name, 25f, FontWeight.Medium, 226), word(status, 14f, FontWeight.Medium, 200), word(since.ifEmpty { "\u2022\u2022\u2022" }, 13f, FontWeight.Medium),
+        Words(word(name, 25f, FontWeight.Medium, 226), word(status, 14f, FontWeight.Medium, 200), word(since.ifEmpty { "\u2022\u2022\u2022" }, 11.5f, FontWeight.Medium),
             labels.mapIndexed { i, label -> word(label, 12.5f, if (ons[i]) FontWeight.Medium else FontWeight.Normal, 110) }, initials.takeIf { it.isNotEmpty() }?.let { word(it, 27f, FontWeight.Medium) })
     }
     val icons = listOf(if (holding) CallGlyphs.play else CallGlyphs.pause, if (sound.muted) CallGlyphs.silent else Glyphs.mic, CallGlyphs.down, CallGlyphs.speaker, CallGlyphs.widen).map { rememberVectorPainter(it) }
@@ -180,18 +214,26 @@ internal fun CallFloat(drift: Drift, board: Board, origin: () -> Offset, now: ()
                 withTransform({ scale(.4f + .6f * come, .4f + .6f * come, Offset(drift.x, drift.y)) }) {
                     disc(drift, tint, fade)
                     Orb.entries.forEach { orb -> orb(drift, orb, tint, fade, able[orb.ordinal], icons[orb.ordinal], words.labels[orb.ordinal]) }
-                    ball(drift, tint, scratch, round, fade)
-                    face(drift, face, ground, ink, words.letters, person, tint, round, fade)
+                    // Glass, liquid and picture are one layer. Each for itself they would shine through each other.
+                    val k = drift.scale; val veil = drift.veil; val middle = Offset(drift.x, drift.y)
+                    val canvas = drawContext.canvas
+                    if (veil < .995f) canvas.saveLayer(Rect(middle, 84f * k), Paint().apply { alpha = veil })
+                    withTransform({ scale(k, k, middle) }) {
+                        ball(drift, tint, scratch, round, fade)
+                        face(drift, face, ground, ink, words.letters, person, tint, round, fade)
+                    }
+                    if (veil < .995f) canvas.restore()
                     val p = drift.disc.coerceIn(0f, 1.1f)
                     val head = fade * (p * 2.5f - 1.5f).coerceIn(0f, 1f)
                     word(words.name, drift.x, drift.y - 105f, tint.ink, head)
                     word(words.state, drift.x, drift.y - 81.5f, when { holding -> tint.amber; sound.muted -> tint.red; else -> tint.green }, head)
                     val low = fade * (1f - p * 3f).coerceIn(0f, 1f)
                     if (low > .01f) {
-                        val at = Offset(drift.x - 27f, drift.y + Drift.R + 1f); val box = Size(54f, 21f)
-                        drawRoundRect(tint.sheet, at, box, CornerRadius(10.5f), alpha = low)
-                        drawRoundRect(drift.hue(tint.green, tint), at, box, CornerRadius(10.5f), alpha = .7f * low, style = Stroke(1.2f))
-                        word(words.time, drift.x, drift.y + Drift.R + 11.5f, drift.hue(tint.green, tint), low)
+                        // The time keeps its size, or nobody could read it, and is a little more solid than the ball.
+                        val box = Size(max(44f, words.time.size.width + 16f), 18f); val at = Offset(drift.x - box.width / 2, drift.y + Drift.R * k + 1f)
+                        drawRoundRect(tint.sheet, at, box, CornerRadius(9f), alpha = low * min(1f, veil + .1f))
+                        drawRoundRect(drift.hue(tint.green, tint), at, box, CornerRadius(9f), alpha = .7f * low * min(1f, veil + .1f), style = Stroke(1.1f))
+                        word(words.time, drift.x, at.y + 9f, drift.hue(tint.green, tint), low * min(1f, veil + .3f))
                     }
                 }
             }
@@ -222,7 +264,7 @@ private fun DrawScope.disc(d: Drift, tint: CallTint, fade: Float) {
     val p = d.disc.coerceIn(0f, 1.1f)
     if (p < .01f) return
     val a = fade * (p * 1.5f).coerceIn(0f, 1f)
-    val r = Drift.R + 8f + (d.radius - Drift.R - 8f) * p
+    val r = d.seat + (d.radius - d.seat) * p
     val c = Offset(d.x, d.y + 8f * p)
     drawCircle(Brush.radialGradient((r - 14f) / (r + 24f) to Color(0xff1f2937).copy(.2f), 1f to Color(0x001f2937), center = c + Offset(0f, 6f), radius = r + 24f), r + 24f, c + Offset(0f, 6f), a * if (tint.dark) 2f.coerceAtMost(1f) else .9f)
     drawCircle(tint.sheet, r, c, a * .97f)
@@ -244,9 +286,9 @@ private fun DrawScope.orb(d: Drift, orb: Orb, tint: CallTint, fade: Float, able:
         val room = 190f
         if (a < .99f) canvas.saveLayer(Rect(at, room), Paint().apply { alpha = a })
         if (orb == Orb.End) {
-            if (thread > .02f) box(at, 28f / 48f * 160f * grow) { glass(orb.drop, tint, 0f, 0f, true, true, null, orb.angle, thread, hold(q, grow)) }
+            if (thread > .02f) box(at, 28f / 48f * 160f * grow) { glass(orb.drop, tint, 0f, 0f, true, true, null, orb.angle, thread, hold(q, grow, d.scale)) }
             box(at, 28f / 58.5f * 150f * grow) { hangGlass(tint, t, .3f * bead.press, false, 0f, 1f) }
-        } else box(at, 28f / 48f * 160f * grow) { glass(orb.drop, tint, bead.lit, bead.press, able, true, t, orb.angle, max(bead.lit, thread), hold(q, grow)) }
+        } else box(at, 28f / 48f * 160f * grow) { glass(orb.drop, tint, bead.lit, bead.press, able, true, t, orb.angle, max(bead.lit, thread), hold(q, grow, d.scale)) }
         val size = (if (orb == Orb.End) 30f else 24f) * grow
         val ink = if (orb == Orb.End) Color.White else lerp(tint.soft, Color.White, ((bead.lit - .42f) * 4f).coerceIn(0f, 1f))
         translate(at.x - size / 2, at.y - size / 2) { with(icon) { draw(Size(size, size), colorFilter = ColorFilter.tint(ink)) } }
@@ -255,7 +297,7 @@ private fun DrawScope.orb(d: Drift, orb: Orb, tint: CallTint, fade: Float, able:
     word(label, at.x, at.y + 39.5f, if (bead.on) lerp(orb.drop.dye, if (tint.dark) Color.White else Color.Black, .3f) else tint.soft, fade * (q * 3f - 2f).coerceIn(0f, 1f) * if (able) 1f else .5f)
 }
 /** From the button to a little under the rim of the picture, in the units of [glass]. */
-private fun hold(out: Float, grow: Float) = max(36f, (Drift.D * out - Drift.R * .8f) / (28f / 48f * max(.05f, grow)))
+private fun hold(out: Float, grow: Float, scale: Float) = max(36f, (Drift.D * out - Drift.R * .8f * scale) / (28f / 48f * max(.05f, grow)))
 /** A square of its own with its middle at [at], for drawings that fill what they are given. */
 private inline fun DrawScope.box(at: Offset, side: Float, draw: DrawScope.() -> Unit) {
     if (side < 1f) return
@@ -327,8 +369,9 @@ internal fun Modifier.floats(drift: Drift, origin: () -> Offset, able: (Orb) -> 
         val start = spot(down)
         val from = Offset(drift.x, drift.y)
         val orb = if (drift.open) Orb.entries.find { (start - drift.spot(it, drift.beads[it.ordinal].out)).getDistance() < Drift.REACH } else null
-        val ball = orb == null && (start - from).getDistance() < Drift.R + 14f
+        val ball = orb == null && (start - from).getDistance() < if (drift.disc > .5f) Drift.R + 14f else Drift.GRIP
         down.consume()
+        if (ball && !drift.open) drift.touched = true
         if (orb != null) drift.beads[orb.ordinal].press = 1f
         var moved = false
         var speed = Offset.Zero; var last = start; var at = down.uptimeMillis
@@ -355,6 +398,6 @@ internal fun Modifier.floats(drift: Drift, origin: () -> Offset, able: (Orb) -> 
                     drift.drag(from + here - start, speed)
                 }
             }
-        } finally { if (drift.held) drift.drop() }
+        } finally { if (drift.held) drift.drop(); drift.touched = false }
     }
 }

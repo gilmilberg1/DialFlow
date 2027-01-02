@@ -1,4 +1,9 @@
 # DialFlow handoff
+## 0.8.1: the closed bubble is small and see-through
+The owner tried 0.8.0 on a Samsung on 2027-01-02: the closed bubble was huge and hid what was under it. Approved the same day: docs/design/calls/floating-closed.png. At rest the ball has .56 of its size and .58 of its color (`Drift.REST`, `VEIL`), all of it as one layer, 38 dp from the edge. The time keeps its own size and is a little more solid. Under a finger it fills (`solid`) and grows to .66 (`grown`), and goes back softly when it is let go. The open disc is as before, its ground and the picture grow out of the small ball (`scale`, `seat`). The small window is 88 x 94 dp instead of 128 x 128, so the app below gets more of its touches.
+
+Two see-through windows over each other would flash, so `FloatWindow.hand` passes the picture on only while the bubble is filled: the large window is made ready at the first touch and shows nothing yet, and the bubble fades only when the small one has it back (`Drift.lent`). `docked` keeps a drag from moving the picture inside the small window.
+
 ## 0.8.0: a bubble for the running call, and five app icons
 At the link since 2027-01-01, version code 33, from 5cf8050, over 0.7.5. 0.7.6 was never delivered, its note about missed calls is part of this. Walks on the emulator: `float` in scripts/calls-check.sh, pictures in docs/screenshots/device/calls-float. Not tried on a real phone yet.
 

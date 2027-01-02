@@ -299,6 +299,12 @@ orb() { local at; at=$(said open); sh input tap $((${at% *} + $1)) $((${at#* } +
 open_it() { sh logcat -c; sh input tap $1; until_said open; sleep .7; }
 sh logcat -c; ring; sh input tap $answer; until_phone ACTIVE || true; drawn Talking || true; expect "bubble: not over the call screen" no_window
 sh input keyevent HOME; expect "bubble: it comes when the call screen is left" until_said rest; expect "bubble: it is a window" window; rest=$(said rest); sleep 1; shot 42-bubble-rest
+# Over an app with text, and as a film: a finger comes down, stays, carries it a little and lets go.
+sh am start -a android.settings.SETTINGS > /dev/null; sleep 4; shot 42-bubble-text; moving
+timeout 30 adb shell screenrecord --size 720x1560 --bit-rate 16000000 --time-limit 8 /sdcard/bubble.mp4 < /dev/null & film=$!
+sleep 1.5; sh "input motionevent DOWN $rest; sleep 1.2; input motionevent MOVE $((${rest% *} + 120)) $((${rest#* } + 160)); sleep .8; input motionevent UP $((${rest% *} + 120)) $((${rest#* } + 160))"
+wait $film || true; adb pull /sdcard/bubble.mp4 "$out/bubble.mp4" > /dev/null || true; still; rest=$(said rest); shot 42-bubble-text-after
+sh input keyevent HOME; sleep 2
 moving; sh logcat -c; sh input tap $rest; shot 42-bubble-opening; until_said open || true; still; sleep 1; shot 42-bubble-open
 orb 226 203; expect "bubble: mute" until_scene "muted=true"; sleep 1; shot 42-bubble-muted
 orb 226 203; until_scene "muted=false" || true; orb -226 203; expect "bubble: speaker" until_scene "route=Speaker"; sleep 1; shot 42-bubble-speaker; orb -226 203; sleep 1
