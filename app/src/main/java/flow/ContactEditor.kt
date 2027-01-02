@@ -89,7 +89,9 @@ class Draft(val form: Form, start: List<Entry> = emptyList()) {
     fun add(field: Field, text: String = "") {
         // Half of a row that the phone already has, like the job beside a company, is that row's own half.
         val known = base.entries.find { it.field == field && it.text.isEmpty() && entries.none { e -> e.id == it.id } }
-        val entry = known?.copy(text = text) ?: Entry(next++, field, text, type = field.kinds.firstOrNull { kind -> lasting.none { it.field == field && it.type == kind } } ?: field.kinds.firstOrNull() ?: 0)
+        // A second number is offered as the one at home, unless it is plainly another mobile.
+        val cell = field == Field.Phone && Regex("^(05|\\+?9725)").containsMatchIn(text.filter { it.isDigit() || it == '+' })
+        val entry = known?.copy(text = text) ?: Entry(next++, field, text, type = (if (cell) Kinds.Phone.TYPE_MOBILE else null) ?: field.kinds.firstOrNull { kind -> lasting.none { it.field == field && it.type == kind } } ?: field.kinds.firstOrNull() ?: 0)
         entries += entry; came += entry.id; focus = entry.id
     }
     fun remove(id: Int) { if (id !in going) going += id }
