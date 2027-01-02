@@ -107,7 +107,7 @@ mum=0545550104; dan=0545550106
 to_switch() { # Opens the settings page at the switch.
   sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 6
   local n; for n in 1 2 3; do find "חייגן מלא" > /dev/null 2>&1 && break; tap "הגדרות" 2> /dev/null && break; sleep 2; done
-  for n in 1 2 3 4 5 6; do find "חייגן מלא" > /dev/null 2>&1 && break; sh input swipe 540 1700 540 900 500; sleep 1.5; done
+  for n in 1 2 3 4 5 6 7 8 9 10 11 12; do find "חייגן מלא" > /dev/null 2>&1 && break; sh input swipe 540 1700 540 900 500; sleep 1.5; done
   find "חייגן מלא" > /dev/null 2>&1 || shot fail-no-switch
   sh input swipe 540 1500 540 1200 500; sleep 1.5
 }
