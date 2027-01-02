@@ -288,7 +288,7 @@ edit_walk() {
   low "עריכת איש קשר" 4; shot 21-edit
   tap "שם משפחה" 3; sh input text Levi; sleep 2; shot 21-edit-typing; sh input keyevent BACK; sleep 2
   tap "מספר נוסף" 3; sh input text 035550188; sleep 2; shot 21-edit-number; sh input keyevent BACK; sleep 2
-  sh input swipe 540 1500 540 900 500; sleep 2; tap "הוספת תאריך" 3; shot 21-edit-birthday
+  sh input swipe 540 1500 540 900 500; sleep 2; tap "יום הולדת " 3; shot 21-edit-birthday
   tap "שמירה" 0.4; shot 21-edit-saving; sleep 4; shot 21-edit-saved
   find "דנה Levi" > /dev/null; find "אישית, במקום ברירת המחדל" > /dev/null || { sh input swipe 540 1500 540 900 500; sleep 2; find "אישית, במקום ברירת המחדל" > /dev/null; }
   rows "דנה Levi" | tee "$out/edited.txt"; grep -q "035550188" "$out/edited.txt"; grep -q "profile" "$out/edited.txt"; grep -q "mimetype=vnd.android.cursor.item/photo" "$out/edited.txt"
