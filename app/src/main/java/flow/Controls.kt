@@ -153,7 +153,7 @@ private fun sea(size: Size, level: Float, high: Float, phase: Float) = Path().ap
  * Once the work is [sealed] a deeper liquid follows, a check mark is written, and [after] goes on from there.
  */
 @Composable
-fun Pour(text: String, modifier: Modifier = Modifier, full: Boolean = true, sealed: Boolean = false, fill: Color = LocalLook.current.leaf, after: () -> Unit = {}, onClick: () -> Unit) {
+fun Pour(text: String, modifier: Modifier = Modifier, full: Boolean = true, sealed: Boolean = false, after: () -> Unit = {}, onClick: () -> Unit) {
     val look = LocalLook.current
     val level by animateFloatAsState(if (full) 1f else 0f, spring(.78f, 130f), label = "level")
     val seal = remember { Animatable(0f) }
@@ -167,14 +167,14 @@ fun Pour(text: String, modifier: Modifier = Modifier, full: Boolean = true, seal
         .background(if (look.dark) look.field else Color.White).drawBehind {
             val phase = swing.value * 9f
             drawRect(look.chosen, alpha = .28f)
-            if (level > .005f) drawPath(sea(size, level, waves(), phase), Brush.verticalGradient(listOf(lerp(fill, Color.White, .12f), fill)))
-            if (seal.value > 0f) drawPath(sea(size, seal.value, waves(), phase + 2f), lerp(fill, Color.Black, .24f))
+            if (level > .005f) drawPath(sea(size, level, waves(), phase), Brush.verticalGradient(listOf(lerp(look.leaf, Color.White, .12f), look.leaf)))
+            if (seal.value > 0f) drawPath(sea(size, seal.value, waves(), phase + 2f), lerp(look.leaf, Color.Black, .24f))
             // A few bubbles rise with the liquid and are gone with its waves.
             if (level > .2f) for (i in 0..4) {
                 val a = (swing.value * 1.4f + i * .21f) % 1f
                 drawCircle(Color.White, (1.3f + i % 3 * .6f).dp.toPx(), Offset(size.width * (.14f + .18f * i), size.height * (1f - a)), alpha = .55f * (1f - swing.value) * kotlin.math.sin(Math.PI.toFloat() * a))
             }
-        }.border(1.dp, lerp(look.track, fill, level.coerceIn(0f, 1f)), shape), contentAlignment = Alignment.Center) {
+        }.border(1.dp, lerp(look.track, look.leaf, level.coerceIn(0f, 1f)), shape), contentAlignment = Alignment.Center) {
         val words: @Composable (Color, Modifier) -> Unit = { color, m -> Text(text, m.graphicsLayer { alpha = (1f - seal.value * 3f).coerceIn(0f, 1f) }.padding(horizontal = 12.dp, vertical = 8.dp), color = color, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
         words(look.muted, Modifier.graphicsLayer { alpha = 1f - level.coerceIn(0f, 1f) })
         // The same words in white, seen only through the liquid.

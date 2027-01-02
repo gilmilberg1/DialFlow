@@ -9,7 +9,6 @@ import androidx.core.net.toUri
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.CommonDataKinds.Phone
-import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
@@ -95,7 +94,7 @@ class DeviceDirectory(private val context: Context) : Directory {
 data class AddressState(val people: List<Person> = emptyList(), val denied: Boolean = false,
                         val partial: Boolean = false, val busy: Boolean = false, val error: Boolean = false)
 
-class Model(app: Application, val directory: Directory, val db: Library, val history: History = DeviceHistory(app), val sims: Sims = DeviceSims(app), val pen: Pen = DevicePen(app)) : AndroidViewModel(app) {
+class Model(app: Application, val directory: Directory, val db: Library, val history: History = DeviceHistory(app), val sims: Sims = DeviceSims(app)) : AndroidViewModel(app) {
     constructor(app: Application) : this(app, DeviceDirectory(app), book(app).library())
     companion object {
         @Volatile private var instance: Book? = null
@@ -112,44 +111,6 @@ class Model(app: Application, val directory: Directory, val db: Library, val his
     val arranging = MutableStateFlow(false)
     /** Group shown on the favorites page, 0 for everyone. Chosen on the arrange screen. */
     val group = MutableStateFlow(0L)
-    /** Someone who is being written down or changed right now. */
-    var draft by mutableStateOf<Draft?>(null)
-    /**
-     * After a contact was written: what this app keeps about the person goes along to the key that was [written] when Android gave them another one than
-     * [old], a chosen number follows its new digits, and the lists show the person at once. Null when nobody with a number is left.
-     */
-    suspend fun settle(old: String?, written: String, numbers: Map<String, String> = emptyMap(), favorite: Boolean = false): Person? {
-        val app = getApplication<Application>()
-        val person = directory.resolve(written)
-        val key = person?.key ?: written
-        if (old != null) {
-            val row = db.records().find { it.key == old }
-            row?.preferred?.takeIf { it != ASK }?.let { kept -> numbers.entries.find { (from, _) -> from == kept || tail(from).length >= 7 && tail(from) == tail(kept) }?.let { db.prefer(old, it.value) } }
-            if (old != key) {
-                db.find(old)?.let { db.migrateKey(it, key) }
-                val others = address.value.people.mapTo(hashSetOf()) { it.key } - old
-                app.followSims(others) { if (it == old) key else null }
-                try { app.followReplies(others) { if (it == old) key else null } } catch (_: java.io.IOException) {}
-            }
-        }
-        if (favorite) db.add(listOf(key))
-        address.update { now ->
-            val at = now.people.indexOfFirst { it.key == old || it.key == key }
-            val rest = now.people.filter { it.key != old && it.key != key }
-            now.copy(people = if (person == null) rest else if (at >= 0) rest.toMutableList().apply { add(at.coerceAtMost(size), person) } else {
-                val sort = java.text.Collator.getInstance()
-                (rest + person).sortedWith { a, b -> sort.compare(a.name, b.name) }
-            })
-        }
-        refresh(600)
-        return person
-    }
-    /** A contact that was deleted leaves the lists at once, and the favorites with it. */
-    suspend fun forget(key: String) {
-        db.remove(key)
-        address.update { now -> now.copy(people = now.people.filter { it.key != key }) }
-        refresh(600)
-    }
     private val resolver = app.contentResolver
     private var job: Job? = null
     private var observing = false

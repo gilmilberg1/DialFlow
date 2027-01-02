@@ -38,11 +38,6 @@ step "Synthetic contacts"
 adb install -r "$apks/app-debug.apk"; adb install -r "$apks/app-debug-androidTest.apk"
 LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true -e cast $([[ $part == screens ]] && echo false || echo true) -e chat $([[ $part == drag ]] && echo true || echo false) $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
 grep -q "^OK (1 test)" "$out/seed.txt"
-if [[ $part == drag ]]; then
-  step "Contacts written and compared row by row"
-  LIMIT=180 sh am instrument -w -e class flow.PenOnDevice -e pen true $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/pen.txt"
-  grep -q "^OK (4 tests)" "$out/pen.txt"
-fi
 sh pm clear $pkg
 if [[ $part != screens ]]; then
   # An empty stand-in under WhatsApp's package name, so that the app sees it as installed. Emulator only.

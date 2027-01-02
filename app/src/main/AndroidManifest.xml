@@ -1,7 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
-    <!-- Editing, creating and deleting people in DialFlow. Asked for at the first save. -->
-    <uses-permission android:name="android.permission.WRITE_CONTACTS"/>
     <uses-permission android:name="android.permission.CALL_PHONE"/>
     <!-- Asked for only when the recent calls page is opened. Read only, on the phone. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG"/>
@@ -20,7 +18,6 @@
         <package android:name="com.whatsapp"/>
         <package android:name="com.whatsapp.w4b"/>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent>
-        <intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent>
     </queries>
     <application android:icon="@mipmap/launcher" android:theme="@style/Launch" android:label="${launcherLabel}" android:supportsRtl="true" android:fullBackupContent="false" android:dataExtractionRules="@xml/privacy" android:allowBackup="false">
         <activity android:name="flow.Home" android:exported="false"/>
@@ -92,9 +89,5 @@
             android:excludeFromRecents="true" android:screenOrientation="portrait" android:showWhenLocked="true" android:turnScreenOn="true" android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"/>
         <activity android:name="flow.PlainCallActivity" android:exported="false" android:directBootAware="true" android:launchMode="singleTask" android:taskAffinity="${applicationId}.call"
             android:excludeFromRecents="true" android:showWhenLocked="true" android:turnScreenOn="true"/>
-        <!-- Lends the phone's camera app one file to write a contact's picture into, and nothing else. -->
-        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.photos" android:exported="false" android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/photos"/>
-        </provider>
     </application>
 </manifest>

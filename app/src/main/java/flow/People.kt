@@ -115,7 +115,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
     BackHandler(here && adding) { finish() }
     Column(Modifier.fillMaxSize().singleTouch(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (page == Page.Keypad) {
-            Keypad(people, { cards.open(it.key) }, { cards.dial(it) }, model.history, send)
+            Keypad(people, { cards.person = it.key }, { cards.number = it }, model.history, send)
             return@Column
         }
         val ready = !state.denied && !state.error
@@ -142,7 +142,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                             TextAction(stringResource(R.string.add_short), Glyphs.plus) { model.arranging.value = false; adding = true; query = "" }
                             TextAction(stringResource(R.string.done), strong = true) { model.arranging.value = false }
                         }
-                        page == Page.Contacts && ready -> TextAction(stringResource(R.string.contact_new), Glyphs.enrol) { cards.create() }
+                        page == Page.Contacts && ready -> TextAction(stringResource(R.string.contact_new), Glyphs.enrol) { context.newContact() }
                         grid && ready && stars.isNotEmpty() -> TextAction(stringResource(R.string.edit), Glyphs.edit) { model.arranging.value = true }
                     }
                 }
@@ -166,7 +166,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 when (action) {
                     Action.None -> Unit
                     Action.Menu -> menu = p.key
-                    Action.Details -> cards.open(p.key)
+                    Action.Details -> cards.person = p.key
                     else -> send(action, p, null)
                 }
             }
@@ -181,7 +181,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                             if (star) return
                             picked = if (p.key in picked) picked - p.key else picked + p.key
                         }
-                        ListRow(p.name, active = cards.person == p.key, open = { if (adding) toggle() else cards.open(p.key) }, face = { Avatar(p) },
+                        ListRow(p.name, active = cards.person == p.key, open = { if (adding) toggle() else cards.person = p.key }, face = { Avatar(p) },
                             swipe = if (adding) null else swipe(p.chats) { send(it, p, null) }, beside = if (letters) Beside.Letters else Beside.Glass) { travel ->
                             if (adding) (star || p.key in picked).let { on ->
                                 Box(Modifier.size(48.dp).toggleable(on, remember { MutableInteractionSource() }, null, !star, Role.Checkbox) { toggle() }, contentAlignment = Alignment.Center) { Mark(on, enabled = !star) }
@@ -200,7 +200,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
             Text(stringResource(R.string.empty), color = LocalLook.current.muted)
             if (query.isNotBlank() && !adding) TextAction(stringResource(R.string.contact_new), Glyphs.enrol, strong = true) {
                 val number = query.trim().takeIf { it.matches(Regex("[+0-9*# ().-]+")) }
-                cards.create(query.trim().takeIf { number == null }, number)
+                context.newContact(query.trim().takeIf { number == null }, number)
             }
         }
     }
@@ -211,9 +211,9 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 Actions(p.chats) { menu = null; send(it, p, null) }
                 Spacer(Modifier.height(12.dp))
                 listOfNotNull(R.string.details to Glyphs.person, (R.string.preferred to Glyphs.receiver).takeIf { p.lines.size > 1 }).forEach { (label, icon) ->
-                    MenuRow(stringResource(label), icon) { menu = null; cards.open(p.key) }
+                    MenuRow(stringResource(label), icon) { menu = null; cards.person = p.key }
                 }
-                MenuRow(messageTitle(p.name), Glyphs.bubble, LocalLook.current.tone(Action.Sms).ink) { menu = null; cards.open(p.key, Side.Message) }
+                MenuRow(messageTitle(p.name), Glyphs.bubble, LocalLook.current.tone(Action.Sms).ink) { menu = null; cards.message = true; cards.person = p.key }
                 MenuRow(stringResource(R.string.arrange), Glyphs.edit) { menu = null; model.arranging.value = true }
                 MenuRow(stringResource(R.string.remove), Glyphs.star, LocalLook.current.star) { menu = null; scope.launch { db.unfavorite(p.key, p.starred) } }
             }
@@ -229,14 +229,6 @@ fun Modifier.fadesUnder(): Modifier {
         drawContent()
         drawRect(Brush.verticalGradient(listOf(canvas, canvas.copy(alpha = 0f)), 0f, 16.dp.toPx()), size = size.copy(height = 16.dp.toPx()))
     }
-}
-
-/** The same inside a card, whose ground is not one color: the rows themselves grow transparent. */
-fun Modifier.fadesUnderCard(): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
-    drawContent()
-    val edge = 12.dp.toPx()
-    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, edge), size = size.copy(height = edge), blendMode = BlendMode.DstIn)
-    drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - edge, size.height), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - edge), size = size.copy(height = edge), blendMode = BlendMode.DstIn)
 }
 
 /**

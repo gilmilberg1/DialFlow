@@ -2,68 +2,65 @@ package flow
 
 import android.content.*
 import android.content.ClipboardManager
+import android.provider.ContactsContract.Contacts
+import android.provider.ContactsContract.Intents.Insert
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.*
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.*
+import kotlinx.coroutines.launch
 
-/** The faces of a card. It never closes between them: the picture stays and what lies under it turns. */
-enum class Side { Details, Message, Edit, Delete, Number, New, Pick }
-
-/** Which card lies over a page: a person by key, a number that belongs to nobody, or someone who is being written down. */
+/** Which card lies over a page: a person by key, or a number that belongs to nobody. */
 @Stable
-class Cards(side: MutableState<Side?>, person: MutableState<String?>, number: MutableState<String?>) {
-    var side by side
-    var key by person
+class Cards(person: MutableState<String?>, number: MutableState<String?>, message: MutableState<Boolean>) {
+    var person by person
     var number by number
-    /** Who is open now. */
-    val person get() = key.takeIf { side != null }
-    /** Just written, and maybe not yet among the people of the page. */
-    internal var fresh by mutableStateOf<Person?>(null)
-    internal var face by mutableStateOf<ImageBitmap?>(null)
-    /** What a new person begins with. */
-    internal var start by mutableStateOf<Draft?>(null)
-    private fun clear() { fresh = null; face = null; key = null; number = null; start = null }
-    fun open(person: String, at: Side = Side.Details) { clear(); key = person; side = at }
-    fun dial(unknown: String) { clear(); number = unknown; side = Side.Number }
-    fun create(name: String? = null, number: String? = null) { clear(); start = blank(name, number); side = Side.New }
-    fun close() { side = null; clear() }
+    /** The card of [person] opens on their message. */
+    var message by message
 }
 
 /** The cards of a page. Every list opens them the same way: a tap on the picture. */
 @Composable
 fun rememberCards(model: Model, people: Map<String, Person>, send: (Action, Person?, String?) -> Unit): Cards {
-    val side = rememberSaveable { mutableStateOf<Side?>(null) }
     val person = rememberSaveable { mutableStateOf<String?>(null) }
     val number = rememberSaveable { mutableStateOf<String?>(null) }
-    val cards = remember { Cards(side, person, number) }
-    val who = people[cards.key] ?: cards.fresh?.takeIf { it.key == cards.key }
-    if (cards.side != null && (who != null || cards.key == null)) Card(model, cards, who, people, send)
+    val message = rememberSaveable { mutableStateOf(false) }
+    val cards = remember { Cards(person, number, message) }
+    people[cards.person]?.let { PersonCard(model, it, cards.message, { cards.person = null; cards.message = false }, send) }
+    cards.number?.let { NumberCard(model.history, it, { cards.number = null }) { action -> send(action, null, it) } }
     return cards
 }
 
 private fun Context.say(text: Int) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+/** The phone's own contact editor saves. DialFlow never writes to the contacts and needs no permission for it. */
+fun Context.newContact(name: String? = null, number: String? = null) {
+    if (!launchSafe(Intent(Intent.ACTION_INSERT, Contacts.CONTENT_URI).putExtra(Insert.NAME, name).putExtra(Insert.PHONE, number)
+        .putExtra("finishActivityOnSaveCompleted", true))) say(R.string.unavailable)
+}
+
+private fun Context.addToContact(number: String) {
+    if (!launchSafe(Intent(Intent.ACTION_INSERT_OR_EDIT).setType(Contacts.CONTENT_ITEM_TYPE).putExtra(Insert.PHONE, number)
+        .putExtra("finishActivityOnSaveCompleted", true))) say(R.string.unavailable)
+}
 
 private fun Context.copy(number: String) {
     getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(getString(R.string.number), number))
@@ -71,224 +68,37 @@ private fun Context.copy(number: String) {
     if (android.os.Build.VERSION.SDK_INT < 33) say(R.string.copied)
 }
 
+/** The faces of a person's card. It never closes between them: the picture stays and what lies under it turns. */
+private enum class Side { Details, Message }
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
-private fun Card(model: Model, cards: Cards, p: Person?, people: Map<String, Person>, send: (Action, Person?, String?) -> Unit) {
-    val side = cards.side ?: return
-    val look = LocalLook.current
+private fun PersonCard(model: Model, p: Person, message: Boolean, dismiss: () -> Unit, send: (Action, Person?, String?) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    var side by rememberSaveable { mutableStateOf(if (message) Side.Message else Side.Details) }
     val gate = remember { Gate() }
     val saved by remember(context) { context.replies }.collectAsStateWithLifecycle(null)
-    val own = p?.let { saved?.get(replyKey(it.key)) }
+    val own = saved?.get(replyKey(p.key))
     val inherit = saved?.replyFor(null, stringResource(R.string.reply_1)) ?: stringResource(R.string.reply_1)
-    val close = { gate.out?.invoke() ?: cards.close() }
+    val close = { gate.out?.invoke() ?: dismiss() }
     val scroll = rememberScrollState()
-    val draft = model.draft
-    var drops by remember { mutableStateOf(false) }
-    val writes = side == Side.Edit || side == Side.New
-    /** Reads the contact as it is now and turns the card once everything is known. [number] is added to it. */
-    fun edit(person: Person, number: String? = null) { scope.launch {
-        val form = model.pen.read(person.key)
-        if (form == null) { context.say(R.string.contact_gone); return@launch }
-        model.draft = Draft(form).apply { if (number != null) { entries.removeAll { it.field == Field.Phone && it.text.isBlank() }; add(Field.Phone, number); focus = null } }
-        cards.key = person.key; cards.fresh = person; cards.side = Side.Edit
-    } }
-    LaunchedEffect(side) {
-        drops = false
-        if (side == Side.New) {
-            val now = cards.start ?: model.draft?.takeIf { it.form.key == null } ?: blank(null, cards.number)
-            cards.start = null; model.draft = now
-            if (now.shelves.isEmpty()) { now.shelves = model.pen.shelves(); if (now.shelf == null) now.shelf = now.shelves.firstOrNull() }
-        } else if (side == Side.Edit && p != null && model.draft?.form?.key != p.key && model.draft == null) edit(p)
-    }
     Sheet(close) {
         // While something is written the keyboard takes half of the screen, so the picture steps back.
-        val typing = WindowInsets.isImeVisible && side !in listOf(Side.Details, Side.Number)
-        val crop = draft?.crop?.takeIf { writes }
-        val size by animateDpAsState(if (crop != null) 232.dp else if (typing) 46.dp else 88.dp, spring(.82f, 300f), label = "face")
-        val title = when {
-            crop != null -> stringResource(R.string.photo_place)
-            side == Side.Message -> messageTitle(p?.name)
-            side == Side.Edit -> stringResource(R.string.contact_edit)
-            side == Side.New -> stringResource(R.string.contact_new)
-            side == Side.Delete -> stringResource(R.string.delete_ask, p?.name.orEmpty())
-            side == Side.Pick -> stringResource(R.string.add_to_whom)
-            side == Side.Number -> "\u2066${cards.number}\u2069"
-            else -> p?.name.orEmpty()
-        }
-        val note = when {
-            typing -> null
-            crop != null -> stringResource(R.string.photo_hint)
-            side == Side.Message -> stringResource(R.string.reply_when)
-            side == Side.Delete -> stringResource(R.string.delete_note)
-            side == Side.Pick -> "\u2066${cards.number}\u2069"
-            else -> null
-        }
-        CardTitle(title, close, note) {
-            val change = stringResource(R.string.photo_change)
-            Box(Modifier.size(size).then(if (writes && crop == null) Modifier.tappable(change, depth = .97f) { drops = !drops } else Modifier)) {
-                AnimatedContent(crop ?: if (writes && draft != null) draft.face ?: (if (draft.picture != null) null else p) else cards.face ?: p, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(240)) }, contentKey = { it?.let { x -> if (x is Person) "person" else System.identityHashCode(x).toString() } }, label = "who") { who ->
-                    when (who) {
-                        is Crop -> CropFace(who, Modifier.fillMaxSize())
-                        is ImageBitmap -> Image(who, null, Modifier.fillMaxSize().clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                        is Person -> Avatar(who, Modifier.fillMaxSize())
-                        else -> Box(Modifier.fillMaxSize().background(look.field, CircleShape), contentAlignment = Alignment.Center) { Icon(Glyphs.person, null, Modifier.fillMaxSize(.43f), tint = look.muted) }
-                    }
-                }
-                // The sign of the camera rises out of the picture when it can be changed.
-                val badge by animateFloatAsState(if (writes && crop == null && !typing) 1f else 0f, spring(.55f, 320f), label = "badge")
-                if (badge > .01f) Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(34.dp).graphicsLayer { scaleX = badge; scaleY = badge; alpha = badge.coerceAtMost(1f) }.soft(3.dp, CircleShape, look)
-                    .background(look.leaf, CircleShape).border(2.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) { Icon(Glyphs.camera, null, Modifier.size(18.dp), tint = Color.White) }
-            }
-        }
-        if (writes && draft != null) Box(Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 14.dp)) { PhotoDrops(draft, drops && crop == null && !typing) { drops = false } }
+        val typing = WindowInsets.isImeVisible && side != Side.Details
+        val face by animateDpAsState(if (typing) 46.dp else 88.dp, spring(.86f, 320f), label = "face")
+        CardTitle(if (side == Side.Message) messageTitle(p.name) else p.name, close, if (side == Side.Message && !typing) stringResource(R.string.reply_when) else null) { Avatar(p, Modifier.size(face)) }
         SharedTransitionLayout(Modifier.weight(1f, false)) {
-            AnimatedContent(if (crop != null) null else side, transitionSpec = {
+            AnimatedContent(side, transitionSpec = {
                 (fadeIn(tween(260, 50)) togetherWith fadeOut(tween(210))).using(SizeTransform(false) { _, _ -> spring(.86f, 300f) })
             }, label = "side") { now ->
                 // The line of the card opens into the sheet that is written on, and closes into it again.
                 val paper = Modifier.sharedBounds(rememberSharedContentState("message"), this, fadeIn(tween(150)), fadeOut(tween(190, 40)),
                     boundsTransform = { _, _ -> spring(.84f, 300f) }, resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds)
-                // What leaves keeps what it showed.
-                val person = remember { p } ?: p
-                val sheet = remember { model.draft } ?: draft
                 when (now) {
-                    null -> if (sheet != null) Placing(sheet, gate)
-                    Side.Details -> (p ?: person)?.let { who -> Details(model, who, scroll, own, inherit, paper, { cards.side = Side.Message }, { edit(who) }, send) }
+                    Side.Details -> Details(model, p, scroll, own, inherit, paper, { side = Side.Message }, send)
                     // Known before anything can be typed over it.
-                    Side.Message -> if (saved != null && person != null) MessageEditor(own, inherit, messageTitle(person.name), gate, paper = paper, done = { cards.side = Side.Details }) { context.saveReply(person.key, it) }
-                    Side.Edit, Side.New -> if (sheet != null) Writing(model, cards, sheet, person, gate, typing)
-                    Side.Delete -> if (person != null) Deleting(model, cards, person, gate)
-                    Side.Number -> cards.number?.let { number -> Unknown(model.history, cards, number) { send(it, null, number) } }
-                    Side.Pick -> Picking(people.values.toList(), gate, { cards.side = Side.Number }) { edit(it, cards.number) }
+                    Side.Message -> if (saved != null) MessageEditor(own, inherit, messageTitle(p.name), gate, paper = paper, done = { side = Side.Details }) { context.saveReply(p.key, it) }
                 }
-            }
-        }
-    }
-}
-
-/** The picture is being moved into its circle, which has grown for it. */
-@Composable
-private fun Placing(draft: Draft, gate: Gate) {
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    val back = { if (!busy) draft.crop = null }
-    DisposableEffect(gate) { gate.out = back; onDispose { if (gate.out === back) gate.out = null } }
-    Footer(true, false, false, Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 18.dp), yes = R.string.photo_take, after = {}, leave = back) {
-        val crop = draft.crop ?: return@Footer
-        busy = true
-        scope.launch {
-            val (face, bytes) = withContext(Dispatchers.Default) { crop.cut().let { it.asImageBitmap() to it.jpeg() } }
-            draft.face = face; draft.picture = Picture(bytes); draft.crop = null; busy = false
-        }
-    }
-}
-
-/** What a write to the phone's contacts needs first, and the words for what came of it. */
-@Stable
-private class Leave(private val allowed: () -> Boolean) {
-    var explains by mutableStateOf(false)
-    var refused by mutableStateOf(false)
-    var failed by mutableStateOf<Int?>(null)
-    var then: (() -> Unit)? = null
-    lateinit var ask: () -> Unit
-    /** The first touch says what is about to happen, the second one asks the phone. */
-    fun first(act: () -> Unit) { failed = null; refused = false; if (allowed()) { explains = false; act() } else if (!explains) explains = true else { then = act; ask() } }
-}
-@Composable
-private fun rememberLeave(model: Model): Leave {
-    val leave = remember { Leave { model.pen.allowed() } }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { given ->
-        if (given) { leave.explains = false; leave.then?.invoke() } else leave.refused = true
-        leave.then = null
-    }
-    leave.ask = { permission.launch(android.Manifest.permission.WRITE_CONTACTS) }
-    return leave
-}
-@Composable
-private fun Leave.words(): String? = when { refused -> stringResource(R.string.write_refused); failed != null -> stringResource(failed!!); explains -> stringResource(R.string.write_why); else -> null }
-private fun Written.words() = when (this) { Written.Changed -> R.string.write_changed; Written.Gone -> R.string.contact_gone; Written.Refused -> R.string.write_refused; else -> R.string.write_failed }
-
-@Composable
-private fun Writing(model: Model, cards: Cards, draft: Draft, person: Person?, gate: Gate, typing: Boolean) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val focus = LocalFocusManager.current
-    val leave = rememberLeave(model)
-    var busy by remember { mutableStateOf(false) }
-    var sealed by remember { mutableStateOf(false) }
-    var asking by remember { mutableStateOf(false) }
-    var after by remember { mutableStateOf<Person?>(null) }
-    fun back() {
-        if (busy) return
-        if (draft.changed && !asking) { asking = true; leave.explains = false; leave.failed = null; focus.clearFocus(); return }
-        if (draft.form.key != null) cards.side = Side.Details else if (cards.number != null) cards.side = Side.Number else cards.close()
-        model.draft = null
-    }
-    fun write() { scope.launch {
-        busy = true
-        val form = draft.base
-        when (val done = model.pen.write(form, draft.lasting, draft.picture, draft.shelf)) {
-            is Written.Saved -> {
-                after = model.settle(form.key, done.key, draft.renumbered(), draft.favorite)
-                sealed = true
-            }
-            // Someone else was here. What was typed stays, and the next touch writes it over the contact as it is now.
-            Written.Changed -> { draft.rebase(model.pen.read(form.key!!)); leave.failed = R.string.write_changed; busy = false }
-            else -> { leave.failed = done.words(); if (done == Written.Refused) leave.refused = true; busy = false }
-        }
-    } }
-    val out by rememberUpdatedState(::back)
-    DisposableEffect(gate) { val mine = { out() }; gate.out = mine; onDispose { if (gate.out === mine) gate.out = null } }
-    LaunchedEffect(Unit) { if (draft.form.key == null && !draft.changed) draft.focus = draft.entries.first { it.field == Field.Given }.id }
-    LaunchedEffect(draft.changed) { if (!draft.changed) asking = false }
-    Column(Modifier.padding(horizontal = 12.dp)) {
-        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState())) {
-            ContactForm(draft, busy, if (person == null) null else ({ cards.side = Side.Delete }))
-        }
-        val words = leave.words()
-        Footer(draft.ready, sealed, asking, Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = if (typing) 10.dp else 18.dp), words ?: stringResource(R.string.unsaved).takeIf { asking }, leave.refused || leave.failed != null,
-            if (leave.explains && !leave.refused) R.string.write_allow else R.string.save, settings = leave.refused, after = {
-                // The card turns back to the person, as the phone has them now.
-                cards.face = draft.face ?: cards.face.takeIf { draft.picture == null }
-                val now = after
-                if (now == null) { context.say(R.string.contact_saved); cards.close() } else { cards.fresh = now; cards.key = now.key; cards.number = null; cards.side = Side.Details }
-                model.draft = null
-            }, leave = ::back) { asking = false; focus.clearFocus(); leave.first(::write) }
-    }
-}
-
-@Composable
-private fun Deleting(model: Model, cards: Cards, person: Person, gate: Gate) {
-    val scope = rememberCoroutineScope()
-    val leave = rememberLeave(model)
-    var busy by remember { mutableStateOf(false) }
-    var sealed by remember { mutableStateOf(false) }
-    val back = { if (!busy) cards.side = Side.Edit }
-    DisposableEffect(gate) { gate.out = back; onDispose { if (gate.out === back) gate.out = null } }
-    Footer(true, sealed, false, Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp), leave.words(), leave.refused || leave.failed != null, if (leave.explains && !leave.refused) R.string.write_allow_delete else R.string.delete_yes,
-        fill = LocalLook.current.danger, settings = leave.refused, after = { model.draft = null; cards.close() }, leave = back) {
-        leave.first { scope.launch {
-            busy = true
-            val done = model.pen.delete(person.key)
-            if (done is Written.Saved || done == Written.Gone) { model.forget(person.key); sealed = true } else { leave.failed = done.words(); leave.refused = done == Written.Refused; busy = false }
-        } }
-    }
-}
-
-/** Who gets the number. Found by typing, like everywhere. */
-@Composable
-private fun Picking(people: List<Person>, gate: Gate, leave: () -> Unit, choose: (Person) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val shown = remember(people, query) { people.filter { it.matches(query) } }
-    DisposableEffect(gate) { gate.out = leave; onDispose { if (gate.out === leave) gate.out = null } }
-    Column(Modifier.padding(horizontal = 14.dp)) {
-        SearchBar(query, Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) { query = it }
-        Box(Modifier.weight(1f, false).heightIn(max = 420.dp)) {
-            LazyColumn(Modifier.fadesUnderCard(), contentPadding = PaddingValues(top = 6.dp, bottom = 14.dp)) {
-                items(shown, key = { it.key }) { p -> ListRow(p.name, open = { choose(p) }, face = { Avatar(p) }, below = { Text("\u2066${p.lines.firstOrNull()?.raw.orEmpty()}\u2069", color = LocalLook.current.muted, fontSize = 13.sp, lineHeight = 17.sp) }) {} }
-                if (shown.isEmpty()) item { Text(stringResource(R.string.empty), Modifier.fillMaxWidth().padding(24.dp), color = LocalLook.current.muted, textAlign = TextAlign.Center) }
             }
         }
     }
@@ -296,7 +106,7 @@ private fun Picking(people: List<Person>, gate: Gate, leave: () -> Unit, choose:
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Details(model: Model, p: Person, scroll: ScrollState, own: String?, inherit: String, paper: Modifier, message: () -> Unit, edit: () -> Unit, send: (Action, Person?, String?) -> Unit) {
+private fun Details(model: Model, p: Person, scroll: ScrollState, own: String?, inherit: String, paper: Modifier, message: () -> Unit, send: (Action, Person?, String?) -> Unit) {
     val db = model.db
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -353,22 +163,28 @@ private fun Details(model: Model, p: Person, scroll: ScrollState, own: String?, 
         MenuRow(stringResource(if (star) R.string.remove else R.string.add), Glyphs.star, if (star) LocalLook.current.star else LocalLook.current.faint) {
             scope.launch { if (star) db.unfavorite(p.key, p.starred) else db.add(listOf(p.key)) }
         }
-        MenuRow(stringResource(R.string.contact_edit), Glyphs.pencil, onClick = edit)
+        MenuRow(stringResource(R.string.editor), Glyphs.pencil) { if (!context.launchSafe(Intent(Intent.ACTION_EDIT, p.key.toUri()))) context.say(R.string.unavailable) }
     }
 }
 
 /** A number outside the contacts. WhatsApp is offered where it is installed, only the chat itself can tell whether the number has it. */
 @Composable
-private fun Unknown(history: History, cards: Cards, number: String, send: (Action) -> Unit) {
+private fun NumberCard(history: History, number: String, dismiss: () -> Unit, send: (Action) -> Unit) {
+    val look = LocalLook.current
     val context = LocalContext.current
     val chats = remember { listOf("com.whatsapp", "com.whatsapp.w4b").any { runCatching { context.packageManager.getPackageInfo(it, 0) }.isSuccess } }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
-        Actions(chats, send)
-        Spacer(Modifier.height(12.dp))
-        MenuRow(stringResource(R.string.save_new), Glyphs.enrol) { cards.start = blank(null, number); cards.side = Side.New }
-        MenuRow(stringResource(R.string.save_to), Glyphs.person) { cards.side = Side.Pick }
-        MenuRow(stringResource(R.string.copy), Glyphs.copy) { cards.close(); context.copy(number) }
-        Past(history, listOf(number))
+    Sheet(dismiss) {
+        CardTitle("\u2066$number\u2069", dismiss) {
+            Box(Modifier.size(88.dp).background(look.field, CircleShape), contentAlignment = Alignment.Center) { Icon(Glyphs.person, null, Modifier.size(38.dp), tint = look.muted) }
+        }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
+            Actions(chats, send)
+            Spacer(Modifier.height(12.dp))
+            MenuRow(stringResource(R.string.save_new), Glyphs.enrol) { dismiss(); context.newContact(number = number) }
+            MenuRow(stringResource(R.string.save_to), Glyphs.person) { dismiss(); context.addToContact(number) }
+            MenuRow(stringResource(R.string.copy), Glyphs.copy) { dismiss(); context.copy(number) }
+            Past(history, listOf(number))
+        }
     }
 }
 

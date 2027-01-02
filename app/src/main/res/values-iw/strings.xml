@@ -42,6 +42,7 @@
   <string name="unavailable">הפעולה אינה זמינה. יש לבדוק את המספר וההרשאות.</string>
   <string name="choose">בחירת מספר</string>
   <string name="edit">עריכה</string>
+  <string name="editor">עריכה באנשי קשר</string>
   <string name="paste">הדבקה</string>
   <string name="erase">מחיקה</string>
   <string name="erase_all">מחיקת הכול</string>

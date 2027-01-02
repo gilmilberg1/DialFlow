@@ -42,6 +42,7 @@
   <string name="unavailable">Action unavailable. Check the number and permissions.</string>
   <string name="choose">Choose a number</string>
   <string name="edit">Edit</string>
+  <string name="editor">Edit in Contacts</string>
   <string name="paste">Paste</string>
   <string name="erase">Backspace</string>
   <string name="erase_all">Erase all</string>

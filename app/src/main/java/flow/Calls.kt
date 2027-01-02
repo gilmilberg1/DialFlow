@@ -217,7 +217,7 @@ private fun CallRow(call: Recent, match: Pair<Person, Line>?, dated: Boolean, ca
     }
     val day = if (dated && section == R.string.yesterday) stringResource(section) + ", " else ""
     ListRow(if (call.count > 1) "$name (${call.count})" else name, open = if (hidden) null else act, tint = if (call.kind == Kind.Missed) look.missed else look.ink, swipe = pull,
-        meet = if (hidden) null else ({ if (match != null) cards.open(match.first.key) else cards.dial(call.number) }),
+        meet = if (hidden) null else ({ if (match != null) cards.person = match.first.key else cards.number = call.number }),
         face = {
             if (match != null) Avatar(match.first)
             else Box(Modifier.fillMaxSize().background(look.field, CircleShape), contentAlignment = Alignment.Center) {
