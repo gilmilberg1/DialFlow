@@ -1,9 +1,9 @@
-nothing muted: 33 frames in 10 s, 50th percentile: 850ms 90th percentile: 1100ms  memory 38877 KB
-changed inside: mute 4.88 and 3.94, speaker 3.61, keypad (off) 0.00 percent
-muted: 37 frames in 10 s, 50th percentile: 750ms 90th percentile: 850ms  memory 39893 KB
-muted, two minutes later: 37 frames in 10 s, 50th percentile: 750ms 90th percentile: 800ms  memory 43753 KB
-changed inside: hold 4.99 percent
-screen off: 0 frames in 10 s, 50th percentile: 4950ms 90th percentile: 4950ms  memory 40745 KB
-another app in front: 0 frames in 10 s, 50th percentile: 4950ms 90th percentile: 4950ms  memory 40774 KB
-animations off, muted: 10 frames in 10 s, 50th percentile: 200ms 90th percentile: 200ms  memory 42774 KB
+nothing muted: 36 frames in 10 s, 50th percentile: 750ms 90th percentile: 950ms  memory 39035 KB
+changed inside: mute 4.52 and 3.65, speaker 2.67, keypad (off) 0.00 percent
+muted: 36 frames in 10 s, 50th percentile: 800ms 90th percentile: 850ms  memory 40821 KB
+muted, two minutes later: 36 frames in 10 s, 50th percentile: 800ms 90th percentile: 850ms  memory 43549 KB
+changed inside: hold 2.94 percent
+screen off: 1 frames in 10 s, 50th percentile: 900ms 90th percentile: 900ms  memory 44570 KB
+another app in front: 0 frames in 10 s, 50th percentile: 4950ms 90th percentile: 4950ms  memory 41198 KB
+animations off, muted: 11 frames in 10 s, 50th percentile: 200ms 90th percentile: 200ms  memory 42946 KB
 changed inside with animations off: mute 0.00, speaker 0.00 percent
