@@ -159,6 +159,17 @@ object Glyphs {
         moveTo(5.7f, 6.2f); lineTo(6.6f, 19.2f); quadTo(6.8f, 21f, 8.6f, 21f); lineTo(15.4f, 21f); quadTo(17.2f, 21f, 17.4f, 19.2f); lineTo(18.3f, 6.2f)
         moveTo(10f, 10f); lineTo(10.2f, 17.2f); moveTo(14f, 10f); lineTo(13.8f, 17.2f)
     } } }
+    val camera by lazy { glyph("camera") { line(1.5f) {
+        moveTo(4f, 8f); lineTo(7.5f, 8f); lineTo(9.2f, 5.4f); lineTo(14.8f, 5.4f); lineTo(16.5f, 8f); lineTo(20f, 8f); quadTo(21.6f, 8f, 21.6f, 9.6f)
+        lineTo(21.6f, 17.8f); quadTo(21.6f, 19.4f, 20f, 19.4f); lineTo(4f, 19.4f); quadTo(2.4f, 19.4f, 2.4f, 17.8f); lineTo(2.4f, 9.6f); quadTo(2.4f, 8f, 4f, 8f); close()
+        disc(12f, 13.4f, 3.6f)
+    } } }
+    /** A picture: two hills and the sun. */
+    val picture by lazy { glyph("picture") { line(1.5f) {
+        moveTo(5.4f, 3.6f); lineTo(18.6f, 3.6f); quadTo(20.8f, 3.6f, 20.8f, 5.8f); lineTo(20.8f, 18.2f); quadTo(20.8f, 20.4f, 18.6f, 20.4f)
+        lineTo(5.4f, 20.4f); quadTo(3.2f, 20.4f, 3.2f, 18.2f); lineTo(3.2f, 5.8f); quadTo(3.2f, 3.6f, 5.4f, 3.6f); close()
+        disc(8.6f, 8.8f, 1.7f); moveTo(3.6f, 17.4f); lineTo(8.8f, 13f); lineTo(12f, 15.6f); lineTo(16.2f, 11.2f); lineTo(20.6f, 15.4f)
+    } } }
     val badge by lazy { glyph("badge") { line(1.4f) {
         moveTo(4.4f, 4.6f); lineTo(19.6f, 4.6f); quadTo(21.6f, 4.6f, 21.6f, 6.6f); lineTo(21.6f, 17.4f); quadTo(21.6f, 19.4f, 19.6f, 19.4f)
         lineTo(4.4f, 19.4f); quadTo(2.4f, 19.4f, 2.4f, 17.4f); lineTo(2.4f, 6.6f); quadTo(2.4f, 4.6f, 4.4f, 4.6f); close()

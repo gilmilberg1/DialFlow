@@ -297,32 +297,33 @@ class SwipeTest {
         assertEquals("looking at someone calls nobody", emptyList<Any>(), take())
         ui.onNodeWithContentDescription(text(R.string.close)).performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText(text(R.string.preferred)).fetchSemanticsNodes().isEmpty() }
-        // Nobody's number can be saved with the phone's own editor, or copied.
+        // Nobody's number can be saved in DialFlow itself, or copied.
         val stranger = ui.onNode(hasContentDescription("0545550177", substring = true))
         stranger.performClick()
         ui.onNodeWithText(text(R.string.save_new)).performClick()
-        started().run {
-            assertEquals(android.content.Intent.ACTION_INSERT, action)
-            assertEquals("0545550177", getStringExtra(android.provider.ContactsContract.Intents.Insert.PHONE))
-        }
-        stranger.performClick()
+        ui.onNode(hasSetTextAction() and hasText("0545550177")).assertExists()
+        // The number is a change already, so leaving asks.
+        repeat(2) { ui.onNodeWithContentDescription(text(R.string.close)).performClick() }
         ui.onNodeWithText(text(R.string.save_to)).performClick()
-        assertEquals(android.content.Intent.ACTION_INSERT_OR_EDIT, started().action)
-        stranger.performClick()
+        visible(text(R.string.add_to_whom))
+        ui.onNodeWithContentDescription(text(R.string.close)).performClick()
+        assertNull("nothing leaves the app", started())
         ui.onNodeWithText(text(R.string.copy)).performClick()
         val clip = app.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!
         assertEquals("0545550177", clip.getItemAt(0).text.toString())
         assertEquals(emptyList<Any>(), take())
     }
-    @Test fun newContactsAreWrittenByThePhonesEditor() {
+    @Test fun newContactsAreWrittenHere() {
         show(Page.Contacts)
         visible("Alma")
         ui.onNodeWithText(text(R.string.contact_new)).performClick()
-        assertEquals(android.content.Intent.ACTION_INSERT, started().action)
+        visible(text(R.string.field_given))
+        ui.onNodeWithContentDescription(text(R.string.close)).performClick()
         ui.onNode(hasSetTextAction()).performTextInput("Zoe")
         visible(text(R.string.empty))
         ui.onAllNodesWithText(text(R.string.contact_new)).onLast().performClick()
-        assertEquals("Zoe", started().getStringExtra(android.provider.ContactsContract.Intents.Insert.NAME))
+        ui.onNode(hasSetTextAction() and hasContentDescription(text(R.string.field_given)) and hasText("Zoe")).assertExists()
+        assertNull("nothing leaves the app", started())
     }
     @Test fun theKeypadOffersToSaveANumberNobodyHas() {
         show(Page.Keypad)
