@@ -1,1 +1,1 @@
-    topResumedActivity=ActivityRecord{2db9e51 u0 app.dialflow.android/flow.MainActivity t9}
+    topResumedActivity=ActivityRecord{93e58c7 u0 app.dialflow.android/flow.MainActivity t9}
