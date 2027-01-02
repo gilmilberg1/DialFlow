@@ -154,6 +154,10 @@ fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit)
 fun Sheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
   // A dialog hears the back gesture before the keyboard does. Back closes the keyboard first, like everywhere on the phone.
   val typing = remember { mutableStateOf<(() -> Unit)?>(null) }
+  // Keys that are typed in the card can hand the search field of the page behind it the focus, and the keyboard would rise
+  // over the page as soon as the card is gone. Whoever closes a card sees the page.
+  val behind = LocalFocusManager.current
+  DisposableEffect(behind) { behind.clearFocus(); onDispose { behind.clearFocus() } }
   Dialog({ typing.value?.invoke() ?: dismiss() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val focus = LocalFocusManager.current
     val keys = WindowInsets.isImeVisible

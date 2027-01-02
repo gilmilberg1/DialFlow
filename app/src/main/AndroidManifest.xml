@@ -23,7 +23,8 @@
         <intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent>
     </queries>
     <application android:icon="@mipmap/launcher" android:theme="@style/Launch" android:label="${launcherLabel}" android:supportsRtl="true" android:fullBackupContent="false" android:dataExtractionRules="@xml/privacy" android:allowBackup="false">
-        <activity android:name="flow.Home" android:exported="false"/>
+        <!-- On top of itself it takes what it is given, as a number from another app, and no second one opens over it. -->
+        <activity android:name="flow.Home" android:exported="false" android:launchMode="singleTop"/>
         <!-- One door for each icon, and exactly one is open, see AppIcon.kt. The first has the name of the app's old activity,
              so that icons on home screens stay in their place over an update. Never rename it. -->
         <activity-alias android:name="flow.MainActivity" android:targetActivity="flow.Home" android:exported="true" android:enabled="true" android:icon="@mipmap/launcher">

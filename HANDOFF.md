@@ -15,6 +15,10 @@ The owner asked for it on 2027-01-02 ("everything must be built, with the most i
 
 Proof: PenTest (the steps, without a phone) and PenOnDevice (androidTest, started by the drag walk), which compares every row of the phone's table before and after on joined, read-only, changed-meanwhile, new and deleted contacts. Not tried on a real phone: Samsung's own accounts, and a Google account that really syncs.
 
+Found by the walk on 2027-01-02 and fixed here: after a card that was typed in, the focus went to the search field of the page behind it and the keyboard rose over the list (`Sheet` clears it now, 0.8.2 still has it). `flow.Home` is singleTop, because a number that was handed over while DialFlow was open could be taken by the old screen under the new one.
+
+A change of scripts/device-check.sh alone is walked with `[walk]` in the commit message, over the builds of the run that .github/walk.txt names (walk.yml).
+
 ## 0.8.2: a personal message in everyone's card
 The owner asked on 2027-01-02 why nobody can choose a message for each person: it stood only in the settings. Drawing: docs/design/person/message.png. PersonCard has two sides now (`Side`), and the card never closes between them: the picture stays, the line of the message opens into the glass that is written on (`sharedBounds`) and closes into it again. Editor.kt has the parts: `MessageEditor` (also used by the list in the settings), `glassField`, `Footer`, and `Pour` in Controls.kt is the button whose liquid rises when there is something to save. `Gate` is the one way out: back, a touch beside the card and its sign all ask it first, so nothing unsaved is lost without a question. The long press menu leads to the message too. `followReplies` moves the message when Android gives the contact a new key. `Sheet` is a window over the whole screen now, so that the card stands in what the keyboard leaves free.
 

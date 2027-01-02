@@ -238,9 +238,9 @@ private fun FormLine(draft: Draft, entry: Entry, title: Boolean, enabled: Boolea
     Column(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
         if (title) Text(label, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 5.dp).clearAndSetSemantics {}, color = lerp(look.muted, look.leafInk, lit), fontSize = 14.sp, lineHeight = 18.sp)
         val shape = Modifier.fillMaxWidth().glassField({ lit }, { flash.value }, 25.dp)
-        // Latin things run from left to right and still stand at the side where reading begins.
+        // Numbers and addresses run from left to right, a name as it is written. All stand at the side where the card begins.
         val latin = entry.field in listOf(Field.Phone, Field.Email, Field.Site)
-        val style = MaterialTheme.typography.bodyLarge.copy(color = look.ink, fontSize = 17.sp, lineHeight = 23.sp, textDirection = if (latin) TextDirection.Ltr else TextDirection.Content, textAlign = if (latin && rtl) TextAlign.Right else TextAlign.Start)
+        val style = MaterialTheme.typography.bodyLarge.copy(color = look.ink, fontSize = 17.sp, lineHeight = 23.sp, textDirection = if (latin) TextDirection.Ltr else TextDirection.Content, textAlign = if (rtl) TextAlign.Right else TextAlign.Left)
         val single = entry.field !in listOf(Field.Note, Field.Address)
         @Composable fun Ends() {
             if (entry.field.kinds.isNotEmpty() && (entry.field == Field.Phone || entry.text.isNotEmpty())) {

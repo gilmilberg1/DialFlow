@@ -267,42 +267,53 @@ read -r x y <<< "$(find "לבחירה מהירה")"; sh input tap "$x" $((y - 60
 sh input text ok; sleep 1; sh input keyevent BACK; sleep 2; sh input keyevent BACK; sleep 2; shot 19-message-unsaved
 find "יציאה בלי לשמור" > /dev/null; find "יש שינויים שלא נשמרו" > /dev/null; tap "שמירה" 0.3; shot 19-message-saving; sleep 3; shot 19-message-saved
 find "אישית, במקום ברירת המחדל" > /dev/null; sh input keyevent BACK; sleep 2
-step "A contact is edited in its card"
-# Her name is part of her key here, because no account keeps her elsewhere. Star, group and message have to come along.
+# The message was written with the keyboard. It must not come up again over the list once the card is closed.
+if sh dumpsys input_method | grep -q "mInputShown=true"; then shot fail-keyboard; bad=1; fi
+# Each of these goes on its own, from a fresh start to the first thing that is wrong, and the walk goes on after it.
+words() { timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c 'import re,sys; print("on the screen:", " | ".join(t for p in re.findall(r"text=\"([^\"]*)\"|content-desc=\"([^\"]*)\"", sys.stdin.read()) for t in p if t)[:900])' || true; }
+part_of() { # name, function
+  step "$1"; sh am force-stop $pkg; start 5; set +e
+  (set -e; trap 'c=$?; [[ $c == 0 ]] || { echo "FAIL in $2: $BASH_COMMAND"; words; shot "fail-$2"; }' EXIT; "$2")
+  [[ $? == 0 ]] || bad=1
+  set -e
+}
 rows() { sh "content query --uri content://com.android.contacts/data --projection mimetype:data1 --where \"display_name='$1'\"" | tr -d '\r'; }
 stars() { local db=/data/data/$pkg/databases/book.db; sh "su \$(stat -c %u $db) sqlite3 $db 'SELECT count(*) FROM Star WHERE active;'" | tr -d '\r'; }
-before=$(stars); echo "$before favorites"
-# What goes wrong from here on is shown and counted, and the walk goes on.
-words() { timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c 'import re,sys; print("on the screen:", " | ".join(t for p in re.findall(r"text=\"([^\"]*)\"|content-desc=\"([^\"]*)\"", sys.stdin.read()) for t in p if t)[:900])' || true; }
-set +e; trap 'bad=$((${bad:-0} + 1)); echo "FAIL $bad, line $LINENO: $BASH_COMMAND"; words; shot "fail-$bad"' ERR
 low() { find "$1" > /dev/null 2>&1 || { sh input swipe 540 1500 540 900 500; sleep 2; }; tap "$1" "${2:-2}"; }
-low שירה 3; low "ההודעה לשירה" 3; tap "אני בפגישה, אתקשר אחר כך." 1; tap "שמירה" 3
-low "עריכת איש קשר" 4; shot 21-edit
-tap "שם משפחה" 3; sh input text Levi; sleep 2; shot 21-edit-typing; sh input keyevent BACK; sleep 2
-tap "מספר נוסף" 3; sh input text 035550188; sleep 2; shot 21-edit-number; sh input keyevent BACK; sleep 2
-sh input swipe 540 1500 540 900 500; sleep 2; tap "הוספת תאריך" 3 || tap "יום הולדת " 3; shot 21-edit-birthday
-tap "שמירה" 0.4; shot 21-edit-saving; sleep 4; shot 21-edit-saved
-find "שירה Levi" > /dev/null; find "אישית, במקום ברירת המחדל" > /dev/null || { sh input swipe 540 1500 540 900 500; sleep 2; find "אישית, במקום ברירת המחדל" > /dev/null; }
-rows "שירה Levi" | tee "$out/edited.txt"; grep -q "035550188" "$out/edited.txt"; grep -q "profile" "$out/edited.txt"; grep -q "mimetype=vnd.android.cursor.item/photo" "$out/edited.txt"
-sh input keyevent BACK; sleep 2
-[[ $(stars) == "$before" ]]
-sh input swipe 540 900 540 1700 400; sleep 2
-step "Someone new, and gone again"
-tap "איש קשר חדש" 4; sh input text Nir; sleep 2; shot 22-new-typing; sh input keyevent BACK; sleep 2; shot 22-new
-tap "טלפון" 2; sh input text 0545550177; sleep 1; sh input keyevent BACK; sleep 2; low "להוסיף למועדפים" 2; shot 22-new-ready
-tap "שמירה" 5; shot 22-new-saved; find Nir > /dev/null; rows Nir | grep -q 0545550177
-low "עריכת איש קשר" 4; for i in 1 2; do sh input swipe 540 1500 540 700 400; sleep 1; done; sleep 1; tap "מחיקת איש הקשר" 3; shot 22-delete
-tap "מחיקה" 5; shot 22-deleted; if rows Nir | grep -q 0545550177; then false; fi
-# A number from the keypad stays here as well, also when it joins someone who is known. No other app comes in front.
 here() { sh dumpsys window | tr -d '\r' | grep "mCurrentFocus" | tee /dev/stderr | grep -q "$pkg"; }
-sh am start -n $pkg/flow.MainActivity -a android.intent.action.VIEW -d tel:0545550166; sleep 4; tap "שמירת המספר" 3; here; shot 23-number
-tap "שמירה כאיש קשר חדש" 3; here; shot 23-number-new; find 0545550166 > /dev/null; tap "ביטול" 2
-find "יציאה בלי לשמור" > /dev/null 2>&1 && tap "יציאה בלי לשמור" 2
-find "הוספה לאיש קשר קיים" > /dev/null 2>&1 || tap "שמירת המספר" 3
-tap "הוספה לאיש קשר קיים" 3; here; shot 23-number-whom; tap "דניאל" 4; here; shot 23-number-joined; find 0545550166 > /dev/null
-tap "שמירה" 5; here; shot 23-number-saved; rows דניאל | grep -q 0545550166
-sh input keyevent BACK; sleep 2; tap "אנשי קשר" 3
-trap - ERR; set -e
+# Her name is part of her key here, because no account keeps her elsewhere. Star, group and message have to come along.
+edit_walk() {
+  tap "אנשי קשר" 3; local before; before=$(stars); echo "$before favorites"
+  tap דנה 3; low "ההודעה לדנה" 3; tap "אני בפגישה, אתקשר אחר כך." 1; tap "שמירה" 3
+  low "עריכת איש קשר" 4; shot 21-edit
+  tap "שם משפחה" 3; sh input text Levi; sleep 2; shot 21-edit-typing; sh input keyevent BACK; sleep 2
+  tap "מספר נוסף" 3; sh input text 035550188; sleep 2; shot 21-edit-number; sh input keyevent BACK; sleep 2
+  sh input swipe 540 1500 540 900 500; sleep 2; tap "הוספת תאריך" 3; shot 21-edit-birthday
+  tap "שמירה" 0.4; shot 21-edit-saving; sleep 4; shot 21-edit-saved
+  find "דנה Levi" > /dev/null; find "אישית, במקום ברירת המחדל" > /dev/null || { sh input swipe 540 1500 540 900 500; sleep 2; find "אישית, במקום ברירת המחדל" > /dev/null; }
+  rows "דנה Levi" | tee "$out/edited.txt"; grep -q "035550188" "$out/edited.txt"; grep -q "profile" "$out/edited.txt"; grep -q "mimetype=vnd.android.cursor.item/photo" "$out/edited.txt"
+  sh input keyevent BACK; sleep 2; find "אנשי קשר" > /dev/null
+  [[ $(stars) == "$before" ]]
+}
+new_walk() {
+  tap "אנשי קשר" 3; tap "איש קשר חדש" 4; sh input text Nir; sleep 2; shot 22-new-typing; sh input keyevent BACK; sleep 2; shot 22-new
+  tap "טלפון" 2; sh input text 0545550177; sleep 1; sh input keyevent BACK; sleep 2; low "להוסיף למועדפים" 2; shot 22-new-ready
+  tap "שמירה" 5; shot 22-new-saved; find Nir > /dev/null; rows Nir | grep -q 0545550177
+  low "עריכת איש קשר" 4; for i in 1 2; do sh input swipe 540 1500 540 700 400; sleep 1; done; sleep 1; tap "מחיקת איש הקשר" 3; shot 22-delete
+  tap "מחיקה" 5; shot 22-deleted; if rows Nir | grep -q 0545550177; then return 1; fi
+}
+# A number from the keypad stays here as well, also when it joins someone who is known. No other app comes in front.
+number_walk() {
+  sh am start -n $pkg/flow.MainActivity -a android.intent.action.VIEW -d tel:0545550166; sleep 5; tap "שמירת המספר" 3; here; shot 23-number
+  tap "שמירה כאיש קשר חדש" 3; here; find 0545550166 > /dev/null; shot 23-number-new; tap "ביטול" 2
+  if find "יציאה בלי לשמור" > /dev/null 2>&1; then tap "יציאה בלי לשמור" 2; fi
+  tap "הוספה לאיש קשר קיים" 3; here; shot 23-number-whom; tap "דניאל" 4; here; find 0545550166 > /dev/null; shot 23-number-joined
+  tap "שמירה" 5; here; shot 23-number-saved; rows דניאל | tee "$out/joined.txt"; grep -q 0545550166 "$out/joined.txt"; grep -q 0545550 <(grep -v 0545550166 "$out/joined.txt")
+}
+part_of "A contact is edited in its card" edit_walk
+part_of "Someone new, and gone again" new_walk
+part_of "A number from the keypad" number_walk
+sh am force-stop $pkg; start 5; tap "אנשי קשר" 3
 sh cmd uimode night yes; sleep 3; read -r x y <<< "$(find יעל)"; drag 18-chat-dark 660 "$y" -1 0 100; cancel_at 660 "$y"; sh cmd uimode night no; sleep 2
 tap "מועדפים" 3
 step "Drag"
@@ -378,4 +389,4 @@ if [[ $part != concept && -f "$apks/app-debug-androidTest.apk" ]]; then
   LIMIT=120 sh am instrument -w $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
   grep -q "^OK" "$out/instrumentation.txt"
 fi
-[[ ${bad:-0} == 0 ]] || { echo "$bad steps of the contact editor failed"; exit 1; }
+[[ ${bad:-0} == 0 ]] || { echo "a part of the walk went wrong, see FAIL above"; exit 1; }
