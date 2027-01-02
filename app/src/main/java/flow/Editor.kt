@@ -155,7 +155,7 @@ internal fun MessageEditor(own: String?, inherit: String, label: String, gate: G
             val source = remember { MutableInteractionSource() }
             val focused by source.collectIsFocusedAsState()
             val lit by animateFloatAsState(if (focused || asking) 1f else 0f, tween(520, easing = FastOutSlowInEasing), label = "lit")
-            BasicTextField(draft, { if (it.length <= 300) { draft = it; asking = false } }, Modifier.padding(6.dp).fillMaxWidth().semantics { contentDescription = label }, enabled = !busy,
+            BasicTextField(draft, { if (it.length <= 300 && it != draft) { draft = it; asking = false } }, Modifier.padding(6.dp).fillMaxWidth().semantics { contentDescription = label }, enabled = !busy,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = look.ink, fontSize = 18.sp, lineHeight = 26.sp), cursorBrush = SolidColor(look.leaf), interactionSource = source) { inner ->
                 Column(paper.fillMaxWidth().glassField({ lit }, { flash.value }, 22.dp).padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 10.dp)) {
                     Box(Modifier.fillMaxWidth().heightIn(min = 62.dp)) {

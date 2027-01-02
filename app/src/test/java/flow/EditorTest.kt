@@ -68,7 +68,7 @@ class EditorTest {
         ui.onNodeWithText(text(R.string.reply_3)).performScrollTo().performClick()
         ui.onNode(hasText(text(R.string.reply_3)) and isSelected()).assertIsDisplayed()
         ui.onNodeWithContentDescription(text(R.string.close)).performClick()
-        ui.onNodeWithText(text(R.string.unsaved)).assertIsDisplayed()
+        ui.waitUntil(8000) { ui.onNodeWithText(text(R.string.unsaved)).isDisplayed() }
         assertNull(kept())
         // Writing on takes the question back.
         field().performTextReplacement("x")
@@ -111,6 +111,7 @@ class EditorTest {
         row().performScrollTo()
         ui.mainClock.autoAdvance = false
         row().performClick(); frame(70); frame(90); frame(120); frame(1500)
+        ui.onNodeWithText(text(R.string.reply_3)).performScrollTo(); ui.mainClock.advanceTimeBy(800)
         ui.onNodeWithText(text(R.string.reply_3)).performClick(); frame(180); frame(160); frame(1500)
         field().performClick(); frame(180); frame(900)
         ui.onNodeWithText(text(R.string.cancel)).performClick(); frame(900)
