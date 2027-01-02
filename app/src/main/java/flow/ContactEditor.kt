@@ -307,10 +307,10 @@ private fun Fixed(entry: Entry, title: Boolean) {
     }
 }
 
-private class Day(val year: Int?, val month: Int, val day: Int) { override fun toString() = (if (year == null) "-" else "%04d".format(Locale.ROOT, year)) + "-%02d-%02d".format(Locale.ROOT, month, day) }
-private fun day(text: String): Day? {
-    Regex("^(\\d{4})-?(\\d\\d)-?(\\d\\d)").find(text)?.destructured?.let { (y, m, d) -> return Day(y.toInt(), m.toInt(), d.toInt()).takeIf { it.month in 1..12 && it.day in 1..31 } }
-    return Regex("^--(\\d\\d)-?(\\d\\d)").find(text)?.destructured?.let { (m, d) -> Day(null, m.toInt(), d.toInt()).takeIf { it.month in 1..12 && it.day in 1..31 } }
+private class Born(val year: Int?, val month: Int, val day: Int) { override fun toString() = (if (year == null) "-" else "%04d".format(Locale.ROOT, year)) + "-%02d-%02d".format(Locale.ROOT, month, day) }
+private fun day(text: String): Born? {
+    Regex("^(\\d{4})-?(\\d\\d)-?(\\d\\d)").find(text)?.destructured?.let { (y, m, d) -> return Born(y.toInt(), m.toInt(), d.toInt()).takeIf { it.month in 1..12 && it.day in 1..31 } }
+    return Regex("^--(\\d\\d)-?(\\d\\d)").find(text)?.destructured?.let { (m, d) -> Born(null, m.toInt(), d.toInt()).takeIf { it.month in 1..12 && it.day in 1..31 } }
 }
 private fun last(year: Int?, month: Int) = GregorianCalendar(year ?: 2000, month - 1, 1).getActualMaximum(Calendar.DAY_OF_MONTH)
 
@@ -334,7 +334,7 @@ private fun Wheels(text: String, change: (String) -> Unit) {
     var y by remember { mutableStateOf(if (start == null) years.first() - 30 else start.year) }
     var touched by remember { mutableStateOf(false) }
     val write by rememberUpdatedState(change)
-    LaunchedEffect(d, m, y, touched) { if (touched) write(Day(y, m, min(d, last(y, m))).toString()) }
+    LaunchedEffect(d, m, y, touched) { if (touched) write(Born(y, m, min(d, last(y, m))).toString()) }
     val months = remember(locale) { (0..11).map { java.text.SimpleDateFormat("LLLL", locale).format(GregorianCalendar(2000, it, 1).time) } }
     Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().height(40.dp).soft(3.dp, CircleShape, look).background(if (look.dark) look.chosen else lerp(look.chosen, Color.White, .45f), CircleShape).border(1.dp, look.edge, CircleShape))
