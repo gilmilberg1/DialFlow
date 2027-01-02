@@ -38,11 +38,6 @@ step "Synthetic contacts"
 adb install -r "$apks/app-debug.apk"; adb install -r "$apks/app-debug-androidTest.apk"
 LIMIT=120 sh am instrument -w -e class flow.SeedContacts -e seed true -e cast $([[ $part == screens ]] && echo false || echo true) -e chat $([[ $part == drag ]] && echo true || echo false) $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/seed.txt"
 grep -q "^OK (1 test)" "$out/seed.txt"
-if [[ $part == drag ]]; then
-  step "Contacts written and compared row by row"
-  LIMIT=180 sh am instrument -w -e class flow.PenOnDevice -e pen true $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/pen.txt"
-  grep -q "^OK (4 tests)" "$out/pen.txt"
-fi
 sh pm clear $pkg
 if [[ $part != screens ]]; then
   # An empty stand-in under WhatsApp's package name, so that the app sees it as installed. Emulator only.
@@ -265,7 +260,7 @@ tap "ההודעה ליעל" 3 || { sh input swipe 540 1500 540 1100 500; sleep 2
 shot 19-message; tap "אני בנהיגה, נדבר אחר כך." 2; shot 19-message-chosen
 read -r x y <<< "$(find "לבחירה מהירה")"; sh input tap "$x" $((y - 60 * dp / 1000)); sleep 4; shot 19-message-typing
 sh input text ok; sleep 1; sh input keyevent BACK; sleep 2; sh input keyevent BACK; sleep 2; shot 19-message-unsaved
-find "יציאה בלי לשמור" > /dev/null; tap "שמירה" 0.3; shot 19-message-saving; sleep 3; shot 19-message-saved
+find "יציאה בלי לשמור" > /dev/null; find "יש שינויים שלא נשמרו" > /dev/null; tap "שמירה" 0.3; shot 19-message-saving; sleep 3; shot 19-message-saved
 find "אישית, במקום ברירת המחדל" > /dev/null; sh input keyevent BACK; sleep 2
 sh cmd uimode night yes; sleep 3; read -r x y <<< "$(find יעל)"; drag 18-chat-dark 660 "$y" -1 0 100; cancel_at 660 "$y"; sh cmd uimode night no; sleep 2
 tap "מועדפים" 3

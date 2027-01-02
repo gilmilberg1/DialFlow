@@ -149,8 +149,15 @@ fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit)
 }
 
 /** Floating frosted card for a person's details and actions. The page behind it is blurred where Android can do that. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Sheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Dialog(dismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+fun Sheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+  // A dialog hears the back gesture before the keyboard does. Back closes the keyboard first, like everywhere on the phone.
+  val typing = remember { mutableStateOf<(() -> Unit)?>(null) }
+  Dialog({ typing.value?.invoke() ?: dismiss() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    val focus = LocalFocusManager.current
+    val keys = WindowInsets.isImeVisible
+    SideEffect { typing.value = if (keys) ({ focus.clearFocus() }) else null }
     val look = LocalLook.current
     val view = LocalView.current
     val arrive = remember { Animatable(0f) }
@@ -179,6 +186,7 @@ fun Sheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Di
         CompositionLocalProvider(LocalContentColor provides look.ink) { content() }
     }
     }
+  }
 }
 
 /**
