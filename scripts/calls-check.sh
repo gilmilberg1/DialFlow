@@ -281,7 +281,7 @@ echo "over other apps as the phone app: $(sh appops get $pkg SYSTEM_ALERT_WINDOW
 sh appops set $pkg SYSTEM_ALERT_WINDOW deny
 
 step "The bubble is explained once"
-still; sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 6; shot 06-bubble-explained
+still; sh am start -n $pkg/flow.MainActivity > /dev/null; for _ in 1 2 3 4; do sleep 3; find "לאישור" > /dev/null 2>&1 && break; done; shot 06-bubble-explained
 expect "bubble: the app explains it by itself" find "לאישור"; tap "לא עכשיו" || true; sleep 2; sh input keyevent HOME; sleep 1
 sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 5; if find "לאישור" > /dev/null 2>&1; then fail "bubble: asked only once"; else ok "bubble: asked only once"; fi; sh input keyevent HOME
 
@@ -300,7 +300,7 @@ open_it() { sh logcat -c; sh input tap $1; until_said open; sleep .7; }
 sh logcat -c; ring; sh input tap $answer; until_phone ACTIVE || true; drawn Talking || true; expect "bubble: not over the call screen" no_window
 sh input keyevent HOME; expect "bubble: it comes when the call screen is left" until_said rest; expect "bubble: it is a window" window; rest=$(said rest); sleep 1; shot 42-bubble-rest
 # Over an app with text, and as a film: a finger comes down, stays, carries it a little and lets go.
-sh am start -a android.settings.SETTINGS > /dev/null; sleep 4; shot 42-bubble-text; moving
+sh monkey -p com.google.android.contacts -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6; shot 42-bubble-text; moving
 timeout 30 adb shell screenrecord --size 720x1560 --bit-rate 16000000 --time-limit 8 /sdcard/bubble.mp4 < /dev/null & film=$!
 sleep 1.5; sh "input motionevent DOWN $rest; sleep 1.2; input motionevent MOVE $((${rest% *} + 120)) $((${rest#* } + 160)); sleep .8; input motionevent UP $((${rest% *} + 120)) $((${rest#* } + 160))"
 wait $film || true; adb pull /sdcard/bubble.mp4 "$out/bubble.mp4" > /dev/null || true; still; rest=$(said rest); shot 42-bubble-text-after

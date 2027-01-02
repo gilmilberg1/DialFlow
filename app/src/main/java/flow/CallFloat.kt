@@ -380,8 +380,10 @@ internal fun Modifier.floats(drift: Drift, origin: () -> Offset, able: (Orb) -> 
                 val change = awaitPointerEvent().changes.find { it.id == down.id } ?: break
                 val here = spot(change)
                 change.consume()
+                // On a busy phone most of the way can come with the last event.
+                if (ball && !moved && (here - start).getDistance() > 7f) moved = true
                 if (!change.pressed) {
-                    if (moved) drift.drop()
+                    if (moved) { if (here != last) drift.drag(from + here - start, speed); drift.drop() }
                     else if (orb != null) { if ((here - start).getDistance() < 24f && able(orb)) act(orb) }
                     else if (ball) drift.open = !drift.open
                     else if (drift.open && (start - Offset(drift.x, drift.y)).getDistance() > drift.radius) drift.open = false
@@ -389,7 +391,6 @@ internal fun Modifier.floats(drift: Drift, origin: () -> Offset, able: (Orb) -> 
                 }
                 if (orb != null) { drift.beads[orb.ordinal].press = 1f; continue }
                 if (!ball) continue
-                if (!moved && (here - start).getDistance() > 7f) moved = true
                 if (moved) {
                     val ms = max(8L, change.uptimeMillis - at)
                     // A little smoothing, because single readings of a finger jump.

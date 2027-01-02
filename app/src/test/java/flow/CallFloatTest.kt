@@ -133,6 +133,8 @@ class CallFloatTest {
         assertTrue(drift.held); assertEquals(Drift.EDGE + 240f, drift.x, 2f)
         ui.onRoot().performTouchInput { up() }; go(2f)
         assertTrue(drift.rests); assertTrue(drift.right); assertTrue(acts.isEmpty()); assertFalse(drift.open)
+        ui.onRoot().performTouchInput { down(at(drift.x, drift.y)); updatePointerTo(0, at(60f, 300f)); up() }; go(2f)
+        assertFalse("the way that came with the last event counts", drift.right); assertFalse(drift.open); assertEquals(300f, drift.y, 1f)
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun near() = near(false, "near")
