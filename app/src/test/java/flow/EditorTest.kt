@@ -214,15 +214,15 @@ class EditorTest {
         ui.onNodeWithText(text(R.string.save)).assertIsNotEnabled()
         field().performTextInput("אחזור עד הערב")
         ui.onNodeWithText(text(R.string.save)).assertIsEnabled().performClick()
-        ui.waitUntil(8000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
-        assertEquals("אחזור עד הערב", kept())
-        if (ui.onAllNodes(hasText("ההודעה ליעל", substring = true)).fetchSemanticsNodes().isEmpty()) fail("side ${cards.side}, person ${cards.person}\n" + ui.onAllNodes(isRoot()).printToString())
+        // The field is locked while it is written, so its going away is not yet the end.
+        ui.waitUntil(8000) { kept() == "אחזור עד הערב" }
+        ui.waitUntil(8000) { ui.onAllNodes(hasText("ההודעה ליעל", substring = true) and hasClickAction()).fetchSemanticsNodes().size == 1 }
         row().assertTextContains("אחזור עד הערב").assertTextContains(text(R.string.reply_personal))
         // And back to what everyone hears.
         row().performScrollTo().performClick()
         ui.onNodeWithText(text(R.string.reply_reset)).performScrollTo().performClick()
-        ui.waitUntil(8000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
-        assertNull(kept())
+        ui.waitUntil(8000) { kept() == null }
+        ui.waitUntil(8000) { ui.onAllNodes(hasText("ההודעה ליעל", substring = true) and hasClickAction()).fetchSemanticsNodes().size == 1 }
         row().assertTextContains(text(R.string.reply_inherited))
     }
 
