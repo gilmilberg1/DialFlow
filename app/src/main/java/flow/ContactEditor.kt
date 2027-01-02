@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.relocation.*
 import androidx.compose.foundation.selection.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.*
@@ -220,6 +221,16 @@ internal fun Context.nameOf(shelf: Shelf): String = when {
     else -> AccountManager.get(this).authenticatorTypes.find { it.type == shelf.type }?.let { packageManager.getText(it.packageName, it.labelId, null)?.toString() } ?: shelf.name ?: getString(R.string.shelf_other)
 }
 
+/** What opens near the end of the card comes up into it, or else only its edge would be seen. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.comesUp(open: Boolean): Modifier {
+    val bring = remember { BringIntoViewRequester() }
+    // Once while it opens, so that the card moves with it, and once when it has its height.
+    LaunchedEffect(open) { if (open) { delay(90); bring.bringIntoView(); delay(330); bring.bringIntoView() } }
+    return bringIntoViewRequester(bring)
+}
+
 /** One line of the form in its glass. */
 @Composable
 private fun FormLine(draft: Draft, entry: Entry, title: Boolean, enabled: Boolean) {
@@ -237,7 +248,7 @@ private fun FormLine(draft: Draft, entry: Entry, title: Boolean, enabled: Boolea
     val lit by animateFloatAsState(if (focused || open) 1f else 0f, tween(480, easing = FastOutSlowInEasing), label = "lit")
     val flash = remember { Animatable(0f) }
     LaunchedEffect(Unit) { if (entry.id in draft.came && entry.text.isNotEmpty()) { flash.snapTo(1f); flash.animateTo(0f, tween(900)) } }
-    Column(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
+    Column(Modifier.comesUp(open).padding(horizontal = 6.dp, vertical = 5.dp)) {
         if (title) Text(label, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 5.dp).clearAndSetSemantics {}, color = lerp(look.muted, look.leafInk, lit), fontSize = 14.sp, lineHeight = 18.sp)
         val shape = Modifier.fillMaxWidth().glassField({ lit }, { flash.value }, 25.dp)
         // Numbers and addresses run from left to right, a name as it is written. All stand at the side where the card begins.
@@ -427,10 +438,12 @@ internal fun ContactForm(draft: Draft, busy: Boolean, remove: (() -> Unit)?) {
         if (field == Field.Phone) Box(Modifier.arrives(place++)) { More(stringResource(R.string.another_number), Glyphs.receiver) { if (!busy && !blankPhone) draft.add(Field.Phone) else draft.focus = draft.lasting.lastOrNull { it.field == Field.Phone && it.text.isBlank() }?.id } }
         if (field == Field.Birthday) {
             val rest = Field.entries.filter { f -> f > Field.Birthday && (f.many || draft.lasting.none { it.field == f }) } + Field.Email.takeIf { draft.lasting.none { it.field == Field.Email && it.text.isBlank() } }
-            Box(Modifier.arrives(place++)) { More(stringResource(R.string.more_fields), Glyphs.below, more) { more = !more } }
-            AnimatedVisibility(more, enter = expandVertically(spring(.8f, 320f)) + fadeIn(tween(200, 60)), exit = shrinkVertically(spring(1f, 380f)) + fadeOut(tween(110))) {
-                @OptIn(ExperimentalLayoutApi::class) FlowRow(Modifier.padding(horizontal = 6.dp), Arrangement.spacedBy(7.dp)) {
-                    rest.filterNotNull().forEach { f -> Bead(stringResource(f.label), false, role = Role.Button) { if (!busy) { more = false; draft.add(f) } } }
+            Column(Modifier.comesUp(more)) {
+                Box(Modifier.arrives(place++)) { More(stringResource(R.string.more_fields), Glyphs.below, more) { more = !more } }
+                AnimatedVisibility(more, enter = expandVertically(spring(.8f, 320f)) + fadeIn(tween(200, 60)), exit = shrinkVertically(spring(1f, 380f)) + fadeOut(tween(110))) {
+                    @OptIn(ExperimentalLayoutApi::class) FlowRow(Modifier.padding(horizontal = 6.dp), Arrangement.spacedBy(7.dp)) {
+                        rest.filterNotNull().forEach { f -> Bead(stringResource(f.label), false, role = Role.Button) { if (!busy) { more = false; draft.add(f) } } }
+                    }
                 }
             }
         }
@@ -447,7 +460,7 @@ internal fun ContactForm(draft: Draft, busy: Boolean, remove: (() -> Unit)?) {
         var open by remember { mutableStateOf(false) }
         val shelf = draft.shelf
         // One place needs no question, several can be chosen from.
-        if (shelf != null && draft.shelves.size > 1) Column(Modifier.padding(horizontal = 6.dp)) {
+        if (shelf != null && draft.shelves.size > 1) Column(Modifier.comesUp(open).padding(horizontal = 6.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).tappable(depth = .985f) { open = !open }.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Text(stringResource(R.string.kept_in, context.nameOf(shelf)), Modifier.weight(1f), color = look.muted, fontSize = 15.sp, lineHeight = 20.sp)
                 val turn by animateFloatAsState(if (open) 180f else 0f, label = "shelf")
