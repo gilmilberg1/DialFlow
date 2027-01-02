@@ -89,10 +89,10 @@ private fun PersonCard(model: Model, p: Person, message: Boolean, dismiss: () ->
         CardTitle(if (side == Side.Message) messageTitle(p.name) else p.name, close, if (side == Side.Message && !typing) stringResource(R.string.reply_when) else null) { Avatar(p, Modifier.size(face)) }
         SharedTransitionLayout(Modifier.weight(1f, false)) {
             AnimatedContent(side, transitionSpec = {
-                (fadeIn(tween(260, 110)) togetherWith fadeOut(tween(150))).using(SizeTransform(false) { _, _ -> spring(.86f, 300f) })
+                (fadeIn(tween(260, 50)) togetherWith fadeOut(tween(210))).using(SizeTransform(false) { _, _ -> spring(.86f, 300f) })
             }, label = "side") { now ->
                 // The line of the card opens into the sheet that is written on, and closes into it again.
-                val paper = Modifier.sharedBounds(rememberSharedContentState("message"), this, fadeIn(tween(220, 60)), fadeOut(tween(180)),
+                val paper = Modifier.sharedBounds(rememberSharedContentState("message"), this, fadeIn(tween(150)), fadeOut(tween(190, 40)),
                     boundsTransform = { _, _ -> spring(.84f, 300f) }, resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds)
                 when (now) {
                     Side.Details -> Details(model, p, scroll, own, inherit, paper, { side = Side.Message }, send)

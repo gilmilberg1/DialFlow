@@ -65,7 +65,8 @@ class EditorTest {
 
     @Test fun nothingUnsavedIsLostWithoutAsking() {
         open(message = true)
-        ui.onNodeWithText(text(R.string.reply_3)).performScrollTo().performClick().assertIsSelected()
+        ui.onNodeWithText(text(R.string.reply_3)).performScrollTo().performClick()
+        ui.onNode(hasText(text(R.string.reply_3)) and isSelected()).assertIsDisplayed()
         ui.onNodeWithContentDescription(text(R.string.close)).performClick()
         ui.onNodeWithText(text(R.string.unsaved)).assertIsDisplayed()
         assertNull(kept())

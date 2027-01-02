@@ -82,7 +82,7 @@ private fun Ready(text: String, on: Boolean, modifier: Modifier, choose: () -> U
     val look = LocalLook.current
     val source = remember { MutableInteractionSource() }
     val t by animateFloatAsState(if (on) 1f else 0f, spring(.86f, 240f), label = "ready")
-    Box(modifier.heightIn(min = 48.dp).gives(source, .97f).selectable(on, source, null, role = Role.RadioButton, onClick = choose), contentAlignment = Alignment.Center) {
+    Box(modifier.heightIn(min = 48.dp).padding(vertical = 3.dp).gives(source, .97f).selectable(on, source, null, role = Role.RadioButton, onClick = choose), contentAlignment = Alignment.Center) {
         val shape = RoundedCornerShape(20.dp)
         Text(text, Modifier.soft(2.dp, shape, look).clip(shape).background(if (look.dark) look.field else Color.White).drawBehind {
             if (t > .01f) drawCircle(if (look.dark) look.chosen else lerp(look.chosen, Color.White, .3f), size.width * t.coerceAtLeast(0f), alpha = (t * 2).coerceIn(0f, 1f))
