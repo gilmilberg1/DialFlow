@@ -1,0 +1,4 @@
+run=53340708811
+part=drag
+folder=drag
+script=device-check.sh

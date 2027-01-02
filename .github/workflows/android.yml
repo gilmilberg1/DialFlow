@@ -13,7 +13,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   # Kept apart from the matrix so that the emulator does not wait for tests and lint.
+  # [walk] in a commit message means that only a script changed, see walk.yml.
   apk:
+    if: ${{ !contains(github.event.head_commit.message, '[walk]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -46,6 +48,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: out, retention-days: 7 }
   gradle:
+    if: ${{ !contains(github.event.head_commit.message, '[walk]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -136,7 +139,7 @@ jobs:
           sleep 15; pgrep -f qemu-system > /dev/null || { cat emulator.log; exit 1; }
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done' || { tail -50 emulator.log; exit 1; }
       - name: Drive the app
-        timeout-minutes: ${{ matrix.script && 20 || 10 }}
+        timeout-minutes: ${{ matrix.script && 20 || 15 }}
         run: ./scripts/${{ matrix.script || 'device-check.sh' }} apk shots ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,0 +1,80 @@
+# One walk over builds that an earlier run of "Android checks" has made, for changes of a script alone.
+# Started by [walk] in a commit message. .github/walk.txt names that run, the part, the folder and the script.
+name: One walk
+on:
+  push:
+    branches: ["claude/**"]
+permissions:
+  contents: read
+jobs:
+  walk:
+    if: ${{ contains(github.event.head_commit.message, '[walk]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    env:
+      IMAGE: system-images;android-35;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - id: what
+        run: grep -E '^(run=[0-9]+|part=[a-z]+|folder=[a-z-]+|script=[a-z-]+\.sh)$' .github/walk.txt >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk, run-id: "${{ steps.what.outputs.run }}", github-token: "${{ github.token }}" }
+      - name: Start emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          # avdmanager and the emulator disagree about the default location on hosted runners.
+          export ANDROID_AVD_HOME="$HOME/.android/avd" && mkdir -p "$ANDROID_AVD_HOME"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | avdmanager create avd -n check -k "$IMAGE" -d pixel_7
+          nohup emulator -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu lavapipe -memory 4096 -cores 4 > emulator.log 2>&1 &
+          sleep 15; pgrep -f qemu-system > /dev/null || { cat emulator.log; exit 1; }
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done' || { tail -50 emulator.log; exit 1; }
+      - name: Drive the app
+        timeout-minutes: 20
+        run: ./scripts/${{ steps.what.outputs.script }} apk shots ${{ steps.what.outputs.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-${{ steps.what.outputs.folder }}
+          path: |
+            shots
+            emulator.log
+          retention-days: 7
+      - name: Emulator log
+        if: failure()
+        run: free -m; pgrep -af qemu-system | cut -c1-80 || echo "emulator is gone"; tail -40 emulator.log; sudo dmesg | tail -15
+      # Put [captures] in a commit message to refresh docs/screenshots/device on that branch, [captures-calls] for the calls alone.
+      - name: Save captures in the branch
+        if: ${{ !cancelled() }}
+        run: |
+          ls shots/*.png > /dev/null || exit 0
+          python3 -m pip install -q pillow
+          export OUT="docs/screenshots/device/${{ steps.what.outputs.folder }}"
+          rm -rf "$OUT" && mkdir -p "$OUT"
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image
+          for path in glob.glob("shots/*.png"):
+              try: image = Image.open(path).convert("RGB")
+              except OSError: print("skipped", path); continue
+              image = image.resize((round(image.width * .6), round(image.height * .6)), Image.LANCZOS)
+              image.save(os.environ["OUT"] + "/" + os.path.basename(path)[:-4] + ".webp", quality=82)
+          PY
+          cp shots/*.txt "$OUT/" 2>/dev/null || true
+          cp shots/*.mp4 "$OUT/" 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Each walk owns one folder. Starting from the newest state of the branch every time, older captures cannot conflict.
+          for try in 1 2 3 4 5; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q FETCH_HEAD && git add "$OUT"
+            git commit -qm "Record emulator captures of ${GITHUB_SHA::7}" || exit 0
+            git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep $((RANDOM % 8))
+          done

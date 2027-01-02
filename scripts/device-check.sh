@@ -95,7 +95,7 @@ else: sys.exit("missing "+want)' "$1"
 # A dump that comes while something still moves fails, so it is asked for again. An old dump is never read.
 find() { local n p; for n in 1 2 3; do p=$(look "$1" 2> /dev/null) && [[ -n $p ]] && { echo "$p"; return 0; }; sleep 1.5; done; look "$1"; }
 
-tap() { local p; p=$(find "$1"); sh input tap $p; sleep "${2:-1.5}"; }
+tap() { local p; p=$(find "$1") || return 1; sh input tap $p; sleep "${2:-1.5}"; }
 
 dp=$((450 * 1000 / 160))  # thousandths of a pixel per dp
 drag() { # name prefix, x y, unit vector, list of dp distances
@@ -272,6 +272,9 @@ step "A contact is edited in its card"
 rows() { sh "content query --uri content://com.android.contacts/data --projection mimetype:data1 --where \"display_name='$1'\"" | tr -d '\r'; }
 stars() { local db=/data/data/$pkg/databases/book.db; sh "su \$(stat -c %u $db) sqlite3 $db 'SELECT count(*) FROM Star WHERE active;'" | tr -d '\r'; }
 before=$(stars); echo "$before favorites"
+# What goes wrong from here on is shown and counted, and the walk goes on.
+words() { timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c 'import re,sys; print("on the screen:", " | ".join(t for p in re.findall(r"text=\"([^\"]*)\"|content-desc=\"([^\"]*)\"", sys.stdin.read()) for t in p if t)[:900])' || true; }
+set +e; trap 'bad=$((${bad:-0} + 1)); echo "FAIL $bad, line $LINENO: $BASH_COMMAND"; words; shot "fail-$bad"' ERR
 low() { find "$1" > /dev/null 2>&1 || { sh input swipe 540 1500 540 900 500; sleep 2; }; tap "$1" "${2:-2}"; }
 low שירה 3; low "ההודעה לשירה" 3; tap "אני בפגישה, אתקשר אחר כך." 1; tap "שמירה" 3
 low "עריכת איש קשר" 4; shot 21-edit
@@ -289,7 +292,7 @@ tap "איש קשר חדש" 4; sh input text Nir; sleep 2; shot 22-new-typing; sh
 tap "טלפון" 2; sh input text 0545550177; sleep 1; sh input keyevent BACK; sleep 2; low "להוסיף למועדפים" 2; shot 22-new-ready
 tap "שמירה" 5; shot 22-new-saved; find Nir > /dev/null; rows Nir | grep -q 0545550177
 low "עריכת איש קשר" 4; for i in 1 2; do sh input swipe 540 1500 540 700 400; sleep 1; done; sleep 1; tap "מחיקת איש הקשר" 3; shot 22-delete
-tap "מחיקה" 5; shot 22-deleted; ! rows Nir | grep -q 0545550177
+tap "מחיקה" 5; shot 22-deleted; if rows Nir | grep -q 0545550177; then false; fi
 # A number from the keypad stays here as well, also when it joins someone who is known. No other app comes in front.
 here() { sh dumpsys window | tr -d '\r' | grep "mCurrentFocus" | tee /dev/stderr | grep -q "$pkg"; }
 sh am start -n $pkg/flow.MainActivity -a android.intent.action.VIEW -d tel:0545550166; sleep 4; tap "שמירת המספר" 3; here; shot 23-number
@@ -299,6 +302,7 @@ find "הוספה לאיש קשר קיים" > /dev/null 2>&1 || tap "שמירת �
 tap "הוספה לאיש קשר קיים" 3; here; shot 23-number-whom; tap "דניאל" 4; here; shot 23-number-joined; find 0545550166 > /dev/null
 tap "שמירה" 5; here; shot 23-number-saved; rows דניאל | grep -q 0545550166
 sh input keyevent BACK; sleep 2; tap "אנשי קשר" 3
+trap - ERR; set -e
 sh cmd uimode night yes; sleep 3; read -r x y <<< "$(find יעל)"; drag 18-chat-dark 660 "$y" -1 0 100; cancel_at 660 "$y"; sh cmd uimode night no; sleep 2
 tap "מועדפים" 3
 step "Drag"
@@ -374,3 +378,4 @@ if [[ $part != concept && -f "$apks/app-debug-androidTest.apk" ]]; then
   LIMIT=120 sh am instrument -w $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
   grep -q "^OK" "$out/instrumentation.txt"
 fi
+[[ ${bad:-0} == 0 ]] || { echo "$bad steps of the contact editor failed"; exit 1; }
