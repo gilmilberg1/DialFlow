@@ -215,6 +215,7 @@ class EditorTest {
         ui.onNodeWithText(text(R.string.save)).assertIsEnabled().performClick()
         ui.waitUntil(8000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
         assertEquals("אחזור עד הערב", kept())
+        if (ui.onAllNodes(hasText("ההודעה ליעל", substring = true)).fetchSemanticsNodes().isEmpty()) fail("side ${cards.side}, person ${cards.person}\n" + ui.onAllNodes(isRoot()).printToString())
         row().assertTextContains("אחזור עד הערב").assertTextContains(text(R.string.reply_personal))
         // And back to what everyone hears.
         row().performScrollTo().performClick()

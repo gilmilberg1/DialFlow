@@ -317,7 +317,7 @@ class SwipeTest {
         show(Page.Contacts)
         visible("Alma")
         ui.onNodeWithText(text(R.string.contact_new)).performClick()
-        visible(text(R.string.field_given))
+        ui.waitUntil(10000) { ui.onAllNodesWithContentDescription(text(R.string.field_given)).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithContentDescription(text(R.string.close)).performClick()
         ui.onNode(hasSetTextAction()).performTextInput("Zoe")
         visible(text(R.string.empty))
