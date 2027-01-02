@@ -99,15 +99,24 @@ internal fun messageTitle(name: String?) = if (name == null) stringResource(R.st
 
 /** Save and cancel. Whoever leaves with something unsaved is asked right here, and the second touch means it. */
 @Composable
-internal fun Footer(full: Boolean, sealed: Boolean, asking: Boolean, modifier: Modifier = Modifier, failed: String? = null, after: () -> Unit, leave: () -> Unit, save: () -> Unit) {
+internal fun Footer(full: Boolean, sealed: Boolean, asking: Boolean, modifier: Modifier = Modifier, words: String? = null, bad: Boolean = false, yes: Int = R.string.save, fill: Color = LocalLook.current.leaf,
+                    settings: Boolean = false, after: () -> Unit, leave: () -> Unit, save: () -> Unit) {
     val look = LocalLook.current
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        AnimatedVisibility(asking || failed != null, enter = expandVertically(spring(.85f, 380f)) + fadeIn(tween(200, 60)), exit = shrinkVertically(spring(1f, 420f)) + fadeOut(tween(100))) {
-            Text(failed ?: stringResource(R.string.unsaved), Modifier.fillMaxWidth().padding(bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                color = if (failed != null) look.danger else look.ink, fontSize = 16.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+        // The words stay readable while their place closes.
+        var last by remember { mutableStateOf("") }
+        if (words != null) last = words
+        AnimatedVisibility(words != null, enter = expandVertically(spring(.85f, 380f)) + fadeIn(tween(200, 60)), exit = shrinkVertically(spring(1f, 420f)) + fadeOut(tween(100))) {
+            Column(Modifier.padding(bottom = if (settings) 2.dp else 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                AnimatedContent(last, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(100)) }, label = "words") {
+                    Text(it, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, color = if (bad) look.danger else look.ink, fontSize = 15.5.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+                }
+                val context = LocalContext.current
+                if (settings) TextAction(stringResource(R.string.app_settings)) { context.launchSafe(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))) }
+            }
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
-            Pour(stringResource(R.string.save), Modifier.weight(1f).fillMaxHeight(), full, sealed, after, save)
+            Pour(stringResource(yes), Modifier.weight(1f).fillMaxHeight(), full, sealed, fill, after, save)
             val source = remember { MutableInteractionSource() }
             val words = stringResource(if (asking) R.string.leave_unsaved else R.string.cancel)
             Box(Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp).gives(source, .97f).border(1.dp, look.track, RoundedCornerShape(26.dp))
@@ -149,7 +158,7 @@ internal fun MessageEditor(own: String?, inherit: String, label: String, gate: G
     fun leave() { if (busy) return; if (changed && !asking) { asking = true; focus.clearFocus() } else done() }
     // A lambda, because references to a local function count as equal and the first one would stay, with what it knew then.
     val out by rememberUpdatedState({ leave() })
-    DisposableEffect(gate) { gate.out = { out() }; onDispose { gate.out = null } }
+    DisposableEffect(gate) { val mine = { out() }; gate.out = mine; onDispose { if (gate.out === mine) gate.out = null } }
     Column(modifier.padding(horizontal = 18.dp)) {
         Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState())) {
             lead?.invoke()
@@ -182,7 +191,7 @@ internal fun MessageEditor(own: String?, inherit: String, label: String, gate: G
             Spacer(Modifier.height(10.dp))
         }
         Footer(changed && draft.isNotBlank(), sealed, asking, Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 18.dp),
-            stringResource(R.string.reply_failed).takeIf { failed }, done, { leave() }) { put(draft, true) }
+            stringResource(if (failed) R.string.reply_failed else R.string.unsaved).takeIf { failed || asking }, failed, after = done, leave = { leave() }) { put(draft, true) }
     }
 }
 
