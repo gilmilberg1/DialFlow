@@ -132,7 +132,8 @@ private fun Card(model: Model, cards: Cards, p: Person?, people: Map<String, Per
         }
         CardTitle(title, close, note) {
             val change = stringResource(R.string.photo_change)
-            Box(Modifier.size(size).then(if (writes && crop == null) Modifier.tappable(change, depth = .97f) { drops = !drops } else Modifier)) {
+            // A narrow screen gives less than it asks for. It stays round.
+            Box(Modifier.width(size).aspectRatio(1f).then(if (writes && crop == null) Modifier.tappable(change, depth = .97f) { drops = !drops } else Modifier)) {
                 AnimatedContent(crop ?: if (writes && draft != null) draft.face ?: (if (draft.picture != null) null else p) else cards.face ?: p, modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(240)) using null }, contentKey = { it?.let { x -> if (x is Person) "person" else System.identityHashCode(x).toString() } }, label = "who") { who ->
                     when (who) {
                         is Crop -> CropFace(who, Modifier.fillMaxSize())

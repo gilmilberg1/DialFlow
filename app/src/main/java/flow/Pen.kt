@@ -258,8 +258,11 @@ class DevicePen(private val context: Context) : Pen {
         val own = if (Build.VERSION.SDK_INT >= 30) Shelf(RawContacts.getLocalAccountType(context), RawContacts.getLocalAccountName(context)) else Shelf(null, null)
         val chosen = try { favorite(own) } catch (_: RuntimeException) { null }
         // Without a choice of the phone, the place where most people already are.
-        (listOfNotNull(chosen?.takeIf { it.writes(uploads) || it == own }) + count.entries.sortedByDescending { it.value }.map { it.key } + own).distinct()
+        val all = (listOfNotNull(chosen?.takeIf { it.writes(uploads) || it == own }) + count.entries.sortedByDescending { it.value }.map { it.key } + own).distinct()
+        // Since Android 16 nobody new can be kept on the phone alone while an account is its choice, so it is not offered then.
+        if (Build.VERSION.SDK_INT < 36 || chosen == null || chosen.local(own)) all else all.filterNot { it.local(own) }
     }
+    private fun Shelf.local(own: Shelf) = type == null || this == own || type == "vnd.sec.contact.phone" || type == "com.android.localphone"
     private fun favorite(own: Shelf): Shelf? = when {
         Build.VERSION.SDK_INT >= 36 -> RawContacts.DefaultAccount.getDefaultAccountForNewContacts(resolver).let { now ->
             when (now.state) {
