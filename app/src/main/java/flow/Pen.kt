@@ -191,7 +191,7 @@ class DevicePen(private val context: Context) : Pen {
     override fun allowed() = context.checkSelfPermission(Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
     /** Account types whose own app carries changes back to where the contacts come from. */
-    private fun uploads() = ContentResolver.getSyncAdapterTypes().filter { it.authority == AUTHORITY && it.supportsUploading() }.mapTo(hashSetOf()) { it.accountType }
+    private fun uploads(): Set<String> = runCatching { ContentResolver.getSyncAdapterTypes().filter { it.authority == AUTHORITY && it.supportsUploading() }.mapTo(hashSetOf()) { it.accountType } }.getOrDefault(emptySet())
 
     override suspend fun read(key: String): Form? = withContext(Dispatchers.IO) {
         val uri = Contacts.lookupContact(resolver, key.toUri()) ?: return@withContext null

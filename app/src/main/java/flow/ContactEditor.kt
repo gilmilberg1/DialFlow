@@ -243,7 +243,7 @@ private fun FormLine(draft: Draft, entry: Entry, title: Boolean, enabled: Boolea
         val style = MaterialTheme.typography.bodyLarge.copy(color = look.ink, fontSize = 17.sp, lineHeight = 23.sp, textDirection = if (latin) TextDirection.Ltr else TextDirection.Content, textAlign = if (latin && rtl) TextAlign.Right else TextAlign.Start)
         val single = entry.field !in listOf(Field.Note, Field.Address)
         @Composable fun Ends() {
-            if (entry.field.kinds.isNotEmpty()) {
+            if (entry.field.kinds.isNotEmpty() && (entry.field == Field.Phone || entry.text.isNotEmpty())) {
                 val kind = entry.field.kind(context, entry.type, entry.label)
                 val say = stringResource(R.string.field_kind, kind)
                 Box(Modifier.heightIn(min = 48.dp).tappable(say, enabled) { open = !open }, contentAlignment = Alignment.Center) {
@@ -434,7 +434,7 @@ internal fun ContactForm(draft: Draft, busy: Boolean, remove: (() -> Unit)?) {
         }
     }
     if (draft.form.key == null) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp).heightIn(min = 52.dp).toggleable(draft.favorite, remember { MutableInteractionSource() }, null, !busy, Role.Switch) { draft.favorite = it }, Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().arrives(place++).padding(horizontal = 6.dp, vertical = 2.dp).heightIn(min = 52.dp).toggleable(draft.favorite, remember { MutableInteractionSource() }, null, !busy, Role.Switch) { draft.favorite = it }, Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
             val beat by animateFloatAsState(if (draft.favorite) 1f else 0f, spring(.45f, 380f), label = "star")
             Box(Modifier.size(32.dp).graphicsLayer { scaleX = 1f + .12f * beat; scaleY = scaleX; rotationZ = 72f * beat }, contentAlignment = Alignment.Center) {
                 Icon(Glyphs.star, null, Modifier.size(22.dp), tint = lerp(look.faint, look.star, beat.coerceIn(0f, 1f)))
@@ -453,7 +453,7 @@ internal fun ContactForm(draft: Draft, busy: Boolean, remove: (() -> Unit)?) {
             }
             AnimatedVisibility(open) { Column(Modifier.selectableGroup()) { draft.shelves.forEach { Pick(context.nameOf(it), it == shelf, { c -> Icon(if (it.name == null || it.type == null) Glyphs.receiver else Glyphs.account, null, Modifier.size(20.dp), tint = c) }, it.name?.takeIf { n -> '@' in n }) { draft.shelf = it; open = false } } } }
         }
-    } else if (remove != null) Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
+    } else if (remove != null) Box(Modifier.fillMaxWidth().arrives(place).padding(top = 4.dp), contentAlignment = Alignment.Center) {
         Row(Modifier.heightIn(min = 48.dp).tappable(enabled = !busy, onClick = remove).padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Icon(Glyphs.bin, null, Modifier.size(18.dp), tint = look.danger); Text(stringResource(R.string.contact_delete), color = look.danger, fontSize = 16.sp)
         }

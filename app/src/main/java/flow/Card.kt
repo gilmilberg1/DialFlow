@@ -84,7 +84,8 @@ private fun Card(model: Model, cards: Cards, p: Person?, people: Map<String, Per
     val inherit = saved?.replyFor(null, stringResource(R.string.reply_1)) ?: stringResource(R.string.reply_1)
     val close = { gate.out?.invoke() ?: cards.close() }
     val scroll = rememberScrollState()
-    val draft = model.draft
+    // Only what belongs to the card that is open.
+    val draft = model.draft?.takeIf { it.form.key == if (side == Side.New) null else cards.key }
     var drops by remember { mutableStateOf(false) }
     val writes = side == Side.Edit || side == Side.New
     /** Reads the contact as it is now and turns the card once everything is known. [number] is added to it. */
@@ -100,7 +101,9 @@ private fun Card(model: Model, cards: Cards, p: Person?, people: Map<String, Per
             val now = cards.start ?: model.draft?.takeIf { it.form.key == null } ?: blank(null, cards.number)
             cards.start = null; model.draft = now
             if (now.shelves.isEmpty()) { now.shelves = model.pen.shelves(); if (now.shelf == null) now.shelf = now.shelves.firstOrNull() }
-        } else if (side == Side.Edit && p != null && model.draft?.form?.key != p.key && model.draft == null) edit(p)
+        } else if (side == Side.Edit && p != null && draft == null) edit(p)
+        // Whoever comes back from writing sees the person from the top.
+        if (side == Side.Edit) { delay(400); scroll.scrollTo(0) }
     }
     Sheet(close) {
         // While something is written the keyboard takes half of the screen, so the picture steps back.
@@ -128,7 +131,7 @@ private fun Card(model: Model, cards: Cards, p: Person?, people: Map<String, Per
         CardTitle(title, close, note) {
             val change = stringResource(R.string.photo_change)
             Box(Modifier.size(size).then(if (writes && crop == null) Modifier.tappable(change, depth = .97f) { drops = !drops } else Modifier)) {
-                AnimatedContent(crop ?: if (writes && draft != null) draft.face ?: (if (draft.picture != null) null else p) else cards.face ?: p, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(240)) }, contentKey = { it?.let { x -> if (x is Person) "person" else System.identityHashCode(x).toString() } }, label = "who") { who ->
+                AnimatedContent(crop ?: if (writes && draft != null) draft.face ?: (if (draft.picture != null) null else p) else cards.face ?: p, modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(240)) using null }, contentKey = { it?.let { x -> if (x is Person) "person" else System.identityHashCode(x).toString() } }, label = "who") { who ->
                     when (who) {
                         is Crop -> CropFace(who, Modifier.fillMaxSize())
                         is ImageBitmap -> Image(who, null, Modifier.fillMaxSize().clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
@@ -138,7 +141,7 @@ private fun Card(model: Model, cards: Cards, p: Person?, people: Map<String, Per
                 }
                 // The sign of the camera rises out of the picture when it can be changed.
                 val badge by animateFloatAsState(if (writes && crop == null && !typing) 1f else 0f, spring(.55f, 320f), label = "badge")
-                if (badge > .01f) Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(34.dp).graphicsLayer { scaleX = badge; scaleY = badge; alpha = badge.coerceAtMost(1f) }.soft(3.dp, CircleShape, look)
+                if (badge > .01f) Box(Modifier.align(AbsoluteAlignment.BottomRight).absoluteOffset(4.dp, 4.dp).size(34.dp).graphicsLayer { scaleX = badge; scaleY = badge; alpha = badge.coerceAtMost(1f) }.soft(3.dp, CircleShape, look)
                     .background(look.leaf, CircleShape).border(2.dp, look.edge, CircleShape), contentAlignment = Alignment.Center) { Icon(Glyphs.camera, null, Modifier.size(18.dp), tint = Color.White) }
             }
         }
@@ -152,7 +155,7 @@ private fun Card(model: Model, cards: Cards, p: Person?, people: Map<String, Per
                     boundsTransform = { _, _ -> spring(.84f, 300f) }, resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds)
                 // What leaves keeps what it showed.
                 val person = remember { p } ?: p
-                val sheet = remember { model.draft } ?: draft
+                val sheet = remember { draft } ?: draft
                 when (now) {
                     null -> if (sheet != null) Placing(sheet, gate)
                     Side.Details -> (p ?: person)?.let { who -> Details(model, who, scroll, own, inherit, paper, { cards.side = Side.Message }, { edit(who) }, send) }
