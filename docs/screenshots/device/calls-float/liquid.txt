@@ -1,1 +1,1 @@
-the bubble at rest: 55 frames in 10 s, 50th percentile: 300ms 90th percentile: 450ms  memory 57081 KB
+the bubble at rest: 87 frames in 10 s, 50th percentile: 200ms 90th percentile: 250ms  memory 66235 KB
