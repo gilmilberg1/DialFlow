@@ -37,7 +37,7 @@ class EditorTest {
     private val phone = mutableMapOf("y" to yael, "d" to Person("d", "דניאל", null, listOf(Line("0545550102", "נייד"))))
     private val pen = object : Pen {
         var leave = true; var answer: Written? = null; var wrote: List<Entry>? = null; var picture: Picture? = null; var gone: String? = null
-        val shelf = Shelf("com.google", "gil@example.com")
+        val shelf = Shelf("com.google", "someone@example.com")
         override fun allowed() = leave
         override suspend fun read(key: String) = phone[key]?.let { p -> Form(key, p.name, listOf(Part(1, shelf, 1, true), Part(2, Shelf("com.whatsapp", "WhatsApp"), 1, false)), listOf(
             Entry(0, Field.Given, p.name, spots = listOf(Cell(1, 10))), Entry(1, Field.Family, if (key == "y") "כהן" else "", spots = listOf(Cell(1, 10))), Entry(2, Field.Phone, p.lines[0].raw, 2, spots = listOf(Cell(1, 11)))), p.photo, listOf(Cell(1, 12)), 1, 1) }
@@ -116,7 +116,8 @@ class EditorTest {
         line(R.string.field_phone).assertTextContains("0545550175")
         line(R.string.field_given).performTextInput("נטע")
         ui.onNodeWithText(text(R.string.to_favorites)).performScrollTo().performClick().assertIsOn()
-        ui.onNodeWithText(app.getString(R.string.kept_in, "Google")).performScrollTo().assertIsDisplayed()
+        ui.onAllNodesWithText(app.getString(R.string.kept_in, "Google")).onLast().performScrollTo().performClick()
+        ui.onNodeWithText("someone@example.com", substring = true).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText(text(R.string.save)).performClick()
         ui.waitUntil(8000) { cards.side == Side.Details }
         ui.waitUntil(8000) { ui.onAllNodesWithText("נטע").fetchSemanticsNodes().isNotEmpty() }

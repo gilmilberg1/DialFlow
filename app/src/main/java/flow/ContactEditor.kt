@@ -445,11 +445,11 @@ internal fun ContactForm(draft: Draft, busy: Boolean, remove: (() -> Unit)?) {
         var open by remember { mutableStateOf(false) }
         val shelf = draft.shelf
         // One place needs no question, several can be chosen from.
-        if (shelf != null) Column(Modifier.padding(horizontal = 6.dp)) {
-            val several = draft.shelves.size > 1
-            Row(Modifier.fillMaxWidth().heightIn(min = if (several) 48.dp else 34.dp).then(if (several) Modifier.tappable(depth = .985f) { open = !open } else Modifier).padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (shelf != null && draft.shelves.size > 1) Column(Modifier.padding(horizontal = 6.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).tappable(depth = .985f) { open = !open }.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Text(stringResource(R.string.kept_in, context.nameOf(shelf)), Modifier.weight(1f), color = look.muted, fontSize = 15.sp, lineHeight = 20.sp)
-                if (several) { val turn by animateFloatAsState(if (open) 180f else 0f, label = "shelf"); Icon(Glyphs.below, null, Modifier.size(14.dp).rotate(turn), tint = look.faint) }
+                val turn by animateFloatAsState(if (open) 180f else 0f, label = "shelf")
+                Icon(Glyphs.below, null, Modifier.size(14.dp).rotate(turn), tint = look.faint)
             }
             AnimatedVisibility(open) { Column(Modifier.selectableGroup()) { draft.shelves.forEach { Pick(context.nameOf(it), it == shelf, { c -> Icon(if (it.name == null || it.type == null) Glyphs.receiver else Glyphs.account, null, Modifier.size(20.dp), tint = c) }, it.name?.takeIf { n -> '@' in n }) { draft.shelf = it; open = false } } } }
         }

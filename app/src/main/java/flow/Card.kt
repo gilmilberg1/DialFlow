@@ -126,6 +126,8 @@ private fun Card(model: Model, cards: Cards, p: Person?, people: Map<String, Per
             side == Side.Message -> stringResource(R.string.reply_when)
             side == Side.Delete -> stringResource(R.string.delete_note)
             side == Side.Pick -> "\u2066${cards.number}\u2069"
+            // Where someone new will stand is said at once. The choice is further down.
+            side == Side.New -> draft?.shelf?.let { stringResource(R.string.kept_in, context.nameOf(it)) }
             else -> null
         }
         CardTitle(title, close, note) {

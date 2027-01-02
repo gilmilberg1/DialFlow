@@ -100,7 +100,9 @@ fun steps(form: Form, entries: List<Entry>, picture: Picture?, shelf: Shelf?): A
     val after = entries.associateBy { it.id }
     val work = mutableListOf<ContentProviderOperation.Builder>()
     val touched = linkedSetOf<Long>()
-    val several = form.parts.size > 1
+    // Android prefers the name of an account that takes changes to the one of an app. Only between two such accounts it has to be told,
+    // because saying it touches the name rows of every part.
+    val several = form.parts.count { it.writes } > 1
     fun row(spot: Cell) = ContentUris.withAppendedId(Data.CONTENT_URI, spot.row).also { touched += spot.part }
 
     // Rows that two fields share are written once, with the columns that changed.
@@ -148,7 +150,7 @@ fun steps(form: Form, entries: List<Entry>, picture: Picture?, shelf: Shelf?): A
     for ((mime, group) in added.filter { !it.field.whole }.groupBy { it.field.mime }) insert(mime, ContentValues().apply {
         group.forEach { put(it.field.column, it.said) }
         if (mime == Field.Company.mime) put(Kinds.Organization.TYPE, Kinds.Organization.TYPE_WORK)
-        if (form.parts.isNotEmpty() && mime == Field.Given.mime) put(Data.IS_SUPER_PRIMARY, 1)
+        if (several && mime == Field.Given.mime) put(Data.IS_SUPER_PRIMARY, 1)
     })
     for (e in added.filter { it.field.whole }) insert(e.field.mime, ContentValues().apply {
         put(e.field.column, e.said)
