@@ -1,132 +1,124 @@
 --------- beginning of main
-01-02 16:49:41.061 D/DialFlowCall( 3906): float=open at 540 1460
-01-02 16:49:42.867 D/DialFlowCall( 3906): float=open at 539 1460
-01-02 16:49:43.738 D/DialFlowCall( 3906): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-02 16:49:43.738 D/DialFlowCall( 3906): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-02 16:49:43.738 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:49:43.755 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:49:44.310 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:49:44.311 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:49:44.317 D/DialFlowCall( 3906): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-02 16:49:52.781 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:49:52.794 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:49:52.794 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:49:52.794 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:49:52.806 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:49:52.822 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:49:52.839 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:49:52.917 D/DialFlowCall( 3906): open=true bubble=false
-01-02 16:49:53.674 D/DialFlowCall( 3906): drawn=Incoming after 924 ms
-01-02 16:49:57.515 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:49:57.599 D/DialFlowCall( 3906): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-02 16:49:57.606 D/DialFlowCall( 3906): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-02 16:49:57.802 D/DialFlowCall( 3906): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-02 16:49:57.803 D/DialFlowCall( 3906): drawn=Talking after 5052 ms
-01-02 16:49:59.756 D/DialFlowCall( 3906): open=false bubble=false
-01-02 16:50:03.541 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:50:03.557 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:50:03.561 D/DialFlowCall( 3906): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-02 16:50:03.568 D/DialFlowCall( 3906): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-02 16:50:03.569 D/DialFlowCall( 3906): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-02 16:50:14.831 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:14.844 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:14.844 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:14.844 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:14.844 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:14.866 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:14.867 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:14.867 D/DialFlowCall( 3906): open=true bubble=false
-01-02 16:50:15.568 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:15.661 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:15.662 D/DialFlowCall( 3906): drawn=Incoming after 849 ms
-01-02 16:50:17.477 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:50:17.488 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:50:17.488 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:50:17.501 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:50:17.505 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:50:17.519 D/DialFlowCall( 3906): drawn=Empty after 2707 ms
-01-02 16:50:33.498 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:33.510 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:33.510 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:33.510 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:33.510 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:33.511 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:33.511 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:33.592 D/DialFlowCall( 3906): open=true bubble=false
-01-02 16:50:33.634 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:33.651 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:34.157 D/DialFlowCall( 3906): screen after 669 ms
-01-02 16:50:34.174 D/DialFlowCall( 3906): drawn=Incoming after 685 ms
-01-02 16:50:36.090 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:50:36.093 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:50:36.094 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:50:36.130 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:50:36.131 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:50:36.136 D/DialFlowCall( 3906): drawn=Empty after 2648 ms
-01-02 16:50:43.400 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:43.416 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:43.416 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:43.416 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:43.426 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:43.427 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:43.471 D/DialFlowCall( 3906): open=true bubble=false
-01-02 16:50:43.483 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:44.569 D/DialFlowCall( 3906): screen after 1183 ms
-01-02 16:50:44.570 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:44.576 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:50:44.577 D/DialFlowCall( 3906): drawn=Incoming after 1191 ms
-01-02 16:50:46.285 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:50:46.290 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:50:46.291 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:50:46.305 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:50:46.305 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:50:46.334 D/DialFlowCall( 3906): drawn=Empty after 2948 ms
-01-02 16:51:05.343 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:51:05.358 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:51:05.359 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:51:05.359 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:51:05.359 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:51:05.359 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:51:05.359 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:51:05.369 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:51:05.436 D/DialFlowCall( 3906): open=true bubble=false
-01-02 16:51:05.443 D/DialFlowCall( 3906): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
-01-02 16:51:05.555 D/DialFlowCall( 3906): screen after 219 ms
-01-02 16:51:05.569 D/DialFlowCall( 3906): drawn=Incoming after 233 ms
-01-02 16:51:08.195 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:51:08.198 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:51:08.200 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:51:08.218 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:51:08.218 D/DialFlowCall( 3906): scene=Empty legs= route=Speaker muted=false bubble=false
-01-02 16:51:08.234 D/DialFlowCall( 3906): drawn=Empty after 2898 ms
-01-02 16:51:24.524 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.574 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.574 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.574 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.574 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.597 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.611 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.623 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.850 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.853 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.853 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.853 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.854 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:24.883 D/DialFlowCall( 3906): open=true bubble=false
-01-02 16:51:26.730 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:26.730 D/DialFlowCall( 3906): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
-01-02 16:51:26.730 D/DialFlowCall( 3906): screen after 2217 ms
-01-02 16:51:26.763 D/DialFlowCall( 3906): drawn=Dialing after 2250 ms
-01-02 16:51:26.925 D/DialFlowCall( 3906): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-02 16:51:26.943 D/DialFlowCall( 3906): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-02 16:51:26.977 D/DialFlowCall( 3906): scene=Talking legs=Active route=Speaker muted=false bubble=false
-01-02 16:51:26.987 D/DialFlowCall( 3906): drawn=Talking after 2474 ms
-01-02 16:51:35.272 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:51:35.275 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:51:35.623 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:51:35.626 D/DialFlowCall( 3906): scene=Ended legs=Ending route=Speaker muted=false bubble=false
-01-02 16:51:35.627 D/DialFlowCall( 3906): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-02 16:51:35.639 D/DialFlowCall( 3906): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-02 16:51:35.639 D/DialFlowCall( 3906): scene=Ended legs=Ended route=Speaker muted=false bubble=false
-01-02 16:51:35.642 D/DialFlowCall( 3906): drawn=Ended after 11129 ms
-01-02 16:51:36.836 D/DialFlowCall( 3906): drawn=Empty after 12323 ms
+01-02 17:00:24.368 D/DialFlowCall( 3609): float=open at 540 1439
+01-02 17:00:27.140 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:00:27.147 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:00:27.940 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:00:27.940 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:00:27.981 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:00:27.982 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:00:27.983 D/DialFlowCall( 3609): scene=Ended legs=Ended route=Speaker muted=false bubble=false
+01-02 17:00:36.246 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:36.392 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:36.401 D/DialFlowCall( 3609): open=true bubble=false
+01-02 17:00:37.290 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:37.340 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:37.341 D/DialFlowCall( 3609): drawn=Incoming after 1115 ms
+01-02 17:00:40.702 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:40.790 D/DialFlowCall( 3609): scene=Talking legs=Active route=Speaker muted=false bubble=false
+01-02 17:00:40.809 D/DialFlowCall( 3609): scene=Talking legs=Active route=Speaker muted=false bubble=false
+01-02 17:00:41.061 D/DialFlowCall( 3609): scene=Talking legs=Active route=Speaker muted=false bubble=false
+01-02 17:00:41.063 D/DialFlowCall( 3609): drawn=Talking after 4837 ms
+01-02 17:00:42.979 D/DialFlowCall( 3609): open=false bubble=false
+01-02 17:00:46.428 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:00:46.470 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:00:46.474 D/DialFlowCall( 3609): scene=Ended legs=Ended route=Speaker muted=false bubble=false
+01-02 17:00:46.514 D/DialFlowCall( 3609): scene=Ended legs=Ended route=Speaker muted=false bubble=false
+01-02 17:00:46.517 D/DialFlowCall( 3609): scene=Ended legs=Ended route=Speaker muted=false bubble=false
+01-02 17:00:46.517 D/DialFlowCall( 3609): scene=Ended legs=Ended route=Speaker muted=false bubble=false
+01-02 17:00:57.906 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:57.923 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:57.923 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:57.923 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:57.923 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:57.923 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:57.923 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:57.934 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:58.125 D/DialFlowCall( 3609): open=true bubble=false
+01-02 17:00:58.130 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:00:59.339 D/DialFlowCall( 3609): drawn=Incoming after 1456 ms
+01-02 17:01:00.731 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:01:00.736 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:01:00.738 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:00.745 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:00.745 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:00.773 D/DialFlowCall( 3609): drawn=Empty after 2890 ms
+01-02 17:01:17.006 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:17.026 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:17.026 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:17.026 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:17.026 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:17.104 D/DialFlowCall( 3609): open=true bubble=false
+01-02 17:01:17.145 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:17.155 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:17.155 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:17.155 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:18.025 D/DialFlowCall( 3609): screen after 1032 ms
+01-02 17:01:18.042 D/DialFlowCall( 3609): drawn=Incoming after 1049 ms
+01-02 17:01:19.907 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:01:19.910 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:01:19.912 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:19.928 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:19.928 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:19.985 D/DialFlowCall( 3609): drawn=Empty after 2992 ms
+01-02 17:01:28.120 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:28.145 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:28.145 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:28.145 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:28.152 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:28.174 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:28.238 D/DialFlowCall( 3609): open=true bubble=false
+01-02 17:01:28.370 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:29.670 D/DialFlowCall( 3609): screen after 1591 ms
+01-02 17:01:29.708 D/DialFlowCall( 3609): drawn=Incoming after 1630 ms
+01-02 17:01:30.777 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:01:30.781 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:01:30.782 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:30.805 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:30.806 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:30.827 D/DialFlowCall( 3609): drawn=Empty after 2748 ms
+01-02 17:01:50.154 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:50.167 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:50.167 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:50.167 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:50.168 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:50.168 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:50.168 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:50.204 D/DialFlowCall( 3609): open=true bubble=false
+01-02 17:01:50.830 D/DialFlowCall( 3609): screen after 682 ms
+01-02 17:01:50.832 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:50.853 D/DialFlowCall( 3609): scene=Incoming legs=Ringing route=Speaker muted=false bubble=false
+01-02 17:01:50.857 D/DialFlowCall( 3609): drawn=Incoming after 708 ms
+01-02 17:01:52.850 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:01:52.854 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:01:52.855 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:52.860 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:52.861 D/DialFlowCall( 3609): scene=Empty legs= route=Speaker muted=false bubble=false
+01-02 17:01:52.892 D/DialFlowCall( 3609): drawn=Empty after 2743 ms
+01-02 17:02:09.157 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.277 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.286 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.313 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.333 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.333 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.333 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.333 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.334 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.355 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.357 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.357 D/DialFlowCall( 3609): scene=Dialing legs=Dialing route=Speaker muted=false bubble=false
+01-02 17:02:09.638 D/DialFlowCall( 3609): open=true bubble=false
+01-02 17:02:11.571 D/DialFlowCall( 3609): screen after 2427 ms
+01-02 17:02:11.586 D/DialFlowCall( 3609): scene=Talking legs=Active route=Speaker muted=false bubble=false
+01-02 17:02:11.597 D/DialFlowCall( 3609): scene=Talking legs=Active route=Speaker muted=false bubble=false
+01-02 17:02:11.597 D/DialFlowCall( 3609): scene=Talking legs=Active route=Speaker muted=false bubble=false
+01-02 17:02:11.597 D/DialFlowCall( 3609): drawn=Talking after 2454 ms
+01-02 17:02:11.621 D/DialFlowCall( 3609): drawn=Talking after 2477 ms
+01-02 17:02:19.808 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:02:19.823 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:02:20.338 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:02:20.338 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:02:20.340 D/DialFlowCall( 3609): drawn=Ended after 11196 ms
+01-02 17:02:20.344 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:02:20.344 D/DialFlowCall( 3609): scene=Ended legs=Ending route=Speaker muted=false bubble=false
+01-02 17:02:20.346 D/DialFlowCall( 3609): scene=Ended legs=Ended route=Speaker muted=false bubble=false
+01-02 17:02:21.657 D/DialFlowCall( 3609): drawn=Empty after 12513 ms
