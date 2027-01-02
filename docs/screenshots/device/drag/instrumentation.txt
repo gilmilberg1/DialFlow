@@ -1,0 +1,12 @@
+
+flow.DeviceTest:..
+flow.PenOnDevice:
+flow.PenOnDevice:
+flow.SeedContacts:
+flow.SeedContacts:
+
+Time: 7.736
+
+OK (7 tests)
+
+
