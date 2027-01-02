@@ -101,7 +101,7 @@ The owner called the old page "the lowest level" and supplied four images. Where
 ## The six gaps (2026-12-30)
 The owner approved building all six from HANDOFF.md, in that order and in small versions.
 - **The picture opens the card**, in every list. The rest of a call row still calls. Card.kt holds the card of a person and the card of a number outside the contacts, and every page opens them through `rememberCards`.
-- Saving, adding to a contact and creating one hand over to the phone's own contact editor. DialFlow asks for no permission to write contacts and never writes any.
+- ~~Saving, adding to a contact and creating one hand over to the phone's own contact editor.~~ Changed by the owner on 2027-01-02: everything is written inside DialFlow, see HANDOFF.md, 0.9.0.
 - The card of an unknown number offers WhatsApp where it is installed, as a choice. Pulling its row left stays a message.
 - All or missed is chosen with the strait, not with the settings control (the owner asked for a beautiful bar with a stunning transition). The count on it is of every missed call in the log, the mark on the bottom bar only of the unseen ones.
 - No plus sign for a new contact: a person with a pencil.

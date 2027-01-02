@@ -4,7 +4,7 @@ Read HANDOFF.md first, then only what the task needs: DESIGN_SYSTEM.md for anyth
 ## Rules
 - Resume, do not restart. Preserve user changes and unrelated work. Commit small checkpoints and update HANDOFF.md with each.
 - Never publish to a store or merge to main without the owner's approval.
-- The Android favorites import in Directory.kt and Book.kt works. Preserve it. Never write to the contacts provider from the app.
+- The Android favorites import in Directory.kt and Book.kt works. Preserve it. Contacts are written only through Pen.kt (owner, 2027-01-02): only fields that were changed, only after the save button, as one batch that first asks whether the contact is still as it was read. Any change to `steps` needs PenOnDevice to pass.
 - The four images in [docs/design/concept](docs/design/concept) define the look and the gestures, see DESIGN_SYSTEM.md. The owner brought them himself. **DialFlow_REFERENCE.png, GESTURE_REFERENCE.png and CALM_DRAG.png are superseded**: do not restore cream and gold, the dark overlay, the fan or the lone pill. Image 4 (message card) was called off, never build it. Open the images, do not trust their names. Compare real captures with them and record the result in docs/design/VISUAL_REVIEW.md. A passing test is not visual approval.
 - The settings page follows its own four images in [docs/design/settings](docs/design/settings).
 - **The owner's bar for everything (2026-12-30): a beautiful bar, a stunning transition, an amazing design.** Before delivering, look at every new control and every change of state and ask both questions: is it beautiful, and is its transition. No stock controls, no cuts. See DESIGN_SYSTEM.md, "The bar for everything".

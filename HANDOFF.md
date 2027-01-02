@@ -1,4 +1,20 @@
 # DialFlow handoff
+## 0.9.0: people are edited, created and deleted in DialFlow
+The owner asked for it on 2027-01-02 ("everything must be built, with the most impressive UI and UX"). Drawing: docs/design/person/contact-editor.png. Nothing leads to the phone's contact editor any more.
+
+**The card** (Card.kt) has one window and seven sides (`Side`): details, message, edit, delete, an unknown number, someone new, and choosing who gets a number. The picture stays and everything under it turns. Only its editor side and the crop make it grow or step back. ContactEditor.kt holds the lines of the form (`FormLine`), the drop a new line comes from, the wheels of the birthday and the picture that is moved in its circle (`Crop`). The `Draft` lives in the model, so a turned phone or the gallery loses nothing.
+
+**Writing** (Pen.kt). These are somebody's real contacts, so:
+- `steps` turns a form into operations for exactly the fields that changed. What the form does not show is never mentioned. A row shared by two fields goes only when nothing at all is left in it.
+- Every batch begins by asking Android whether each part that will change still has the version that was read. If not, nothing is written, the form takes over what is new (`Draft.rebase`) and keeps what was typed, and says so.
+- `Shelf.writes` lists the accounts that take changes. What only another app keeps (WhatsApp, a SIM card, anything unknown) is shown locked and never written. Someone who has no part of their own gets one, joined to the others (`AggregationExceptions`).
+- The same number in two writable accounts is one line, and both rows follow.
+- The key of a contact that no account syncs changes with its name. `Model.settle` takes favorite, order, groups, chosen number, SIM and message along at once.
+- WRITE_CONTACTS is asked for at the first save, after a sentence of our own. Android usually gives it without a question to whoever has READ_CONTACTS.
+- Someone new goes to the phone's default account (`shelves`), or to the one most people are in when the phone names none.
+
+Proof: PenTest (the steps, without a phone) and PenOnDevice (androidTest, started by the drag walk), which compares every row of the phone's table before and after on joined, read-only, changed-meanwhile, new and deleted contacts. Not tried on a real phone: Samsung's own accounts, and a Google account that really syncs.
+
 ## 0.8.2: a personal message in everyone's card
 The owner asked on 2027-01-02 why nobody can choose a message for each person: it stood only in the settings. Drawing: docs/design/person/message.png. PersonCard has two sides now (`Side`), and the card never closes between them: the picture stays, the line of the message opens into the glass that is written on (`sharedBounds`) and closes into it again. Editor.kt has the parts: `MessageEditor` (also used by the list in the settings), `glassField`, `Footer`, and `Pour` in Controls.kt is the button whose liquid rises when there is something to save. `Gate` is the one way out: back, a touch beside the card and its sign all ask it first, so nothing unsaved is lost without a question. The long press menu leads to the message too. `followReplies` moves the message when Android gives the contact a new key. `Sheet` is a window over the whole screen now, so that the card stands in what the keyboard leaves free.
 

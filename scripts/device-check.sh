@@ -267,6 +267,28 @@ read -r x y <<< "$(find "לבחירה מהירה")"; sh input tap "$x" $((y - 60
 sh input text ok; sleep 1; sh input keyevent BACK; sleep 2; sh input keyevent BACK; sleep 2; shot 19-message-unsaved
 find "יציאה בלי לשמור" > /dev/null; find "יש שינויים שלא נשמרו" > /dev/null; tap "שמירה" 0.3; shot 19-message-saving; sleep 3; shot 19-message-saved
 find "אישית, במקום ברירת המחדל" > /dev/null; sh input keyevent BACK; sleep 2
+step "A contact is edited in its card"
+# Her name is part of her key here, because no account keeps her elsewhere. Star, group and message have to come along.
+rows() { sh "content query --uri content://com.android.contacts/data --projection mimetype:data1 --where \"display_name='$1'\"" | tr -d '\r'; }
+stars() { local db=/data/data/$pkg/databases/book.db; sh "su \$(stat -c %u $db) sqlite3 $db 'SELECT count(*) FROM Star WHERE active;'" | tr -d '\r'; }
+before=$(stars); echo "$before favorites"
+tap שירה 3; tap "ההודעה לשירה" 3; tap "אני בפגישה, אתקשר אחר כך." 1; tap "שמירה" 3
+low() { find "$1" > /dev/null 2>&1 || { sh input swipe 540 1500 540 900 500; sleep 2; }; tap "$1" "${2:-2}"; }
+low "עריכת איש קשר" 4; shot 21-edit
+tap "שם משפחה" 3; sh input text Levi; sleep 2; shot 21-edit-typing; sh input keyevent BACK; sleep 2
+tap "מספר נוסף" 3; sh input text 035550188; sleep 2; shot 21-edit-number; sh input keyevent BACK; sleep 2
+sh input swipe 540 1500 540 900 500; sleep 2; tap "הוספת תאריך" 3 || tap "יום הולדת " 3; shot 21-edit-birthday
+tap "שמירה" 0.4; shot 21-edit-saving; sleep 4; shot 21-edit-saved
+find "שירה Levi" > /dev/null; find "אישית, במקום ברירת המחדל" > /dev/null || { sh input swipe 540 1500 540 900 500; sleep 2; find "אישית, במקום ברירת המחדל" > /dev/null; }
+rows "שירה Levi" | tee "$out/edited.txt"; grep -q "035550188" "$out/edited.txt"; grep -q "profile" "$out/edited.txt"; grep -q "mimetype=vnd.android.cursor.item/photo" "$out/edited.txt"
+sh input keyevent BACK; sleep 2
+[[ $(stars) == "$before" ]]
+step "Someone new, and gone again"
+tap "איש קשר חדש" 4; sh input text Nir; sleep 2; shot 22-new-typing; sh input keyevent BACK; sleep 2; shot 22-new
+tap "טלפון" 2; sh input text 0545550177; sleep 1; sh input keyevent BACK; sleep 2; low "להוסיף למועדפים" 2; shot 22-new-ready
+tap "שמירה" 5; shot 22-new-saved; find Nir > /dev/null; rows Nir | grep -q 0545550177
+low "עריכת איש קשר" 4; for i in 1 2; do sh input swipe 540 1500 540 700 400; sleep 1; done; sleep 1; tap "מחיקת איש הקשר" 3; shot 22-delete
+tap "מחיקה" 5; shot 22-deleted; ! rows Nir | grep -q 0545550177
 sh cmd uimode night yes; sleep 3; read -r x y <<< "$(find יעל)"; drag 18-chat-dark 660 "$y" -1 0 100; cancel_at 660 "$y"; sh cmd uimode night no; sleep 2
 tap "מועדפים" 3
 step "Drag"
