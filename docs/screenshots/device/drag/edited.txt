@@ -1,0 +1,5 @@
+Row: 0 mimetype=vnd.android.cursor.item/name, data1=דנה Levi
+Row: 1 mimetype=vnd.android.cursor.item/phone_v2, data1=0545550110
+Row: 2 mimetype=vnd.android.cursor.item/vnd.com.whatsapp.profile, data1=972545550110@s.whatsapp.net
+Row: 3 mimetype=vnd.android.cursor.item/photo, data1=NULL
+Row: 4 mimetype=vnd.android.cursor.item/phone_v2, data1=035550188

@@ -1,7 +1,7 @@
 
 flow.PenOnDevice:....
 
-Time: 3.725
+Time: 6.837
 
 OK (4 tests)
 
