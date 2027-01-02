@@ -346,7 +346,9 @@ echo "doors: $(doors)"; expect "icon: one door" test "$(doors)" == "$pkg/flow.Ma
 sh input keyevent HOME; sleep 1; sh input swipe 540 2000 540 600 300; sleep 3; shot 45-icon-list
 # Onto the home screen, as an owner does it.
 at=$(find "DialFlow" 2> /dev/null || true); if [[ -n "$at" ]]; then sh input draganddrop $at 540 1100 2500 || true; sleep 2; fi; sh input keyevent HOME; sleep 2; shot 45-icon-home
-sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 4; tap "הגדרות" || true; for n in 1 2 3 4 5 6; do find "טבעת צבעים" > /dev/null 2>&1 && break; sh input swipe 540 1700 540 1200 500; sleep 1.5; done
+sh am start -n $pkg/flow.MainActivity > /dev/null; sleep 4; tap "הגדרות" || true
+# The settings stand where they were left. The icons are further up or further down.
+for n in 1 2 3; do sh input swipe 540 900 540 1900 200; sleep 1; done; for n in 1 2 3 4 5 6; do find "טבעת צבעים" > /dev/null 2>&1 && break; sh input swipe 540 1700 540 1200 500; sleep 1.5; done
 sh input swipe 540 1500 540 1250 500; sleep 1.5; shot 45-icon-row; tap "טבעת צבעים"; sleep 1; shot 45-icon-chosen
 expect "icon: nothing closes under the finger" until_front "flow\.\(Home\|MainActivity\)"; expect "icon: not before the app is left" test "$(doors)" == "$pkg/flow.MainActivity"
 sh input keyevent HOME; sleep 5; echo "doors: $(doors)"; expect "icon: changed once the app was left" test "$(doors)" == "$pkg/flow.IconRing"; shot 45-icon-home-after

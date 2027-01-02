@@ -273,7 +273,7 @@ if sh dumpsys input_method | grep -q "mInputShown=true"; then shot fail-keyboard
 words() { timeout 20 adb exec-out cat /sdcard/ui.xml | python3 -I -c 'import re,sys; print("on the screen:", " | ".join(t for p in re.findall(r"text=\"([^\"]*)\"|content-desc=\"([^\"]*)\"", sys.stdin.read()) for t in p if t)[:900])' || true; }
 part_of() { # name, function
   step "$1"; sh am force-stop $pkg; start 5; set +e
-  (set -e; trap 'c=$?; [[ $c == 0 ]] || { echo "FAIL in $2: $BASH_COMMAND"; words; shot "fail-$2"; }' EXIT; "$2")
+  (set -e; part_name=$2; trap 'c=$?; [[ $c == 0 ]] || { echo "FAIL in $part_name: $BASH_COMMAND"; words; shot "fail-$part_name"; }' EXIT; "$2")
   [[ $? == 0 ]] || bad=1
   set -e
 }
