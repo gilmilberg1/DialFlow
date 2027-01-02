@@ -109,6 +109,13 @@
   <string name="reply_default">הודעת ברירת מחדל</string>
   <string name="reply_reset">חזרה לברירת המחדל</string>
   <string name="reply_explain">בחירת תשובת SMS דוחה את השיחה ושולחת את ההודעה. בוואטסאפ תיפתח טיוטה. אפשר לבחור איש קשר ולהגדיר לו תשובה אישית.</string>
+  <string name="reply_for">ההודעה ל%1$s</string>
+  <string name="reply_when">נשלחת כשדוחים שיחה עם הודעה</string>
+  <string name="reply_ready">לבחירה מהירה</string>
+  <string name="reply_personal">אישית, במקום ברירת המחדל</string>
+  <string name="reply_inherited">זו הודעת ברירת המחדל</string>
+  <string name="unsaved">יש שינויים שלא נשמרו</string>
+  <string name="leave_unsaved">יציאה בלי לשמור</string>
   <string name="reply_failed">השמירה נכשלה. נסו שוב.</string>
   <string name="auto_sms">שליחת SMS אוטומטית בגרירה שמאלה</string>
   <string name="auto_sms_hint">גרירה שמאלה מהתמונה ושחרור ידחו את השיחה וישלחו את ההודעה המוצגת. במסך נעול בוחרים תשובה אחרי פתיחת הנעילה. וואטסאפ נשאר כטיוטה.</string>

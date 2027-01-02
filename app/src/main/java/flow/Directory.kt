@@ -150,6 +150,7 @@ class Model(app: Application, val directory: Directory, val db: Library, val his
                     directory.resolve(star.key)?.takeIf { it.key != star.key }?.let { db.migrateKey(star, it.key) }
                 }
                 getApplication<Application>().followSims(keys) { directory.resolve(it)?.key }
+                try { getApplication<Application>().followReplies(keys) { directory.resolve(it)?.key } } catch (_: java.io.IOException) {}
                 db.reconcile(people.filter { it.starred }.mapTo(linkedSetOf()) { it.key }, keys)
                 ensureActive()
                 address.value = AddressState(people)

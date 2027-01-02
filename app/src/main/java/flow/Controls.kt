@@ -13,7 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -137,6 +137,49 @@ fun Toggle(on: Boolean) {
         val c = Offset(r + (size.width - 2 * r) * at, r)
         drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = .22f), Color.Transparent), c + Offset(0f, 1.dp.toPx()), r), r, c + Offset(0f, 1.dp.toPx()))
         drawCircle(Color.White, r - 2.2.dp.toPx(), c)
+    }
+}
+
+/** The surface of a liquid that fills [size] up to [level], with waves of [high]. */
+private fun sea(size: Size, level: Float, high: Float, phase: Float) = Path().apply {
+    val y = size.height + high - (size.height + 2 * high) * level
+    moveTo(0f, size.height); lineTo(0f, y + high * kotlin.math.sin(phase))
+    for (i in 1..28) { val u = i / 28f; lineTo(size.width * u, y + high * (.75f * kotlin.math.sin(phase + u * 7f) + .25f * kotlin.math.sin(u * 15f - phase * 1.6f))) }
+    lineTo(size.width, size.height); close()
+}
+
+/**
+ * A button of glass. Green liquid rises in it as soon as there is something to do, and only then it can be pressed.
+ * Once the work is [sealed] a deeper liquid follows, a check mark is written, and [after] goes on from there.
+ */
+@Composable
+fun Pour(text: String, modifier: Modifier = Modifier, full: Boolean = true, sealed: Boolean = false, after: () -> Unit = {}, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val level by animateFloatAsState(if (full) 1f else 0f, spring(.78f, 130f), label = "level")
+    val seal = remember { Animatable(0f) }
+    val swing = remember { Animatable(1f) }
+    val then by rememberUpdatedState(after)
+    LaunchedEffect(full, sealed) { swing.snapTo(0f); swing.animateTo(1f, tween(1200, easing = LinearOutSlowInEasing)) }
+    LaunchedEffect(sealed) { if (sealed) { seal.animateTo(1f, tween(560, easing = FastOutSlowInEasing)); then() } else seal.snapTo(0f) }
+    fun DrawScope.waves() = 5.dp.toPx() * (1f - swing.value) + 1.dp.toPx()
+    val shape = RoundedCornerShape(26.dp)
+    Box(modifier.heightIn(min = 52.dp).tappable(enabled = full && !sealed, depth = .97f, onClick = onClick).soft(if (full) 5.dp else 1.dp, shape, look).clip(shape)
+        .background(if (look.dark) look.field else Color.White).drawBehind {
+            val phase = swing.value * 9f
+            drawRect(look.chosen, alpha = .28f)
+            if (level > .005f) drawPath(sea(size, level, waves(), phase), Brush.verticalGradient(listOf(lerp(look.leaf, Color.White, .12f), look.leaf)))
+            if (seal.value > 0f) drawPath(sea(size, seal.value, waves(), phase + 2f), lerp(look.leaf, Color.Black, .24f))
+            // A few bubbles rise with the liquid and are gone with its waves.
+            if (level > .2f) for (i in 0..4) {
+                val a = (swing.value * 1.4f + i * .21f) % 1f
+                drawCircle(Color.White, (1.3f + i % 3 * .6f).dp.toPx(), Offset(size.width * (.14f + .18f * i), size.height * (1f - a)), alpha = .55f * (1f - swing.value) * kotlin.math.sin(Math.PI.toFloat() * a))
+            }
+        }.border(1.dp, lerp(look.track, look.leaf, level.coerceIn(0f, 1f)), shape), contentAlignment = Alignment.Center) {
+        val words: @Composable (Color, Modifier) -> Unit = { color, m -> Text(text, m.graphicsLayer { alpha = (1f - seal.value * 3f).coerceIn(0f, 1f) }.padding(horizontal = 12.dp, vertical = 8.dp), color = color, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+        words(look.muted, Modifier.graphicsLayer { alpha = 1f - level.coerceIn(0f, 1f) })
+        // The same words in white, seen only through the liquid.
+        Box(Modifier.matchParentSize().clearAndSetSemantics {}.drawWithContent { clipPath(sea(size, level, waves(), swing.value * 9f)) { this@drawWithContent.drawContent() } }, contentAlignment = Alignment.Center) { words(Color.White, Modifier) }
+        Canvas(Modifier.size(28.dp)) { checked(center, size.minDimension / 2, ((seal.value - .35f) / .6f).coerceIn(0f, 1f), Color.White) }
     }
 }
 

@@ -109,6 +109,13 @@
   <string name="reply_default">Default message</string>
   <string name="reply_reset">Use default message</string>
   <string name="reply_explain">Select an SMS reply to decline and send. WhatsApp opens a draft. Choose a contact to set a personal reply.</string>
+  <string name="reply_for">Message for %1$s</string>
+  <string name="reply_when">Sent when you decline a call with a message</string>
+  <string name="reply_ready">Quick picks</string>
+  <string name="reply_personal">Personal, instead of the default</string>
+  <string name="reply_inherited">This is the default message</string>
+  <string name="unsaved">There are unsaved changes</string>
+  <string name="leave_unsaved">Leave without saving</string>
   <string name="reply_failed">Could not save. Try again.</string>
   <string name="auto_sms">Send SMS automatically on left swipe</string>
   <string name="auto_sms_hint">Swipe left on the caller photo and release to decline and send the displayed reply. When locked, choose a reply after unlocking. WhatsApp remains a draft.</string>

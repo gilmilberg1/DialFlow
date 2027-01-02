@@ -254,7 +254,14 @@ if [[ $part == drag || $part == all ]]; then
 step "Rows"
 # Here everyone but one has WhatsApp, so the left side is green.
 tap "אנשי קשר" 3; row 18-chat יעל
-tap יעל 3; shot 19-card; sh input swipe 540 1600 540 700 600; sleep 2; shot 19-card-end; sh input swipe 540 700 540 1700 400; sleep 2; read -r x y <<< "$(find 0545550101)"; drag 19-card-number 640 "$y" -1 0 24 50; cancel_at 640 "$y"; sh input keyevent BACK; sleep 2
+tap יעל 3; shot 19-card; sh input swipe 540 1600 540 700 600; sleep 2; shot 19-card-end; sh input swipe 540 700 540 1700 400; sleep 2; read -r x y <<< "$(find 0545550101)"; drag 19-card-number 640 "$y" -1 0 24 50; cancel_at 640 "$y"
+# The message of one person, from the card and back to it.
+tap "ההודעה ליעל" 3 || { sh input swipe 540 1500 540 1100 500; sleep 2; tap "ההודעה ליעל" 3; }
+shot 19-message; tap "אני בנהיגה, נדבר אחר כך." 2; shot 19-message-chosen
+read -r x y <<< "$(find "לבחירה מהירה")"; sh input tap "$x" $((y - 60 * dp / 1000)); sleep 4; shot 19-message-typing
+sh input text ok; sleep 1; sh input keyevent BACK; sleep 2; sh input keyevent BACK; sleep 2; shot 19-message-unsaved
+find "יציאה בלי לשמור" > /dev/null; tap "שמירה" 0.3; shot 19-message-saving; sleep 3; shot 19-message-saved
+find "אישית, במקום ברירת המחדל" > /dev/null; sh input keyevent BACK; sleep 2
 sh cmd uimode night yes; sleep 3; read -r x y <<< "$(find יעל)"; drag 18-chat-dark 660 "$y" -1 0 100; cancel_at 660 "$y"; sh cmd uimode night no; sleep 2
 tap "מועדפים" 3
 step "Drag"

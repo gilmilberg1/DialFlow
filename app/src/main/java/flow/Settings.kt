@@ -1,5 +1,6 @@
 package flow
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -490,50 +491,27 @@ internal fun ReplySettings(people: List<Person>, dismiss: () -> Unit) {
     val generic = data.replyFor(null, fallback)
     val look = LocalLook.current
     var query by remember { mutableStateOf("") }
-    var editing by remember { mutableStateOf(false) }
-    var target by remember { mutableStateOf<Person?>(null) }
-    var draft by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    // The person whose message is open, an empty list for everyone's default, null for the list.
+    var open by remember { mutableStateOf<List<Person>?>(null) }
     var error by remember { mutableStateOf(false) }
-    fun edit(person: Person?) {
-        target = person
-        draft = data[replyKey(person?.key)] ?: if (person == null) generic else ""
-        editing = true
-        error = false
-    }
-    fun save(text: String) {
-        if (busy) return
-        busy = true
-        scope.launch {
-            try {
-                context.saveReply(target?.key, text)
-                editing = false
-            } catch (_: java.io.IOException) {
-                error = true
-            } finally { busy = false }
-        }
-    }
+    val gate = remember { Gate() }
+    fun edit(person: Person?) { open = listOfNotNull(person); error = false }
     Tray(stringResource(R.string.screen_replies), dismiss) { _ ->
-        if (editing) {
-            Column(Modifier.verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Label(target?.name ?: stringResource(R.string.reply_default))
-                val inherit = if (target == null) fallback else generic
-                Field(draft, stringResource(R.string.screen_replies), hint = inherit, lines = 5) { if (it.length <= 300) draft = it }
-                Text(if (draft.isBlank()) inherit else "${draft.length} / 300", color = look.muted, fontSize = 14.sp)
-                if (error) Text(stringResource(R.string.reply_failed), color = look.danger)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Block(stringResource(R.string.save), Modifier.weight(1f), look.leaf, !busy && draft.isNotBlank()) { save(draft) }
-                    Block(stringResource(R.string.cancel), Modifier.weight(1f), enabled = !busy) { editing = false }
+        // The chosen line becomes the page it opens, and the list waits where it was.
+        AnimatedContent(open, Modifier.weight(1f, false).imePadding(), { (fadeIn(tween(260, 90)) + slideInVertically(spring(.86f, 300f)) { it / 10 } togetherWith fadeOut(tween(130))) using SizeTransform(false) }, label = "reply") { target -> if (target != null) {
+            val person = target.firstOrNull()
+            BackHandler { gate.out?.invoke() }
+            MessageEditor(data[replyKey(person?.key)], if (person == null) fallback else generic, messageTitle(person?.name), gate, lead = {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    if (person != null) Avatar(person, Modifier.size(44.dp).clearAndSetSemantics {})
+                    Label(messageTitle(person?.name), Modifier.weight(1f))
                 }
-                if (data[replyKey(target?.key)] != null) {
-                    Block(stringResource(R.string.reply_reset), Modifier.fillMaxWidth(), enabled = !busy) { save("") }
-                }
-            }
+            }, done = { open = null }) { context.saveReply(person?.key, it) }
         } else {
             val shown = remember(people, query, data) {
                 people.filter { it.matches(query) }.sortedByDescending { data[replyKey(it.key)] != null }
             }
-            Column(Modifier.fillMaxHeight(.72f).imePadding()) {
+            Column(Modifier.fillMaxHeight(.72f)) {
                 val auto = data[autoSmsKey] == true
                 val source = remember { MutableInteractionSource() }
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(auto, source, null, role = Role.Switch) { value ->
@@ -563,6 +541,6 @@ internal fun ReplySettings(people: List<Person>, dismiss: () -> Unit) {
                     if (shown.isEmpty()) item { Text(stringResource(R.string.empty), color = look.muted) }
                 }
             }
-        }
+        } }
     }
 }

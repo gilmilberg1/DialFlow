@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.*
@@ -149,7 +150,7 @@ fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit)
 
 /** Floating frosted card for a person's details and actions. The page behind it is blurred where Android can do that. */
 @Composable
-fun Sheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Dialog(dismiss, DialogProperties(usePlatformDefaultWidth = false)) {
+fun Sheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Dialog(dismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val look = LocalLook.current
     val view = LocalView.current
     val arrive = remember { Animatable(0f) }
@@ -165,14 +166,18 @@ fun Sheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Di
         }
     }
     val shape = RoundedCornerShape(26.dp)
-    Column(Modifier.padding(horizontal = 28.dp, vertical = 24.dp).widthIn(max = 380.dp).fillMaxWidth().graphicsLayer {
+    val out by rememberUpdatedState(dismiss)
+    // The window takes the whole screen and the card stands in what the keyboard leaves of it.
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { out() } }.safeDrawingPadding(), contentAlignment = Alignment.Center) {
+    Column(Modifier.padding(horizontal = 28.dp, vertical = 10.dp).widthIn(max = 380.dp).fillMaxWidth().graphicsLayer {
         alpha = (arrive.value * 1.6f).coerceIn(0f, 1f)
         scaleX = .88f + .12f * arrive.value
         scaleY = scaleX
     }.soft(16.dp, shape, look).background(if (look.dark) SolidColor(look.card)
         else Brush.verticalGradient(look.tone(Action.Chat).tip.let { listOf(it, look.card, it) }), shape)
-        .border(1.dp, look.edge, shape)) {
+        .border(1.dp, look.edge, shape).pointerInput(Unit) { detectTapGestures {} }) {
         CompositionLocalProvider(LocalContentColor provides look.ink) { content() }
+    }
     }
 }
 

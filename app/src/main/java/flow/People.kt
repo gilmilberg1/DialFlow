@@ -213,6 +213,7 @@ fun People(model: Model, page: Page, options: Options, send: (Action, Person?, S
                 listOfNotNull(R.string.details to Glyphs.person, (R.string.preferred to Glyphs.receiver).takeIf { p.lines.size > 1 }).forEach { (label, icon) ->
                     MenuRow(stringResource(label), icon) { menu = null; cards.person = p.key }
                 }
+                MenuRow(messageTitle(p.name), Glyphs.bubble, LocalLook.current.tone(Action.Sms).ink) { menu = null; cards.message = true; cards.person = p.key }
                 MenuRow(stringResource(R.string.arrange), Glyphs.edit) { menu = null; model.arranging.value = true }
                 MenuRow(stringResource(R.string.remove), Glyphs.star, LocalLook.current.star) { menu = null; scope.launch { db.unfavorite(p.key, p.starred) } }
             }

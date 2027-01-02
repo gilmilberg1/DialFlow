@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 
 // Separate from gesture settings so resetting gestures never erases personal replies.
 private val Context.replyStore by preferencesDataStore("call_replies")
@@ -19,6 +20,17 @@ internal suspend fun Context.saveReply(contact: String?, value: String) {
     replyStore.edit {
         val key = replyKey(contact)
         if (value.isBlank()) it.remove(key) else it[key] = value.trim()
+    }
+}
+
+/** Android gives a contact a new key now and then, for one after an edit. The personal message follows the person. */
+internal suspend fun Context.followReplies(present: Set<String>, resolve: suspend (String) -> String?) {
+    val own = "contact:"
+    val lost = replies.first().asMap().keys.map { it.name }.filter { it.startsWith(own) && it.removePrefix(own) !in present }
+    for (name in lost) {
+        val old = name.removePrefix(own)
+        val next = resolve(old)?.takeIf { it != old } ?: continue
+        replyStore.edit { data -> data[replyKey(old)]?.let { if (data[replyKey(next)] == null) data[replyKey(next)] = it }; data.remove(replyKey(old)) }
     }
 }
 
