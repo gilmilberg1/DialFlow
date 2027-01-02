@@ -163,7 +163,9 @@ fun Pour(text: String, modifier: Modifier = Modifier, full: Boolean = true, seal
     LaunchedEffect(sealed) { if (sealed) { seal.animateTo(1f, tween(560, easing = FastOutSlowInEasing)); then() } else seal.snapTo(0f) }
     fun DrawScope.waves() = 5.dp.toPx() * (1f - swing.value) + 1.dp.toPx()
     val shape = RoundedCornerShape(26.dp)
-    Box(modifier.heightIn(min = 52.dp).tappable(enabled = full && !sealed, depth = .97f, onClick = onClick).soft(if (full) 5.dp else 1.dp, shape, look).clip(shape)
+    Box(modifier.heightIn(min = 52.dp).tappable(enabled = full && !sealed, depth = .97f, onClick = onClick)
+        // The name belongs to the button. Its two drawn copies take turns in being transparent, and what is transparent is not read out.
+        .semantics { this.text = androidx.compose.ui.text.AnnotatedString(text) }.soft(if (full) 5.dp else 1.dp, shape, look).clip(shape)
         .background(if (look.dark) look.field else Color.White).drawBehind {
             val phase = swing.value * 9f
             drawRect(look.chosen, alpha = .28f)
@@ -176,7 +178,7 @@ fun Pour(text: String, modifier: Modifier = Modifier, full: Boolean = true, seal
             }
         }.border(1.dp, lerp(look.track, fill, level.coerceIn(0f, 1f)), shape), contentAlignment = Alignment.Center) {
         val words: @Composable (Color, Modifier) -> Unit = { color, m -> Text(text, m.graphicsLayer { alpha = (1f - seal.value * 3f).coerceIn(0f, 1f) }.padding(horizontal = 12.dp, vertical = 8.dp), color = color, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
-        words(look.muted, Modifier.graphicsLayer { alpha = 1f - level.coerceIn(0f, 1f) })
+        words(look.muted, Modifier.clearAndSetSemantics {}.graphicsLayer { alpha = 1f - level.coerceIn(0f, 1f) })
         // The same words in white, seen only through the liquid.
         Box(Modifier.matchParentSize().clearAndSetSemantics {}.drawWithContent { clipPath(sea(size, level, waves(), swing.value * 9f)) { this@drawWithContent.drawContent() } }, contentAlignment = Alignment.Center) { words(Color.White, Modifier) }
         Canvas(Modifier.size(28.dp)) { checked(center, size.minDimension / 2, ((seal.value - .35f) / .6f).coerceIn(0f, 1f), Color.White) }
