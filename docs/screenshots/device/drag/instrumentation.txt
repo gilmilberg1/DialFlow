@@ -5,7 +5,7 @@ flow.PenOnDevice:
 flow.SeedContacts:
 flow.SeedContacts:
 
-Time: 7.736
+Time: 5.856
 
 OK (7 tests)
 
