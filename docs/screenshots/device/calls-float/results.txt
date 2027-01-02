@@ -25,3 +25,7 @@ PASS missed: what was seen does not come back
 PASS missed: calling back from the note
 PASS missed: calling back takes the note away
 PASS icon: one door
+PASS icon: nothing closes under the finger
+PASS icon: not before the app is left
+PASS icon: changed once the app was left
+PASS icon: the new one opens the app
