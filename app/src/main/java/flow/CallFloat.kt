@@ -233,7 +233,7 @@ internal fun CallFloat(drift: Drift, board: Board, origin: () -> Offset, now: ()
                         val box = Size(max(44f, words.time.size.width + 16f), 18f); val at = Offset(drift.x - box.width / 2, drift.y + Drift.R * k + 1f)
                         drawRoundRect(tint.sheet, at, box, CornerRadius(9f), alpha = low * min(1f, veil + .1f))
                         drawRoundRect(drift.hue(tint.green, tint), at, box, CornerRadius(9f), alpha = .7f * low * min(1f, veil + .1f), style = Stroke(1.1f))
-                        word(words.time, drift.x, at.y + 9f, drift.hue(tint.green, tint), low * min(1f, veil + .3f))
+                        word(words.time, drift.x, at.y + 9f, drift.hue(tint.green, tint), low * min(1f, veil + .4f))
                     }
                 }
             }

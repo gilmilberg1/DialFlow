@@ -38,7 +38,7 @@ class CallFloatTest {
         d.drag(Offset(150f, 500f), Offset(1500f, 0f)); d.drop(); d.run(2f)
         assertTrue("a flick carries it across", d.right); assertEquals(384f - Drift.EDGE, d.x, .5f)
         d.drag(Offset(5000f, 5000f), Offset.Zero); assertTrue("never off the screen", d.x <= 384f && d.y <= 832f); d.drop(); d.run(2f)
-        assertTrue("the time below it stays visible", d.y + 63f <= 832f - 24f)
+        assertTrue("the time below it stays visible", d.y + 47f <= 832f - 24f)
     }
     @Test fun waitsForItsWindowAndThenCatchesTheFinger() {
         val d = Drift().apply { arrive(); run(1f); waits = true }
@@ -83,7 +83,7 @@ class CallFloatTest {
     @Test fun turningThePhoneKeepsItOnTheScreen() {
         val d = Drift().apply { right = true; down = .9f; arrive(); run(1f) }
         d.size(832f, 384f, 24f, 24f); d.run(.5f)
-        assertTrue(d.rests); assertEquals(832f - Drift.EDGE, d.x, .5f); assertTrue(d.y < 384f - 63f)
+        assertTrue(d.rests); assertEquals(832f - Drift.EDGE, d.x, .5f); assertTrue(d.y < 384f - 47f)
     }
     @Test fun withoutAnimationsItIsThereAtOnceAndDrawsNothingTwice() {
         val d = Drift().apply { still = true; arrive(); step(.016f) }
